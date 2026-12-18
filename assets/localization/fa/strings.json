@@ -1,0 +1,17 @@
+{
+  "MENU_PLAY": "شروع بازی",
+  "MENU_SINGLE_PLAYER": "تک‌نفره",
+  "MENU_TWO_PLAYER": "بازی دونفره",
+  "MENU_SETTINGS": "تنظیمات",
+  "MENU_EXIT": "خروج",
+  "MENU_LANGUAGE": "زبان",
+  "HUD_SCORE": "امتیاز",
+  "HUD_WAVE": "موج {number}",
+  "HUD_PLAYER_ONE": "بازیکن اول",
+  "HUD_PLAYER_TWO": "بازیکن دوم",
+  "GAME_PAUSED": "بازی متوقف شد",
+  "GAME_OVER": "پایان بازی",
+  "SETTINGS_AUDIO": "صدا",
+  "SETTINGS_GRAPHICS": "گرافیک",
+  "SETTINGS_CONTROLS": "کنترل‌ها"
+}

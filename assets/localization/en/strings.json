@@ -1,0 +1,17 @@
+{
+  "MENU_PLAY": "Play",
+  "MENU_SINGLE_PLAYER": "Single Player",
+  "MENU_TWO_PLAYER": "Two-Player Co-op",
+  "MENU_SETTINGS": "Settings",
+  "MENU_EXIT": "Exit",
+  "MENU_LANGUAGE": "Language",
+  "HUD_SCORE": "Score",
+  "HUD_WAVE": "Wave {number}",
+  "HUD_PLAYER_ONE": "Player 1",
+  "HUD_PLAYER_TWO": "Player 2",
+  "GAME_PAUSED": "Paused",
+  "GAME_OVER": "Game Over",
+  "SETTINGS_AUDIO": "Audio",
+  "SETTINGS_GRAPHICS": "Graphics",
+  "SETTINGS_CONTROLS": "Controls"
+}

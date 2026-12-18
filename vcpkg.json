@@ -1,0 +1,13 @@
+{
+  "name": "project-cosmic-wings",
+  "version-string": "0.1.0",
+  "dependencies": [
+    "sdl3",
+    "bgfx",
+    "glm",
+    "entt",
+    "nlohmann-json",
+    "harfbuzz",
+    "fribidi"
+  ]
+}
