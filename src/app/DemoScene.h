@@ -1,11 +1,14 @@
 #pragma once
 
 #include "assets/GltfAsset.h"
+#include "localization/Localization.h"
 #include "renderer/Background.h"
+#include "renderer/Camera2D.h"
 #include "renderer/MeshRenderer.h"
 #include "renderer/ParticleSystem.h"
 #include "renderer/ShaderLibrary.h"
 #include "renderer/SpriteBatch.h"
+#include "renderer/TextRenderer.h"
 #include "renderer/Texture.h"
 
 #include <cstdint>
@@ -13,9 +16,10 @@
 
 namespace cw::app {
 
-/// Phase 2 showcase scene: procedural space background, textured 2.5D ship
-/// sprites, engine particle trails and an animated glTF 2.0 demo model.
-/// Owns only renderer-level resources; Application drives update/render.
+/// Showcase scene: procedural space background, textured 2.5D ship sprites,
+/// engine particle trails, an animated glTF 2.0 demo model and (Phase 4) a
+/// localized menu/sample text block. Owns only renderer-level resources;
+/// Application drives update/render.
 class DemoScene final {
 public:
     DemoScene() = default;
@@ -24,7 +28,10 @@ public:
     DemoScene(const DemoScene&) = delete;
     DemoScene& operator=(const DemoScene&) = delete;
 
-    bool initialize(const renderer::ShaderHandles& shaders, std::string* errorOut = nullptr);
+    /// `localization` is borrowed and must outlive the scene (may be null to
+    /// disable the text block). Text rendering failure is non-fatal.
+    bool initialize(const renderer::ShaderHandles& shaders,
+                    localization::Localization* localization, std::string* errorOut = nullptr);
     void shutdown() noexcept;
     bool isReady() const noexcept { return ready_; }
 
@@ -33,12 +40,15 @@ public:
 
     /// Submits the background (view 0) and world content (view 1). Renderer
     /// must already have called beginFrame(camera) for this frame.
-    void render(const renderer::ShaderHandles& shaders, float timeSeconds, float aspect);
+    void render(const renderer::ShaderHandles& shaders, const renderer::Camera2D& camera,
+                float timeSeconds);
 
 private:
     bool createProceduralTextures(std::string* errorOut);
     bool loadDemoModel(std::string* errorOut);
     void emitEngineTrails(float dt, float timeSeconds);
+    void drawLocalizationSample(const renderer::ShaderHandles& shaders,
+                                const renderer::Camera2D& camera);
 
     renderer::Background background_;
     renderer::SpriteBatch batch_;
@@ -46,7 +56,9 @@ private:
     renderer::Texture glowTexture_;
     renderer::Texture shipTexture_;
     renderer::Texture whiteTexture_;
+    renderer::TextRenderer menuText_;
 
+    localization::Localization* localization_ = nullptr;
     assets::GltfAsset demoModel_;
     renderer::MeshRenderer modelRenderer_;
     bool modelReady_ = false;

@@ -35,9 +35,11 @@ constexpr std::uint32_t packRgba(std::uint8_t r, std::uint8_t g, std::uint8_t b,
            (static_cast<std::uint32_t>(g) << 8) | static_cast<std::uint32_t>(r);
 }
 
-/// Batches textured quads into a dynamic vertex buffer and submits them with
-/// the built-in sprite shader. Batches flush automatically when full or when
-/// end()/begin() is called.
+/// Batches textured quads and submits them with the built-in sprite shader.
+/// Each flush allocates its own per-frame transient vertex buffer, so several
+/// batches (and several begin()/end() segments) can be submitted within one
+/// frame without overwriting each other's vertex data. Batches flush
+/// automatically when full or when end()/begin() is called.
 class SpriteBatch final {
 public:
     /// Upper bound for maxQuads (16-bit index buffer).
@@ -76,7 +78,6 @@ private:
         std::uint32_t color;
     };
 
-    std::uint16_t vertexBuffer_ = 0xFFFF;
     std::uint16_t indexBuffer_ = 0xFFFF;
     std::uint32_t maxQuads_ = 0;
     std::uint32_t quadCount_ = 0;

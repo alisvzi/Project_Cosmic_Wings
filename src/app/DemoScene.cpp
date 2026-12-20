@@ -1,5 +1,6 @@
 #include "app/DemoScene.h"
 
+#include "app/AssetPaths.h"
 #include "app/ProceduralTextures.h"
 #include "core/Log.h"
 #include "renderer/Camera2D.h"
@@ -11,6 +12,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <sstream>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -231,11 +233,13 @@ DemoScene::~DemoScene() {
     shutdown();
 }
 
-bool DemoScene::initialize(const renderer::ShaderHandles& shaders, std::string* errorOut) {
+bool DemoScene::initialize(const renderer::ShaderHandles& shaders,
+                           localization::Localization* localization, std::string* errorOut) {
     if (ready_) {
         return true;
     }
     shutdown();
+    localization_ = localization;
 
     if (!background_.initialize(errorOut)) {
         return false;
@@ -252,6 +256,16 @@ bool DemoScene::initialize(const renderer::ShaderHandles& shaders, std::string* 
     if (!createProceduralTextures(errorOut)) {
         shutdown();
         return false;
+    }
+
+    // Localized sample block is optional: without fonts/shaping the showcase
+    // still renders its 3D/sprites/particles.
+    const std::vector<std::filesystem::path> fonts = defaultFontFiles();
+    if (!fonts.empty()) {
+        std::string textError;
+        if (!menuText_.initialize(fonts, 30.0f, &textError)) {
+            core::Log::warn(kLogCategory, "demo text renderer unavailable: " + textError);
+        }
     }
 
     // The glTF model is optional; the scene still renders if it is missing.
@@ -331,6 +345,8 @@ bool DemoScene::loadDemoModel(std::string* errorOut) {
 }
 
 void DemoScene::shutdown() noexcept {
+    menuText_.shutdown();
+    localization_ = nullptr;
     modelRenderer_.shutdown();
     demoModel_.clear();
     modelReady_ = false;
@@ -405,13 +421,14 @@ void DemoScene::update(float dt, float timeSeconds) {
     particles_.update(dt);
 }
 
-void DemoScene::render(const renderer::ShaderHandles& shaders, float timeSeconds, float aspect) {
+void DemoScene::render(const renderer::ShaderHandles& shaders, const renderer::Camera2D& camera,
+                       float timeSeconds) {
     if (!ready_) {
         return;
     }
 
-    background_.render(renderer::Renderer::kBackgroundView, shaders, timeSeconds, aspect, 1.0f,
-                       1.0f);
+    background_.render(renderer::Renderer::kBackgroundView, shaders, timeSeconds, camera.aspect(),
+                       1.0f, 1.0f);
 
     // 3D-style glTF showcase model (opaque, depth-tested) first in the world view.
     if (modelReady_) {
@@ -443,6 +460,51 @@ void DemoScene::render(const renderer::ShaderHandles& shaders, float timeSeconds
     // Additive engine trails and glow particles.
     particles_.render(batch_, renderer::Renderer::kWorldView, shaders, glowTexture_,
                       renderer::BlendMode::Additive);
+
+    drawLocalizationSample(shaders, camera);
+}
+
+void DemoScene::drawLocalizationSample(const renderer::ShaderHandles& shaders,
+                                       const renderer::Camera2D& camera) {
+    if (localization_ == nullptr || !menuText_.isReady()) {
+        return;
+    }
+    localization::Localization& loc = *localization_;
+    const localization::Direction direction = loc.direction();
+    const bool rtl = direction == localization::Direction::Rtl;
+    const float pixelsPerWorldUnit = 1.0f / camera.worldPerPixel().x;
+    const float lineStep = menuText_.shaper().lineHeight() / pixelsPerWorldUnit;
+    // The menu block is anchored at the logical start edge: physical left for
+    // LTR, physical right for RTL. Start alignment extends the text inward
+    // from that anchor, so RTL lines grow leftward and stay on-screen.
+    const float startX = rtl ? 15.0f : -15.0f;
+    const renderer::TextAlign align = renderer::TextAlign::Start;
+
+    const std::uint32_t heading = renderer::packRgba(255, 225, 160, 255);
+    const std::uint32_t body = renderer::packRgba(225, 240, 255, 235);
+    const std::uint32_t dim = renderer::packRgba(160, 195, 230, 220);
+    constexpr float kDepth = 0.2f;
+
+    float y = 7.9f;
+    const auto drawKey = [&](std::string_view key, std::uint32_t color) {
+        const localization::ShapedText shaped = menuText_.layout(loc.translate(key), direction);
+        menuText_.draw(batch_, shaders, renderer::Renderer::kWorldView, shaped, {startX, y}, align,
+                       color, kDepth, pixelsPerWorldUnit);
+        y -= lineStep * 1.15f;
+    };
+
+    drawKey("MENU_PLAY", heading);
+    drawKey("MENU_SUBTITLE", dim);
+    y -= lineStep * 0.5f;
+    drawKey("MENU_SINGLE_PLAYER", body);
+    drawKey("MENU_TWO_PLAYER", body);
+    drawKey("MENU_SETTINGS", body);
+    drawKey("MENU_EXIT", body);
+
+    const localization::ShapedText sample =
+        menuText_.layout(loc.translate("HUD_SAMPLE_MIXED"), direction);
+    menuText_.draw(batch_, shaders, renderer::Renderer::kWorldView, sample, {startX, -7.7f},
+                   align, dim, kDepth, pixelsPerWorldUnit);
 }
 
 }  // namespace cw::app

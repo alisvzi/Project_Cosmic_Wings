@@ -1,5 +1,6 @@
 #include "app/Application.h"
 
+#include "app/AssetPaths.h"
 #include "core/Log.h"
 #include "core/Time.h"
 #include "platform/InputTranslation.h"
@@ -44,6 +45,10 @@ int Application::run(int argc, char** argv) {
         } else if (std::strcmp(argv[i], "--players") == 0 && i + 1 < argc) {
             const int requested = std::atoi(argv[++i]);
             playerCount_ = std::clamp(requested, 1, input::InputRouter::kMaxPlayers);
+        } else if (std::strcmp(argv[i], "--locale") == 0 && i + 1 < argc) {
+            requestedLocale_ = argv[++i];
+        } else if (std::strcmp(argv[i], "--screenshot") == 0 && i + 1 < argc) {
+            screenshotPath_ = argv[++i];
         }
     }
 
@@ -64,13 +69,18 @@ int Application::run(int argc, char** argv) {
                                   input::InputRouter::kMaxPlayers);
     }
 
+    loadLocalization();
+
     if (!initialize()) {
         shutdown();
         return 1;
     }
 
     core::Log::info(kLogCategory, "Project Cosmic Wings starting");
-    core::Log::info(kLogCategory, "locale=" + config_.getString("locale", "en"));
+    core::Log::info(kLogCategory, "locale=" + std::string(localization_.localeCode()) + " (" +
+                                      std::string(localization::directionName(
+                                          localization_.direction())) +
+                                      ")");
 
     core::WallClock clock;
     core::FixedTimestep timestep(1.0 / 60.0);
@@ -95,16 +105,27 @@ int Application::run(int argc, char** argv) {
         if (gameSceneActive_) {
             gameScene_.update(frameDelta, input_.inputs(), static_cast<float>(timeSeconds));
             renderer_.beginFrame(camera_);
-            gameScene_.render(shaders_.handles(), static_cast<float>(timeSeconds),
-                              camera_.aspect());
+            gameScene_.render(shaders_.handles(), camera_, static_cast<float>(timeSeconds));
             renderer_.endFrame();
         } else if (sceneActive_) {
             scene_.update(frameDelta, static_cast<float>(timeSeconds));
             renderer_.beginFrame(camera_);
-            scene_.render(shaders_.handles(), static_cast<float>(timeSeconds), camera_.aspect());
+            scene_.render(shaders_.handles(), camera_, static_cast<float>(timeSeconds));
             renderer_.endFrame();
         } else {
             renderer_.renderFrame();
+        }
+
+        ++frameCounter_;
+        if (!screenshotPath_.empty()) {
+            if (!screenshotRequested_ && frameCounter_ >= 30) {
+                renderer_.requestScreenshot(screenshotPath_);
+                screenshotRequested_ = true;
+                core::Log::info(kLogCategory,
+                                "screenshot requested: " + screenshotPath_ + ".tga");
+            } else if (screenshotRequested_ && frameCounter_ >= 40) {
+                running_ = false;
+            }
         }
     }
 
@@ -136,6 +157,67 @@ bool Application::loadGameplayConfig() {
     gameConfig_ = gameplay::GameplayConfig::defaults();
     core::Log::info(kLogCategory, "using built-in gameplay defaults");
     return false;
+}
+
+void Application::loadLocalization() {
+    const std::filesystem::path directory = findAssetDirectory("assets/localization");
+    if (directory.empty()) {
+        core::Log::warn(kLogCategory,
+                        "localization directory not found; raw keys will be shown");
+    } else {
+        localization::LocalizationDiagnostics diagnostics;
+        if (localization_.loadFromDirectory(directory, &diagnostics)) {
+            for (const std::string& warning : diagnostics.warnings) {
+                core::Log::warn(kLogCategory, warning);
+            }
+            for (const std::string& error : diagnostics.errors) {
+                core::Log::error(kLogCategory, error);
+            }
+            std::string summary = "localization loaded from " + directory.string() + " (";
+            const auto& locales = localization_.availableLocales();
+            for (std::size_t i = 0; i < locales.size(); ++i) {
+                if (i > 0) {
+                    summary += ", ";
+                }
+                summary += localization::localeCode(locales[i]);
+            }
+            summary += ")";
+            core::Log::info(kLogCategory, summary);
+            for (const std::string& issue : localization_.validate()) {
+                core::Log::warn(kLogCategory, "catalog validation: " + issue);
+            }
+        } else {
+            for (const std::string& error : diagnostics.errors) {
+                core::Log::error(kLogCategory, error);
+            }
+        }
+    }
+
+    const std::string requested =
+        requestedLocale_.empty() ? config_.getString("locale", "en") : requestedLocale_;
+    if (!localization_.setLocaleFromCode(requested)) {
+        core::Log::warn(kLogCategory, "unknown locale '" + requested + "'; keeping '" +
+                                          std::string(localization_.localeCode()) + "'");
+    }
+}
+
+void Application::toggleLocale() {
+    const auto& available = localization_.availableLocales();
+    if (available.size() < 2) {
+        core::Log::info(kLogCategory, "locale toggle ignored: fewer than two catalogs loaded");
+        return;
+    }
+    const localization::Locale current = localization_.locale();
+    const localization::Locale next = current == localization::Locale::En
+                                          ? localization::Locale::Fa
+                                          : localization::Locale::En;
+    if (localization_.setLocale(next)) {
+        core::Log::info(kLogCategory, "locale switched to " +
+                                          std::string(localization_.localeCode()) + " (" +
+                                          std::string(localization::directionName(
+                                              localization_.direction())) +
+                                          ")");
+    }
 }
 
 bool Application::initialize() {
@@ -182,7 +264,7 @@ bool Application::initialize() {
     if (shaders_.initialize(&shaderError)) {
         std::string sceneError;
         if (demoMode_) {
-            if (scene_.initialize(shaders_.handles(), &sceneError)) {
+            if (scene_.initialize(shaders_.handles(), &localization_, &sceneError)) {
                 sceneActive_ = true;
             } else {
                 core::Log::error(kLogCategory, "demo scene init failed: " + sceneError);
@@ -190,7 +272,7 @@ bool Application::initialize() {
         } else {
             loadGameplayConfig();
             if (gameScene_.initialize(shaders_.handles(), gameConfig_, playerCount_,
-                                      &sceneError)) {
+                                      &localization_, &sceneError)) {
                 gameSceneActive_ = true;
             } else {
                 core::Log::error(kLogCategory, "game scene init failed: " + sceneError);
@@ -309,6 +391,10 @@ void Application::processEvent(const SDL_Event& event) {
             const bool down = event.type == SDL_EVENT_KEY_DOWN;
             if (down && event.key.scancode == SDL_SCANCODE_ESCAPE) {
                 running_ = false;
+                break;
+            }
+            if (down && event.key.scancode == SDL_SCANCODE_L) {
+                toggleLocale();
                 break;
             }
             input::Key key = input::Key::Unknown;

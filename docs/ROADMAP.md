@@ -45,14 +45,15 @@ Acceptance: polished test scene with documented asset import path (`app::DemoSce
 Acceptance: two players move and shoot simultaneously with no input cross-talk. **Status: Phase 3 accepted on the MinGW/UCRT64 path (2026-12-20). Verified by automated tests (input isolation, simultaneous move+fire, independent health/weapon state) and a 5 s runtime launch; interactive visual confirmation on screen is still pending (headless/automated run only).**
 
 ## Phase 4 — Localization foundation
-- Translation catalog loader and key validation.
-- English LTR and Persian RTL.
-- HarfBuzz shaping and FriBidi BiDi processing (or verified equivalent).
-- Font fallback and glyph coverage.
-- Runtime language switching.
-- RTL-aware UI layout.
+- [x] Translation catalog loader and key validation — `localization::TranslationCatalog` (SAX JSON loader; rejects invalid keys `[A-Z][A-Z0-9_]*`, duplicates, non-strings, nested objects, empty values; leaves output untouched on failure), `extractPlaceholders`, `compareCatalogs` drift check, `localization::Localization` service (fallback → key, `{name}` formatting, missing-key diagnostics, `validate()`).
+- [x] English LTR and Persian RTL — `Locale::{En, Fa}`, `Direction::{Ltr, Rtl}`, `assets/localization/en/strings.json`, `assets/localization/fa/strings.json`.
+- [x] HarfBuzz shaping and FriBidi BiDi processing — `localization::TextShaper` on FreeType + HarfBuzz + FriBidi: contextual joining, ligatures, per-codepoint font fallback, embedding-level runs, visual reordering, cluster mapping to UTF-8 byte offsets (degrades to "shaping unavailable" when the libraries are absent).
+- [x] Font fallback and glyph coverage — Oxanium (Latin primary) + Vazirmatn (Persian fallback), both OFL; per-codepoint fallback via `hb_font_get_nominal_glyph`; ZWNJ/ZWJ/bidi marks inherit the neighbour font (`assets/fonts/`).
+- [x] Runtime language switching — `Application` key `L` toggles En↔Fa without restart; `Localization::generation()` bumps on effective switch; `--locale <en|fa>` and config key `locale`.
+- [x] RTL-aware UI layout — `renderer::TextRenderer` glyph atlas + direction-relative `TextAlign::{Start, Center, End}`; `GameScene` HUD and `DemoScene` menu mirror per direction (score/lives corners, player labels, bottom hint), mixed-script sample line.
+- [x] Tests — `tests/localization_tests.cpp` (21 active in the shaping build, plus a no-shaping fallback test); ctest 70/70 pass on `windows-mingw` (2026-12-20, TD-014).
 
-Acceptance: all sample strings render correctly, including mixed Persian/Latin text, punctuation and numbers; switching language does not restart the app.
+Acceptance: all sample strings render correctly, including mixed Persian/Latin text, punctuation and numbers; switching language does not restart the app. **Status: Phase 4 accepted on the MinGW/UCRT64 path (2026-12-20). Verified by automated tests (catalogs, validation, locale switch, shaping/BiDi cases) and in-app screenshots for both locales in the game scene and demo scene (`--screenshot`, TD-014). Remaining follow-ups: locale preference is not persisted yet, and pluralization is not implemented (both catalog files cover every current key with identical placeholders).**
 
 ## Phase 5 — Cooperative vertical slice
 - Three enemy archetypes.

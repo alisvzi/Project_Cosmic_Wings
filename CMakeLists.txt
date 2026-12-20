@@ -132,9 +132,31 @@ elseif(TARGET bimg::bimg)
     list(APPEND COSMIC_WINGS_BIMG_TARGETS bimg::bimg)
 endif()
 
-# Core + platform + renderer + assets + app as one static library, linked by
-# the game executable and by tests. Gameplay modules will be added as
-# separate targets.
+# --- Text shaping stack (Phase 4): FreeType + HarfBuzz + FriBidi -----------
+# Optional. When all three are found, localization::TextShaper shapes text with
+# HarfBuzz + FriBidi and renderer::TextRenderer rasterizes glyphs with
+# FreeType. Without them the project still builds and runs, with text
+# rendering disabled (COSMIC_WINGS_HAS_TEXT_SHAPING is not defined).
+find_path(HARFBUZZ_INCLUDE_DIR NAMES harfbuzz/hb.h)
+find_library(HARFBUZZ_LIBRARY NAMES harfbuzz)
+find_path(FRIBIDI_INCLUDE_DIR NAMES fribidi/fribidi.h)
+find_library(FRIBIDI_LIBRARY NAMES fribidi)
+find_path(FREETYPE_INCLUDE_DIR NAMES ft2build.h PATH_SUFFIXES freetype2)
+find_library(FREETYPE_LIBRARY NAMES freetype)
+
+set(COSMIC_WINGS_HAS_TEXT_SHAPING OFF)
+if(HARFBUZZ_INCLUDE_DIR AND HARFBUZZ_LIBRARY AND
+   FRIBIDI_INCLUDE_DIR AND FRIBIDI_LIBRARY AND
+   FREETYPE_INCLUDE_DIR AND FREETYPE_LIBRARY)
+    set(COSMIC_WINGS_HAS_TEXT_SHAPING ON)
+    message(STATUS "Text shaping enabled: HarfBuzz + FriBidi + FreeType")
+else()
+    message(STATUS "Text shaping disabled: install FreeType, HarfBuzz and FriBidi "
+        "(MSYS2: pacman -S mingw-w64-ucrt-x86_64-freetype mingw-w64-ucrt-x86_64-harfbuzz mingw-w64-ucrt-x86_64-fribidi)")
+endif()
+
+# Core + platform + renderer + assets + localization + app as one static
+# library, linked by the game executable and by tests.
 add_library(cosmic_core STATIC
     src/core/Config.cpp
     src/core/Log.cpp
@@ -147,6 +169,10 @@ add_library(cosmic_core STATIC
     src/gameplay/Player.cpp
     src/gameplay/ProjectilePool.cpp
     src/gameplay/GameSession.cpp
+    src/localization/Locale.cpp
+    src/localization/Catalog.cpp
+    src/localization/Localization.cpp
+    src/localization/TextShaper.cpp
     src/assets/GltfAsset.cpp
     src/assets/cgltf_impl.cpp
     src/renderer/Camera2D.cpp
@@ -156,7 +182,9 @@ add_library(cosmic_core STATIC
     src/renderer/ParticleSystem.cpp
     src/renderer/Background.cpp
     src/renderer/MeshRenderer.cpp
+    src/renderer/TextRenderer.cpp
     src/renderer/Renderer.cpp
+    src/app/AssetPaths.cpp
     src/app/ProceduralTextures.cpp
     src/app/Application.cpp
     src/app/DemoScene.cpp
@@ -180,6 +208,22 @@ target_link_libraries(cosmic_core
 if(COSMIC_WINGS_BIMG_TARGETS)
     target_link_libraries(cosmic_core PRIVATE ${COSMIC_WINGS_BIMG_TARGETS})
     target_compile_definitions(cosmic_core PRIVATE COSMIC_WINGS_HAVE_BIMG=1)
+endif()
+
+if(COSMIC_WINGS_HAS_TEXT_SHAPING)
+    target_include_directories(cosmic_core PRIVATE
+        "${HARFBUZZ_INCLUDE_DIR}"
+        "${FRIBIDI_INCLUDE_DIR}"
+        "${FREETYPE_INCLUDE_DIR}"
+    )
+    target_link_libraries(cosmic_core PRIVATE
+        "${HARFBUZZ_LIBRARY}"
+        "${FRIBIDI_LIBRARY}"
+        "${FREETYPE_LIBRARY}"
+    )
+    # Public so the test suite can gate shaping assertions on the same flag;
+    # the localization headers themselves expose no third-party types.
+    target_compile_definitions(cosmic_core PUBLIC COSMIC_WINGS_HAS_TEXT_SHAPING=1)
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/renderer/shaders_generated/vs_sprite_dxbc.h")
@@ -224,6 +268,7 @@ if(COSMIC_WINGS_BUILD_TESTS)
             tests/renderer_tests.cpp
             tests/input_tests.cpp
             tests/gameplay_tests.cpp
+            tests/localization_tests.cpp
         )
         target_link_libraries(cosmic_core_tests
             PRIVATE

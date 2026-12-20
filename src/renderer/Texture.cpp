@@ -83,6 +83,44 @@ bool Texture::createRGBA8(int width, int height, const std::uint8_t* pixels,
     return true;
 }
 
+bool Texture::createMutableRGBA8(int width, int height, std::string* errorOut) {
+    destroy();
+    if (width <= 0 || height <= 0) {
+        setError(errorOut, "invalid RGBA8 texture parameters");
+        return false;
+    }
+    const bgfx::TextureHandle handle = bgfx::createTexture2D(
+        static_cast<std::uint16_t>(width), static_cast<std::uint16_t>(height), false, 1,
+        bgfx::TextureFormat::RGBA8, kTextureFlags, nullptr);
+    if (!bgfx::isValid(handle)) {
+        setError(errorOut, "bgfx::createTexture2D (mutable) failed");
+        return false;
+    }
+    id_ = handle.idx;
+    width_ = width;
+    height_ = height;
+    return true;
+}
+
+bool Texture::updateRGBA8(const std::uint8_t* pixels, std::string* errorOut) {
+    if (id_ == kInvalidId || width_ <= 0 || height_ <= 0) {
+        setError(errorOut, "no texture to update");
+        return false;
+    }
+    if (pixels == nullptr) {
+        setError(errorOut, "invalid RGBA8 texture parameters");
+        return false;
+    }
+    const std::uint32_t pitch = static_cast<std::uint32_t>(width_) * 4u;
+    const std::uint32_t size = pitch * static_cast<std::uint32_t>(height_);
+    const bgfx::Memory* memory = bgfx::copy(pixels, size);
+    bgfx::updateTexture2D(bgfx::TextureHandle{id_}, 0, 0, 0, 0,
+                          static_cast<std::uint16_t>(width_),
+                          static_cast<std::uint16_t>(height_), memory,
+                          static_cast<std::uint16_t>(pitch));
+    return true;
+}
+
 bool Texture::loadFromMemory(const void* data, std::size_t size, std::string* errorOut) {
 #if defined(COSMIC_WINGS_HAVE_BIMG)
     destroy();

@@ -48,6 +48,11 @@ public:
     /// Clears the default view to the given RGBA color and advances a frame.
     void renderFrame(std::uint32_t rgbaColor = 0x10141fff);
 
+    /// Requests a back-buffer screenshot. bgfx writes it asynchronously a few
+    /// frames later and appends ".tga" to `path`. Used for automated visual
+    /// verification and debugging.
+    void requestScreenshot(const std::string& path);
+
     std::uint32_t frameCount() const noexcept { return frameCount_; }
 
 private:

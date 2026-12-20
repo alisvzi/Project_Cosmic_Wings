@@ -13,7 +13,7 @@ An original 2.5D arcade space shooter inspired by classic cooperative arcade sho
 - One shared camera / playfield; no split-screen in the initial release
 - English (LTR) and Persian (RTL) from the beginning
 
-## Current status (Phase 3 — Player and local co-op foundation)
+## Current status (Phase 4 — Localization foundation)
 
 Implemented and documented:
 
@@ -33,11 +33,17 @@ Implemented and documented:
   - `gameplay/` — `GameplayConfig` (data-driven tuning from `assets/data/gameplay.json`), `Player` (movement + playfield clamp, shield/health, weapon cooldown, "overdrive" special 3 s / 8 s cooldown, respawn, stats), `ProjectilePool` (fixed-capacity pool), `GameSession` (1–2 players, shared lives 3, respawn delay 2.0 s, invulnerability 1.5 s, shared score + per-player contribution stats, game-over rules).
   - `platform::InputTranslation` — SDL scancode/gamepad events → `input::` enums.
   - `app::GameScene` — the default playable scene: background, ships, shield/overdrive halos, additive projectiles, engine trails, muzzle flash, respawn flash. `Application` handles gamepad hotplug, clears held input on focus loss, and accepts `--players <1|2>`.
-- Tests: `tests/core_tests.cpp` (9), `tests/assets_tests.cpp` (5), `tests/renderer_tests.cpp` (8), `tests/input_tests.cpp` (12), `tests/gameplay_tests.cpp` (15).
+- Phase 4 localization foundation (verified, TD-014):
+  - `localization/` — `Locale`/`Direction` (`en`/`fa`, LTR/RTL), `TranslationCatalog` (flat JSON catalogs, key validation `[A-Z][A-Z0-9_]*`, placeholder extraction, catalog drift comparison), `Localization` (catalog loading, fallback chain, `{name}` formatting, missing-key diagnostics, `validate()`, runtime switch generation counter), `TextShaper` (FreeType + HarfBuzz + FriBidi: contextual shaping, ligatures, BiDi reordering, per-codepoint font fallback, cluster mapping; graceful no-op fallback when the shaping libraries are missing). No SDL3/bgfx dependency.
+  - `assets/localization/en/strings.json` and `assets/localization/fa/strings.json` — complete catalogs for both locales, including mixed Persian/Latin sample strings.
+  - `assets/fonts/` — `Oxanium.ttf` (Latin) and `Vazirmatn-Regular.ttf` (Persian fallback), both SIL OFL with license texts.
+  - `renderer::TextRenderer` — shelf-packed mutable glyph atlas (created once, updated in place), direction-relative `TextAlign::{Start, Center, End}`, draws through `SpriteBatch`. `SpriteBatch` now uses per-flush transient vertex buffers so multiple batches/text runs can be submitted in one frame.
+  - `app::GameScene` HUD (score, wave, lives, player labels + overdrive state, locale hint + language name, mixed-script sample) and `app::DemoScene` localized menu, both mirrored/anchored per text direction; `L` toggles language at runtime without restart; `--locale <en|fa>` selects the startup locale; `--screenshot <path>` captures an in-app frame (`.tga`).
+- Tests: `tests/core_tests.cpp` (9), `tests/assets_tests.cpp` (5), `tests/renderer_tests.cpp` (8), `tests/input_tests.cpp` (12), `tests/gameplay_tests.cpp` (15), `tests/localization_tests.cpp` (21 active + 1 no-shaping fallback).
 
-Verification status (2026-12-20): the `windows-mingw` preset configures and builds cleanly (GCC 16.2.0, SDL3 3.4.22, bgfx 1.178.9690, D3D12 backend), `ctest --preset windows-mingw` passes **49/49**, and both the game scene (`cosmic_wings.exe`) and the showcase (`--demo`) start, load assets and run without errors. Interactive visual confirmation on a display is still pending (runs were timeout-driven) and the Visual Studio + vcpkg path is untested. See TD-011/012/013.
+Verification status (2026-12-20): the `windows-mingw` preset configures and builds cleanly (GCC 16.2.0, SDL3 3.4.22, bgfx 1.178.9690 D3D12, FreeType 2.15.0, HarfBuzz 15.2.0, FriBidi 1.0.18), `ctest --preset windows-mingw` passes **70/70**, and both the game scene (`cosmic_wings.exe`) and the showcase (`--demo`) run without errors. Phase 4 text rendering was visually verified with in-app screenshots for `--locale en` and `--locale fa` in both scenes (Persian shaping, RTL ordering, mixed Persian/Latin/digit lines, mirrored HUD). Interactive hands-on play and controller testing remain open, and the Visual Studio + vcpkg path is untested. See TD-011–014.
 
-Not yet implemented (do not assume otherwise): enemies/waves/collision, audio, localization runtime, HarfBuzz/FriBidi integration, menus/UI/HUD, settings and control-remapping screens, persistence. See `docs/ROADMAP.md` (next: Phase 4 — Localization foundation).
+Not yet implemented (do not assume otherwise): enemies/waves/collision, audio, menus/UI screens beyond the localized HUD/menu sample, settings and control-remapping screens, persistence (including persisted locale preference), pluralization. See `docs/ROADMAP.md` (next: Phase 5 — Cooperative vertical slice).
 
 ### Controls (default bindings)
 
@@ -47,7 +53,7 @@ Not yet implemented (do not assume otherwise): enemies/waves/collision, audio, l
 | Fire | `Space` | `Enter` | South button (A / Cross) |
 | Special (overdrive) | `Left Shift` | `Right Shift` | East button (B / Circle) |
 
-Bindings are remappable through `input::ActionMap`; up to two controllers can be assigned, one per player, and keyboard and controller input combine per player. `Esc` or closing the window exits.
+Bindings are remappable through `input::ActionMap`; up to two controllers can be assigned, one per player, and keyboard and controller input combine per player. Press `L` to switch language (English ↔ Persian) at runtime. `Esc` or closing the window exits.
 
 ## Requirements
 
@@ -71,6 +77,9 @@ C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed `
   mingw-w64-ucrt-x86_64-glm `
   mingw-w64-ucrt-x86_64-nlohmann-json `
   mingw-w64-ucrt-x86_64-gtest `
+  mingw-w64-ucrt-x86_64-freetype `
+  mingw-w64-ucrt-x86_64-harfbuzz `
+  mingw-w64-ucrt-x86_64-fribidi `
   git
 C:\msys64\usr\bin\bash.exe -lc "git clone --recursive --depth 1 https://github.com/bkaradzic/bgfx.cmake.git /c/temp/bgfx.cmake"
 ```
@@ -118,8 +127,12 @@ Runtime options:
 - `cosmic_wings.exe` — playable game scene (Phase 3), 2 players by default (`--players 1` for single-player; `game.players` in the config file is also honoured).
 - `cosmic_wings.exe --players <1|2>` — number of active player slots.
 - `cosmic_wings.exe --demo` — Phase 2 renderer/asset showcase scene.
-- `cosmic_wings.exe --config path\to\config.json` — JSON config (missing file is non-fatal; defaults are used).
-- Press `Esc` or close the window to exit.
+- `cosmic_wings.exe --config path\to\config.json` — JSON config (missing file is non-fatal; defaults are used; `locale` key selects the startup language).
+- `cosmic_wings.exe --locale <en|fa>` — startup language (English LTR or Persian RTL).
+- `cosmic_wings.exe --screenshot <path>` — captures an in-app frame after startup to `<path>.tga` and exits (useful for headless/CI visual checks).
+- Press `L` to toggle language at runtime, or `Esc` / close the window to exit.
+
+Text shaping requires FreeType, HarfBuzz and FriBidi at configure time (found via `find_path`/`find_library`; MSYS2 packages above). If they are absent the project still builds and runs, but text rendering is disabled (`COSMIC_WINGS_HAS_TEXT_SHAPING` not defined).
 
 > Note: the starter host has no Visual Studio and cannot install it, so the `windows-mingw` preset (MSYS2 UCRT64) is the verified build path. `windows-vcpkg` is kept for machines with Visual Studio + vcpkg but is untested here. See `docs/PHASE_0_ASSESSMENT.md` §7 and `docs/TECHNICAL_DECISIONS.md` TD-011.
 
@@ -128,14 +141,15 @@ Runtime options:
 - `src/core/` — logging, configuration, timing (no SDL3/bgfx)
 - `src/platform/` — SDL3 window & native handle boundary, SDL → `input::` translation
 - `src/assets/` — CPU-only glTF 2.0 loader (`GltfAsset`) and vendored `cgltf` binding
-- `src/renderer/` — bgfx device, camera, shaders (+ generated headers), textures, sprite batching, particles, background, mesh rendering
+- `src/renderer/` — bgfx device, camera, shaders (+ generated headers), textures, sprite batching, text renderer/glyph atlas, particles, background, mesh rendering
 - `src/input/` — player actions, remappable action maps, two-slot input router (SDL-free, bgfx-free)
 - `src/gameplay/` — gameplay config, player entity, projectile pool, co-op session rules (SDL-free, bgfx-free)
-- `src/app/` — application composition root, event loop, `GameScene` (default playable scene), Phase 2 `DemoScene`, procedural textures
+- `src/localization/` — locales/directions, catalog loader + validation, localization service, text shaping (FreeType/HarfBuzz/FriBidi) (SDL-free, bgfx-free)
+- `src/app/` — application composition root, event loop, `GameScene` (default playable scene with localized HUD), Phase 2 `DemoScene` (+ localized menu sample), procedural textures, asset path resolution
 - `shaders/` — GLSL shader sources + `varying.def.sc`
-- `assets/data/` — gameplay tuning (`gameplay.json`); `assets/models/` — glTF demo model; `assets/localization/` — translation catalogs
+- `assets/data/` — gameplay tuning (`gameplay.json`); `assets/models/` — glTF demo model; `assets/localization/` — translation catalogs (`en`, `fa`); `assets/fonts/` — bundled OFL fonts (Oxanium, Vazirmatn) + licenses
 - `docs/` — architecture, roadmap, decisions, co-op, localization, asset pipeline, Phase 0 assessment
-- `tests/` — GoogleTest suites (`core_tests.cpp`, `assets_tests.cpp`, `renderer_tests.cpp`, `input_tests.cpp`, `gameplay_tests.cpp`)
+- `tests/` — GoogleTest suites (`core_tests.cpp`, `assets_tests.cpp`, `renderer_tests.cpp`, `input_tests.cpp`, `gameplay_tests.cpp`, `localization_tests.cpp`)
 - `tools/` — shader compiler script, demo asset generator, MinGW setup script
 - `third_party/` — vendored `cgltf`
 - `MASTER_PROMPT.md` — instruction set for Claude Code

@@ -27,7 +27,7 @@ if not exist "%MSYS%\usr\bin\bash.exe" (
 )
 
 echo [2/4] Installing UCRT64 packages (this can take several minutes)...
-"%MSYS%\usr\bin\bash.exe" -lc "pacman -Syu --noconfirm; for p in mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-glm mingw-w64-ucrt-x86_64-nlohmann-json mingw-w64-ucrt-x86_64-gtest git; do pacman -S --noconfirm --needed $p || echo WARNING: could not install $p; done"
+"%MSYS%\usr\bin\bash.exe" -lc "pacman -Syu --noconfirm; for p in mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-sdl3 mingw-w64-ucrt-x86_64-glm mingw-w64-ucrt-x86_64-nlohmann-json mingw-w64-ucrt-x86_64-gtest mingw-w64-ucrt-x86_64-freetype mingw-w64-ucrt-x86_64-harfbuzz mingw-w64-ucrt-x86_64-fribidi git; do pacman -S --noconfirm --needed $p || echo WARNING: could not install $p; done"
 if errorlevel 1 (
     echo NOTE: package install returned an error; build will continue so the next failure is visible.
 )

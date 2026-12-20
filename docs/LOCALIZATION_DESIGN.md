@@ -26,3 +26,17 @@ Do not reverse strings manually. Do not assume that right-aligning text is suffi
 See `assets/localization/en/strings.json` and `assets/localization/fa/strings.json`.
 
 All user-facing text must come from localization keys, including menus, HUD, tutorials, notifications, settings, errors and results.
+
+## Implementation status (Phase 4, 2026-12-20)
+
+Implemented and verified on `windows-mingw` (see TD-014):
+
+- **Catalogs** — `assets/localization/{en,fa}/strings.json`, flat UTF-8 JSON `{ "KEY": "text" }`. Keys are validated against `[A-Z][A-Z0-9_]*`; duplicate keys, non-string values, nested objects and empty values are rejected without modifying the loaded catalog. Current keys cover menu entries, HUD labels (score, wave, lives, player labels, overdrive, locale hint, language name), the mixed-script sample line and `GAME_OVER`.
+- **Loader and service** — `localization::TranslationCatalog` (SAX JSON loader, `extractPlaceholders`, `compareCatalogs`), `localization::Localization` (`loadFromDirectory`, `setLocale`/`setLocaleFromCode`, `translate` with active → fallback → key resolution, `format` for `{name}` placeholders, `validate()`, missing-key diagnostics, `generation()` counter).
+- **Shaping and BiDi** — `localization::TextShaper` on FreeType + HarfBuzz + FriBidi: UTF-8 decode, FriBidi embedding levels/brackets, run splitting by level and font, HarfBuzz shaping with RTL runs converted to logical order, visual reordering, cluster mapping to UTF-8 byte offsets. Do not reverse strings manually — the shaper handles ordering.
+- **Fonts and fallback** — `Oxanium.ttf` (Latin primary) and `Vazirmatn-Regular.ttf` (Persian fallback), both OFL; per-codepoint selection via nominal glyph coverage. ZWNJ/ZWJ/bidi marks inherit the neighbour font so joining and ligatures survive.
+- **Rendering** — `renderer::TextRenderer` with a mutable shelf-packed glyph atlas and direction-relative `TextAlign::{Start, Center, End}`. `app::GameScene` draws the localized HUD (mirrored per direction), `app::DemoScene` draws the localized menu block anchored at the logical start edge.
+- **Runtime switching** — `L` toggles English ↔ Persian without restart; `--locale <en|fa>` and config key `locale` set the startup locale. `Localization::generation()` increments on effective switches.
+- **Mixed-script sample** — `HUD_SAMPLE_MIXED` (`امتیاز 1,250 — Cosmic Wings • موج 3 (Wave 3)` / `Cosmic Wings — Score 1,250 • 3 موج (Wave 3)`) is rendered on screen in both locales and verified via screenshots.
+
+Still open from the requirements above: persistent locale preference (Phase 7 persistence), pluralization support, and locale selection UI (Phase 7 settings).

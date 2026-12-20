@@ -131,4 +131,13 @@ void Renderer::renderFrame(std::uint32_t rgbaColor) {
     ++frameCount_;
 }
 
+void Renderer::requestScreenshot(const std::string& path) {
+    if (!initialized_ || path.empty()) {
+        return;
+    }
+    // bgfx writes the back buffer asynchronously a frame or two later and
+    // appends ".tga" to the supplied base path.
+    bgfx::requestScreenShot(BGFX_INVALID_HANDLE, path.c_str());
+}
+
 }  // namespace cw::renderer

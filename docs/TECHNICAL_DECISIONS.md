@@ -142,3 +142,51 @@ Update this register when a decision changes. Record rationale, alternatives and
 
 **Known limits / follow-ups for Phase 4+:** no enemy/collision layer yet (damage is applied through `GameSession::damagePlayer`), no on-screen HUD or score/lives text yet (Phase 5), no settings screen for remapping yet (Phase 7) though the `ActionMap` API already supports it, and audio is not present.
 
+## TD-014 — Phase 4 localization, text shaping and RTL rendering
+
+**Layering:** `localization` depends on `core` and the standard library, plus FreeType/HarfBuzz/FriBidi when detected by CMake. It never includes bgfx or SDL3. `renderer::TextRenderer` consumes `localization::TextShaper` and submits glyph quads through `SpriteBatch`; `app` owns the `Localization` service and decides when to switch locale.
+
+**Dependencies and build:**
+- Text shaping uses FreeType 2.15.0 (glyph rasterization and font faces), HarfBuzz 15.2.0 (shaping) and FriBidi 1.0.18 (Unicode Bidirectional Algorithm) installed through MSYS2 UCRT64 (`mingw-w64-ucrt-x86_64-freetype`, `-harfbuzz`, `-fribidi`; added to `tools/setup_mingw.cmd` and `vcpkg.json` `"freetype"`).
+- `CMakeLists.txt` discovers headers/libraries with `find_path`/`find_library` and defines `COSMIC_WINGS_HAS_TEXT_SHAPING=1` **PUBLIC** on `cosmic_core` when all three are found. Without them the project still builds: `TextShaper` reports `isInitialized() == false` and `TextRenderer` draws nothing (a unit test asserts this fallback).
+- Fonts (OFL, committed under `assets/fonts/`): `Oxanium.ttf` (Latin primary, variable) and `Vazirmatn-Regular.ttf` (Persian fallback, variable). Licenses in `assets/fonts/OFL-Oxanium.txt` and `assets/fonts/OFL-Vazirmatn.txt`.
+
+**Catalog format and loader (`src/localization/Catalog.*`):**
+- Flat JSON object `{ "KEY": "value" }` in UTF-8; keys must match `[A-Z][A-Z0-9_]*`. The SAX-based loader rejects invalid keys, duplicate keys, non-string values, nested containers and empty values, and leaves the catalog unchanged on failure.
+- `extractPlaceholders()` finds `{name}` tokens; `compareCatalogs()` reports missing keys and placeholder drift between a catalog and its fallback.
+- `Localization::loadFromDirectory()` loads `assets/localization/<code>/strings.json` for each locale, records load errors/warnings in the log, and `validate()` reports missing keys / placeholder mismatches once at startup.
+
+**Service (`src/localization/Localization.*`):**
+- `setLocale()` / `setLocaleFromCode()` switch in memory; `generation()` increments only on an effective switch so callers can detect changes.
+- `translate()` resolves active locale → fallback locale → key itself; missing keys are logged once (category `localization`). `format()` substitutes `{name}` placeholders, leaving unknown tokens intact.
+
+**Shaping (`src/localization/TextShaper.*`):**
+- FreeType faces are loaded from the font stack; `fontFor()` picks the first font whose `hb_font_get_nominal_glyph()` covers a codepoint.
+- FriBidi computes embedding levels and bracket types per paragraph; runs are split by embedding level and font. RTL runs are reversed to logical order before `hb_shape()`, and glyph positions are converted to visual left-to-right x coordinates with `fribidi_reorder_line()` used for visual ordering.
+- Cluster values are UTF-8 byte offsets into the original string. ZWNJ/ZWJ/bidi control characters inherit the neighbouring font so Persian joining and ligatures are preserved (e.g. `سلام` shapes to 3 glyphs with a lam-alef ligature).
+- `shape()` handles `\n`/`\r\n` line splitting, returns per-line glyphs/width and block width/height/lineHeight/baseDirection, and marks `valid=false` for invalid input (empty font stack, bad pixel size, empty text still valid with zero size).
+
+**Rendering (`src/renderer/TextRenderer.*`, `Texture.*`):**
+- Glyph atlas: RGBA8 coverage atlas (white RGB + alpha), shelf-packed, sized from the pixel size (clamped to 2048²), cached by `(fontIndex, glyphId)`.
+- Textures created with pixel data are immutable in bgfx, and recreating the atlas mid-frame invalidated earlier draws in the same frame. Added `Texture::createMutableRGBA8()` (nullptr data) and `Texture::updateRGBA8()` (`bgfx::updateTexture2D`, pitch = width×4); the atlas is created once and updated in place only on frames that rasterized new glyphs.
+- `TextAlign::{Start, Center, End}` is direction-relative (`Start` = left for LTR / right for RTL). Glyph quads swap V because `SpriteBatch` maps `uvMin` to the quad's bottom edge while the atlas stores rows top-down.
+- `SpriteBatch` now uses `bgfx::allocTransientVertexBuffer()` per flush instead of one dynamic vertex buffer updated with `bgfx::update()` multiple times per frame. With the old buffer, only the last update of a frame rendered reliably, so with multiple `begin()/end()` segments (ships, glow, particles, 7 HUD text draws) most geometry vanished. Transient buffers are per-frame and let any number of batches coexist in one frame.
+
+**Runtime and verification hooks:**
+- `--locale <en|fa>` and config key `locale` select the startup locale; pressing `L` toggles En↔Fa at runtime without restart (log line `locale=<code> (<ltr|rtl>)`).
+- `--screenshot <path>` requests `bgfx::requestScreenShot()` at frame 30 and exits at frame 40, writing `<path>.tga`; used for deterministic in-app captures.
+- `app::AssetPaths` resolves `assets/...` from the working directory, `../`, or `../../` so the executable works from the repo root or `build-mingw/`.
+- `GameScene` HUD and `DemoScene` menu render from keys only: score, wave, lives, player labels (+ overdrive state), locale hint + language name, mixed-script sample line (`HUD_SAMPLE_MIXED`), and the menu entries. HUD corners mirror per direction; the demo menu block is anchored at the logical start edge (right for RTL) and aligned inward so nothing runs off-screen.
+
+**Defects found and fixed during verification:**
+1. UTF-8 decoder in `TextShaper` treated single-byte ASCII as invalid (`len > 1` guard) — fixed; this had made every Latin codepoint decode as U+FFFD.
+2. `SpriteBatch` dynamic vertex buffer was updated multiple times per frame (only the last batch survived) — switched to per-flush transient vertex buffers (above).
+3. Glyph atlas texture was destroyed/recreated whenever a new glyph appeared, invalidating already-submitted draws in the same frame — switched to a mutable texture updated in place.
+4. Glyph quads rendered upside-down due to the V-axis convention — V coordinates swapped.
+5. Bottom HUD row was anchored by its top edge below the viewport and clipped — anchored one line height above the bottom margin.
+6. Persian demo menu used `End` alignment at the right-edge anchor and ran off-screen — switched to `Start` (logical start) at the right anchor.
+
+**Verification (2026-12-20, `windows-mingw`):** configure/build OK; `ctest --preset windows-mingw` passes **70/70**, including `tests/localization_tests.cpp` (21 active tests: locale codes/parsing, key validation, placeholder extraction, malformed catalog rejection with output untouched, catalog drift comparison, shipped catalogs load/validate clean, runtime switching + generation, fallback/missing recording, formatting, validation drift detection, both-script coverage, shaper input rejection, font stack/fallback selection, Latin shaping order, Persian contextual joining + fallback font, mixed Persian/Latin/digit BiDi reordering, punctuation/numbers, multi-line + CRLF metrics, glyph rasterization, and the no-shaping fallback test). In-app screenshots via `--screenshot` verified upright, correctly shaped and directionally laid-out text in `--locale en` and `--locale fa` for both the game HUD and the demo menu (including `امتیاز 1,250 — Cosmic Wings • موج 3 (Wave 3)` and `Cosmic Wings — Score 1,250 • 3 موج (Wave 3)`).
+
+**Known limits / follow-ups:** locale preference is not persisted to disk yet (config key is read at startup only); pluralization is not implemented (catalogs use explicit keys); the glyph atlas is fixed-size with a warning-and-skip policy if full; no kerning/ligature cache beyond HarfBuzz defaults; the `windows-vcpkg` path remains untested; text rendering requires the three shaping libraries to be present at configure time for glyph output (otherwise the fallback path draws no text).
+

@@ -1,8 +1,11 @@
 #include "renderer/SpriteBatch.h"
 
+#include "core/Log.h"
+
 #include <bgfx/bgfx.h>
 
 #include <cmath>
+#include <cstring>
 
 namespace cw::renderer {
 namespace {
@@ -47,14 +50,6 @@ bool SpriteBatch::initialize(std::uint32_t maxQuads, std::string* errorOut) {
         return false;
     }
 
-    const bgfx::VertexLayout layout = spriteVertexLayout();
-    vertexBuffer_ =
-        bgfx::createDynamicVertexBuffer(maxQuads * 4, layout, BGFX_BUFFER_NONE).idx;
-    if (vertexBuffer_ == 0xFFFF) {
-        setError(errorOut, "failed to create sprite dynamic vertex buffer");
-        return false;
-    }
-
     indices_.resize(static_cast<std::size_t>(maxQuads) * 6);
     for (std::uint32_t quad = 0; quad < maxQuads; ++quad) {
         const std::uint16_t base = static_cast<std::uint16_t>(quad * 4);
@@ -71,8 +66,6 @@ bool SpriteBatch::initialize(std::uint32_t maxQuads, std::string* errorOut) {
         bgfx::copy(indices_.data(), static_cast<std::uint32_t>(indices_.size() * sizeof(std::uint16_t)));
     indexBuffer_ = bgfx::createIndexBuffer(indexMemory, BGFX_BUFFER_NONE).idx;
     if (indexBuffer_ == 0xFFFF) {
-        bgfx::destroy(bgfx::DynamicVertexBufferHandle{vertexBuffer_});
-        vertexBuffer_ = 0xFFFF;
         setError(errorOut, "failed to create sprite index buffer");
         return false;
     }
@@ -86,10 +79,6 @@ bool SpriteBatch::initialize(std::uint32_t maxQuads, std::string* errorOut) {
 }
 
 void SpriteBatch::shutdown() noexcept {
-    if (vertexBuffer_ != 0xFFFF) {
-        bgfx::destroy(bgfx::DynamicVertexBufferHandle{vertexBuffer_});
-        vertexBuffer_ = 0xFFFF;
-    }
     if (indexBuffer_ != 0xFFFF) {
         bgfx::destroy(bgfx::IndexBufferHandle{indexBuffer_});
         indexBuffer_ = 0xFFFF;
@@ -165,12 +154,20 @@ void SpriteBatch::flush() {
         return;
     }
 
-    const std::uint32_t vertexBytes =
-        quadCount_ * 4u * static_cast<std::uint32_t>(sizeof(Vertex));
-    bgfx::update(bgfx::DynamicVertexBufferHandle{vertexBuffer_}, 0,
-                 bgfx::copy(vertices_.data(), vertexBytes));
+    const bgfx::VertexLayout layout = spriteVertexLayout();
+    const std::uint32_t vertexCount = quadCount_ * 4u;
+    if (bgfx::getAvailTransientVertexBuffer(vertexCount, layout) < vertexCount) {
+        core::Log::warn("sprite", "transient vertex buffer exhausted; dropping batch");
+        quadCount_ = 0;
+        return;
+    }
 
-    bgfx::setVertexBuffer(0, bgfx::DynamicVertexBufferHandle{vertexBuffer_});
+    bgfx::TransientVertexBuffer transient;
+    bgfx::allocTransientVertexBuffer(&transient, vertexCount, layout);
+    std::memcpy(transient.data, vertices_.data(),
+                static_cast<std::size_t>(vertexCount) * sizeof(Vertex));
+
+    bgfx::setVertexBuffer(0, &transient);
     bgfx::setIndexBuffer(bgfx::IndexBufferHandle{indexBuffer_}, 0, quadCount_ * 6u);
 
     const float flipV = bgfx::getCaps()->originBottomLeft ? 1.0f : 0.0f;

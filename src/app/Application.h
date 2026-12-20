@@ -5,6 +5,7 @@
 #include "core/Config.h"
 #include "gameplay/GameplayConfig.h"
 #include "input/InputRouter.h"
+#include "localization/Localization.h"
 #include "platform/Window.h"
 #include "renderer/Camera2D.h"
 #include "renderer/Renderer.h"
@@ -13,13 +14,14 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
 
+#include <string>
 #include <vector>
 
 namespace cw::app {
 
-/// Composition root: owns SDL lifecycle, window, renderer, input routing and
-/// the main loop. Runs the playable co-op scene by default and the Phase 2
-/// showcase scene with --demo.
+/// Composition root: owns SDL lifecycle, window, renderer, input routing,
+/// localization and the main loop. Runs the playable co-op scene by default
+/// and the showcase scene with --demo.
 class Application final {
 public:
     Application() = default;
@@ -29,9 +31,11 @@ public:
     Application& operator=(const Application&) = delete;
 
     /// Parses optional command line options:
-    ///   --config <path>   configuration file
-    ///   --players <1|2>   active player ships (default 2)
-    ///   --demo            run the Phase 2 showcase scene instead of gameplay
+    ///   --config <path>      configuration file
+    ///   --players <1|2>      active player ships (default 2)
+    ///   --locale <en|fa>     initial language (default from config or "en")
+    ///   --demo               run the showcase scene instead of gameplay
+    ///   --screenshot <path>  save a back-buffer screenshot as <path>.tga and exit
     int run(int argc, char** argv);
 
 private:
@@ -48,9 +52,16 @@ private:
     void closeGamepad(SDL_JoystickID id);
     void assignFreeGamepadSlot(int deviceId);
     bool loadGameplayConfig();
+    void loadLocalization();
+    void toggleLocale();
 
     core::Config config_;
     gameplay::GameplayConfig gameConfig_{};
+    localization::Localization localization_;
+    std::string requestedLocale_;
+    std::string screenshotPath_;
+    int frameCounter_ = 0;
+    bool screenshotRequested_ = false;
     platform::Window window_;
     renderer::Renderer renderer_;
     renderer::ShaderLibrary shaders_;
