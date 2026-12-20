@@ -1,6 +1,7 @@
 /build/
 /build-mingw/
 /build-mingw-release/
+/build-shaderc/
 /out/
 /.vs/
 /.idea/

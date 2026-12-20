@@ -2,7 +2,7 @@
 
 ## Intended workflow
 1. Create original models and animation in Blender.
-2. Export models as glTF 2.0.
+2. Export models as glTF 2.0 (`.gltf` with external/embedded buffers or `.glb`).
 3. Validate scale, orientation, naming, materials and animation clips.
 4. Import through a deterministic asset pipeline.
 5. Generate optimized runtime textures and meshes where appropriate.
@@ -20,3 +20,84 @@ Stylized 2.5D sci-fi arcade. Preserve gameplay readability and strong silhouette
 - UI icons, fonts and audio.
 
 Do not use unlicensed assets in a distributable build.
+
+## Runtime asset import (Phase 2)
+
+### glTF 2.0 models — `src/assets/GltfAsset.*`
+- Parsed with the vendored single-header `cgltf` (`third_party/cgltf/cgltf.h`,
+  implementation in `src/assets/cgltf_impl.cpp`). No bgfx/SDL dependency.
+- Supported: meshes (triangle primitives with POSITION, optional NORMAL,
+  TEXCOORD_0 and COLOR_0), node TRS or matrix transforms, parent/child node
+  hierarchy, PBR `baseColorFactor`, and TRS animations with LINEAR, STEP and
+  CUBICSPLINE interpolation.
+- `GltfAsset::loadFromFile(path)` / `loadFromMemory(bytes, size, basePath)`
+  resolve external buffers relative to the source path; embedded base64 data
+  URIs work standalone.
+- `GltfAsset::evaluateAnimation(clipIndex, timeSeconds)` loops the clip at its
+  duration and updates node world matrices. Passing `-1` restores the rest pose.
+- Coordinate convention: glTF is right-handed, Y-up, +Z towards the viewer —
+  the same as the Cosmic Wings 2.5D world space (see `renderer/Camera2D.h`).
+  Ship assets should point along +Y in the XY gameplay plane.
+- Textures referenced by glTF materials are currently reported via
+  `Mesh::hasTexture` but not decoded into the model (materials render with
+  `baseColorFactor` and vertex colors). Material texture binding is deferred
+  until the content phase; the renderer already exposes `Texture` decoding.
+
+### GPU mesh rendering — `src/renderer/MeshRenderer.*`
+- `MeshRenderer::initialize(asset)` uploads every mesh into static vertex/index
+  buffers; `render(viewId, shaders, asset, texture, rootTransform)` draws each
+  node primitive with the built-in `vs_mesh`/`fs_mesh` directional-light shader
+  using the current node world matrices. Pass a white texture for untextured
+  materials.
+
+### Textures — `src/renderer/Texture.*`
+- `Texture::loadFromFile` / `loadFromMemory` decode PNG/JPEG/TGA/BMP/... to
+  RGBA8 through `bimg` when the build has it (true for bgfx built from source
+  via `bgfx.cmake`); otherwise those calls fail gracefully and procedural
+  textures (`createRGBA8`) still work.
+- The Phase 2 demo scene uses generated procedural textures (ship sprite,
+  radial glow, 1x1 white), so it needs no binary art files.
+
+### Demo model — `assets/models/demo_ship.gltf`
+- Original low-poly ship with per-face vertex colors and a looping `hover`
+  translation clip. Regenerate deterministically with:
+  `python tools/make_demo_asset.py`
+- The demo scene looks for it relative to the working directory
+  (`assets/models/demo_ship.gltf`, then `../` and `../../`). If the file is
+  missing, the scene falls back to an identical glTF document embedded in
+  `DemoScene.cpp` (loaded through `GltfAsset::loadFromMemory`), so the animated
+  model always renders without depending on the working directory. If even the
+  embedded path fails (for example malformed data), the scene logs a warning
+  and still draws the sprites/particles/background.
+
+## Shader pipeline
+
+- GLSL sources live in `shaders/glsl/*.sc`; shared attribute/varying
+  declarations are in `shaders/varying.def.sc`.
+- `tools/compile_shaders.cmake` runs bgfx `shaderc` for every shader and every
+  embedded profile (`dxbc` s_5_0, `dxil` s_6_0, `glsl` 330, `essl` 300_es,
+  `spv` spirv, `wgsl` wgsl) and writes C headers to
+  `src/renderer/shaders_generated/`.
+- The generated headers are meant to be committed to the repository, so normal
+  builds do not require `shaderc`. To regenerate after editing a shader:
+  ```powershell
+  cmake -DSHADERC=C:/path/to/shaderc.exe -DBGFX_SHADER_INCLUDE=C:/path/to/bgfx/src `
+        -P tools/compile_shaders.cmake
+  ```
+- First-time setup / rebuilding `shaderc` itself: run `tools\build_shaderc.cmd`.
+  It configures and builds bgfx `shaderc` from `C:\temp\bgfx.cmake` into
+  `build-shaderc/` (reusing the bx/bimg/bgfx sources already in
+  `build-mingw/_deps` when present), then runs `compile_shaders.cmake`.
+  Note: `src/renderer/shaders_generated/` is currently not populated in this
+  checkout; until `build_shaderc.cmd` is run, the build has no embedded shaders
+  and the app falls back to the clear-screen path.
+- `ShaderLibrary` selects the right embedded binary for the active bgfx
+  backend at runtime (`bgfx::createEmbeddedShader`) and owns the programs and
+  uniforms.
+
+## Built-in shader programs (Phase 2)
+| Program | Shaders | Purpose |
+|---|---|---|
+| Sprite | `vs_sprite` + `fs_sprite` | Textured, tinted quads via `SpriteBatch` (alpha or additive, premultiplied output) |
+| Background | `vs_fullscreen` + `fs_starfield` | Procedural starfield + nebula fullscreen quad in clip space |
+| Mesh | `vs_mesh` + `fs_mesh` | glTF meshes with base color, material texture, vertex color and directional lighting |

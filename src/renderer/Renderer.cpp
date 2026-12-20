@@ -12,6 +12,13 @@ std::uint32_t Renderer::resetFlags() const noexcept {
     return vsync_ ? BGFX_RESET_VSYNC : BGFX_RESET_NONE;
 }
 
+void Renderer::applyViewRects() {
+    const auto width = static_cast<std::uint16_t>(pixelWidth_);
+    const auto height = static_cast<std::uint16_t>(pixelHeight_);
+    bgfx::setViewRect(kBackgroundView, 0, 0, width, height);
+    bgfx::setViewRect(kWorldView, 0, 0, width, height);
+}
+
 bool Renderer::initialize(const RendererDesc& desc, std::string* errorOut) {
     if (initialized_) {
         return true;
@@ -50,6 +57,7 @@ bool Renderer::initialize(const RendererDesc& desc, std::string* errorOut) {
 
     initialized_ = true;
     frameCount_ = 0;
+    applyViewRects();
     return true;
 }
 
@@ -77,8 +85,37 @@ void Renderer::resize(int pixelWidth, int pixelHeight) {
     swapChain.flags = BGFX_SWAP_CHAIN_NONE;
     bgfx::reset(resetFlags(), &swapChain);
 
-    bgfx::setViewRect(0, 0, 0, static_cast<std::uint16_t>(pixelWidth_),
-                      static_cast<std::uint16_t>(pixelHeight_));
+    applyViewRects();
+}
+
+void Renderer::beginFrame(const Camera2D& camera, std::uint32_t clearColor) {
+    if (!initialized_) {
+        return;
+    }
+
+    applyViewRects();
+
+    // Background view: cleared and always touched so the clear happens even
+    // when no scene submits a draw to it.
+    bgfx::setViewClear(kBackgroundView, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, clearColor,
+                       1.0f, 0);
+    bgfx::touch(kBackgroundView);
+
+    // World view: depth cleared, colour left to the background; camera
+    // transform maps the 32x18 world playfield onto the viewport.
+    bgfx::setViewClear(kWorldView, BGFX_CLEAR_DEPTH, 0, 1.0f, 0);
+    bgfx::touch(kWorldView);
+    const glm::mat4 view = camera.view();
+    const glm::mat4 projection = camera.projection(bgfx::getCaps()->homogeneousDepth);
+    bgfx::setViewTransform(kWorldView, &view[0][0], &projection[0][0]);
+}
+
+void Renderer::endFrame() {
+    if (!initialized_) {
+        return;
+    }
+    bgfx::frame();
+    ++frameCount_;
 }
 
 void Renderer::renderFrame(std::uint32_t rgbaColor) {
@@ -87,9 +124,8 @@ void Renderer::renderFrame(std::uint32_t rgbaColor) {
     }
 
     // A full-screen clear on view 0 needs no shader program in bgfx.
+    applyViewRects();
     bgfx::setViewClear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, rgbaColor, 1.0f, 0);
-    bgfx::setViewRect(0, 0, 0, static_cast<std::uint16_t>(pixelWidth_),
-                      static_cast<std::uint16_t>(pixelHeight_));
     bgfx::touch(0);
     bgfx::frame();
     ++frameCount_;

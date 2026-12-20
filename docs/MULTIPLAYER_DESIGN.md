@@ -40,14 +40,15 @@ All bindings must be reconfigurable. Support two controllers and keyboard/contro
 
 Do not silently decide these rules; propose defaults and document the decision before implementation.
 
-## Proposed defaults for review (not yet implemented — Phase 3 decision gate)
+## Adopted defaults (implemented in Phase 3 — TD-013)
 
-These are proposals only, recorded in Phase 0/1 to be approved or amended before Phase 3:
+The Phase 3 decision gate adopted the proposals below as the current rules, implemented in `gameplay::GameSession` and `gameplay::GameplayConfig` (tuning lives in `assets/data/gameplay.json`):
 
 - **Lives:** Shared pool of 3 lives per session (single-player uses the same pool model with 1 active player), configurable per player count.
-- **One player defeated:** If a life remains, the defeated ship respawns after a short delay (2.0 s) at the bottom-centre of the playfield with brief invulnerability (1.5 s). If no lives remain, the session enters game-over.
+- **One player defeated:** If a life remains, the defeated ship respawns after a short delay (2.0 s) at the bottom-centre of the playfield with brief invulnerability (1.5 s). If no lives remain, the ship is `Defeated`; the session enters game-over when all active ships are defeated.
 - **Revive:** No mid-wave manual revive in the initial version; co-op revive may be revisited after the vertical slice.
 - **Pickup ownership:** Pickups are collected by whichever ship touches them. A per-player "last hit by" memory is not used; fairness is handled by alternating drop lanes/seeds in data-driven wave definitions.
-- **Score:** One shared score plus optional per-player contribution counters (damage dealt, pickups collected) stored in session stats for the results screen; configurable via session rules.
+- **Score:** One shared score plus optional per-player contribution counters (shots fired, damage dealt, deaths) stored in session stats for the results screen; controlled by `SessionRules::trackContributions`.
+- **Initial invulnerability:** Both ships start with 1.5 s of invulnerability after spawn/reset.
 
-Open questions for the product owner: should the score be purely shared (default proposal: shared + contribution stats), and should one player be able to revive the other?
+**Implementation status (Phase 3, verified 2026-12-20):** input isolation, simultaneous move/fire, shared lives, respawn and game-over rules are covered by `tests/input_tests.cpp` and `tests/gameplay_tests.cpp` (49/49 ctest pass on `windows-mingw`). Still open for the product owner: whether one player should be able to revive the other, and whether pickups need explicit fairness rules once waves exist (Phase 5).

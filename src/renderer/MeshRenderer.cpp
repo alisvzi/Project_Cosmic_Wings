@@ -1,0 +1,176 @@
+#include "renderer/MeshRenderer.h"
+
+#include <bgfx/bgfx.h>
+
+#include <algorithm>
+#include <cstring>
+
+namespace cw::renderer {
+namespace {
+
+void setError(std::string* errorOut, const std::string& message) {
+    if (errorOut != nullptr) {
+        *errorOut = message;
+    }
+}
+
+/// GPU-ready interleaved vertex (matches the built-in mesh shader inputs).
+struct GpuVertex {
+    float x;
+    float y;
+    float z;
+    float nx;
+    float ny;
+    float nz;
+    float u;
+    float v;
+    float r;
+    float g;
+    float b;
+    float a;
+};
+static_assert(sizeof(GpuVertex) == 48, "unexpected GpuVertex padding");
+
+bgfx::VertexLayout meshVertexLayout() {
+    bgfx::VertexLayout layout;
+    layout.begin()
+        .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
+        .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
+        .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
+        .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Float)
+        .end();
+    return layout;
+}
+
+}  // namespace
+
+MeshRenderer::~MeshRenderer() {
+    shutdown();
+}
+
+bool MeshRenderer::initialize(const assets::GltfAsset& asset, std::string* errorOut) {
+    if (initialized_) {
+        return true;
+    }
+    shutdown();
+    meshes_.clear();
+    meshes_.resize(asset.meshes().size());
+
+    const bgfx::VertexLayout layout = meshVertexLayout();
+    for (std::size_t i = 0; i < asset.meshes().size(); ++i) {
+        const assets::Mesh& mesh = asset.meshes()[i];
+        GpuMesh& gpu = meshes_[i];
+        if (mesh.vertices.empty() || mesh.indices.empty()) {
+            continue;
+        }
+
+        std::vector<GpuVertex> packed(mesh.vertices.size());
+        for (std::size_t v = 0; v < mesh.vertices.size(); ++v) {
+            const assets::Vertex& src = mesh.vertices[v];
+            GpuVertex& dst = packed[v];
+            dst.x = src.position.x;
+            dst.y = src.position.y;
+            dst.z = src.position.z;
+            dst.nx = src.normal.x;
+            dst.ny = src.normal.y;
+            dst.nz = src.normal.z;
+            dst.u = src.texCoord.x;
+            dst.v = src.texCoord.y;
+            dst.r = src.color.r;
+            dst.g = src.color.g;
+            dst.b = src.color.b;
+            dst.a = src.color.a;
+        }
+
+        gpu.vertexBuffer =
+            bgfx::createVertexBuffer(
+                bgfx::copy(packed.data(),
+                           static_cast<std::uint32_t>(packed.size() * sizeof(GpuVertex))),
+                layout)
+                .idx;
+        if (gpu.vertexBuffer == 0xFFFF) {
+            setError(errorOut, "failed to create mesh vertex buffer for '" + mesh.name + "'");
+            shutdown();
+            return false;
+        }
+
+        gpu.indexBuffer =
+            bgfx::createIndexBuffer(
+                bgfx::copy(mesh.indices.data(),
+                           static_cast<std::uint32_t>(mesh.indices.size() * sizeof(std::uint32_t))),
+                BGFX_BUFFER_INDEX32)
+                .idx;
+        if (gpu.indexBuffer == 0xFFFF) {
+            setError(errorOut, "failed to create mesh index buffer for '" + mesh.name + "'");
+            shutdown();
+            return false;
+        }
+        gpu.indexCount = static_cast<std::uint32_t>(mesh.indices.size());
+    }
+
+    drawCalls_ = 0;
+    initialized_ = true;
+    return true;
+}
+
+void MeshRenderer::shutdown() noexcept {
+    for (GpuMesh& gpu : meshes_) {
+        if (gpu.vertexBuffer != 0xFFFF) {
+            bgfx::destroy(bgfx::VertexBufferHandle{gpu.vertexBuffer});
+            gpu.vertexBuffer = 0xFFFF;
+        }
+        if (gpu.indexBuffer != 0xFFFF) {
+            bgfx::destroy(bgfx::IndexBufferHandle{gpu.indexBuffer});
+            gpu.indexBuffer = 0xFFFF;
+        }
+    }
+    meshes_.clear();
+    drawCalls_ = 0;
+    initialized_ = false;
+}
+
+void MeshRenderer::render(std::uint8_t viewId, const ShaderHandles& shaders,
+                          const assets::GltfAsset& asset, const Texture& texture,
+                          const glm::mat4& rootTransform) {
+    if (!initialized_ || !asset.isValid() || !texture.isValid()) {
+        return;
+    }
+
+    // bgfx clears transient submit state after every bgfx::submit(), so the
+    // uniforms, texture binding and render state must be set for each draw.
+    const glm::vec3 light = glm::normalize(glm::vec3(0.35f, 0.6f, 0.72f));
+    const float lightDir[4] = {light.x, light.y, light.z, 0.38f};  // w = ambient
+
+    drawCalls_ = 0;
+    for (const assets::Node& node : asset.nodes()) {
+        for (int primitiveIndex : node.primitives) {
+            if (primitiveIndex < 0 ||
+                static_cast<std::size_t>(primitiveIndex) >= meshes_.size() ||
+                static_cast<std::size_t>(primitiveIndex) >= asset.meshes().size()) {
+                continue;
+            }
+            const GpuMesh& gpu = meshes_[static_cast<std::size_t>(primitiveIndex)];
+            if (gpu.indexCount == 0) {
+                continue;
+            }
+            const assets::Mesh& mesh = asset.meshes()[static_cast<std::size_t>(primitiveIndex)];
+
+            const float color[4] = {mesh.baseColor.r, mesh.baseColor.g, mesh.baseColor.b,
+                                    mesh.baseColor.a};
+            const glm::mat4 model = rootTransform * node.worldMatrix;
+            bgfx::setTransform(&model[0][0]);
+            bgfx::setUniform(bgfx::UniformHandle{shaders.meshColorUniform}, color);
+            bgfx::setUniform(bgfx::UniformHandle{shaders.meshLightDirUniform}, lightDir);
+            bgfx::setTexture(0, bgfx::UniformHandle{shaders.samplerUniform},
+                             bgfx::TextureHandle{texture.id()});
+            bgfx::setVertexBuffer(0, bgfx::VertexBufferHandle{gpu.vertexBuffer});
+            bgfx::setIndexBuffer(bgfx::IndexBufferHandle{gpu.indexBuffer}, 0, gpu.indexCount);
+            bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_WRITE_Z |
+                           BGFX_STATE_DEPTH_TEST_LESS);
+            bgfx::submit(viewId, bgfx::ProgramHandle{shaders.meshProgram});
+            ++drawCalls_;
+        }
+    }
+}
+
+}  // namespace cw::renderer

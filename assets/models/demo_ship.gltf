@@ -1,0 +1,169 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "Cosmic Wings tools/make_demo_asset.py"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "DemoScene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "demo_ship",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "demo_ship",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "COLOR_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "hull",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.95,
+          0.97,
+          1.0,
+          1.0
+        ],
+        "metallicFactor": 0.6,
+        "roughnessFactor": 0.45
+      }
+    }
+  ],
+  "animations": [
+    {
+      "name": "hover",
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 0,
+            "path": "translation"
+          }
+        }
+      ],
+      "samplers": [
+        {
+          "input": 4,
+          "output": 5,
+          "interpolation": "LINEAR"
+        }
+      ]
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC3",
+      "min": [
+        -1.15,
+        -0.9,
+        0.02
+      ],
+      "max": [
+        1.15,
+        1.25,
+        0.38
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 36,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 3,
+      "type": "SCALAR",
+      "min": [
+        0.0
+      ],
+      "max": [
+        1.0
+      ]
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC3"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 432,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 432,
+      "byteLength": 432,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 864,
+      "byteLength": 576,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1440,
+      "byteLength": 72,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1512,
+      "byteLength": 12
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1524,
+      "byteLength": 36
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 1560,
+      "uri": "data:application/octet-stream;base64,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"
+    }
+  ]
+}

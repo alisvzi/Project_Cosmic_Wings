@@ -13,6 +13,7 @@
 | TD-009 | Persian RTL and English LTR | Accepted |
 | TD-010 | HarfBuzz + FriBidi evaluation for text | Proposed; strategy documented in Phase 0 assessment; integration in Phase 4 |
 | TD-011 | Phase 1 verification on the developer host | Resolved — MinGW/UCRT64 path built and tested; see below |
+| TD-012 | Phase 2 renderer, camera and asset conventions | Accepted — see below |
 
 Update this register when a decision changes. Record rationale, alternatives and consequences for significant changes.
 
@@ -63,3 +64,81 @@ Update this register when a decision changes. Record rationale, alternatives and
 1. Optional: run `windows-mingw-release` preset to verify a Release build.
 2. On a machine with Visual Studio 2022 + vcpkg, verify the `windows-vcpkg` preset and the target name exported by the vcpkg `bgfx` port; note that current bgfx master also changed `bgfx::PlatformData::nwh` to `Init::swapChain`, so a pinned/older vcpkg bgfx port may need a compatible shim.
 3. High-DPI behaviour on an actual >100% DPI display is still unverified (host is 100% scaling, 1920x1080); the `SDL_GetWindowSizeInPixels` / pixel-size event path is implemented and resize-tested at 1:1.
+
+## TD-012 — Phase 2 renderer, camera and asset conventions
+
+**Coordinate system and camera (`renderer::Camera2D`):**
+- World space is right-handed, X right, Y up, Z towards the viewer; gameplay
+  is on the z = 0 plane. The canonical playfield is 32 × 18 world units centred
+  on the origin. `Camera2D` expands the view on non-16:9 viewports so the full
+  playfield always remains visible (no cropping, no fixed letterbox).
+- The camera sits `kCameraDistance = 20` units in front of the plane with an
+  orthographic projection (near 0.1, far 100). Projection honours
+  `bgfx::Caps::homogeneousDepth` so OpenGL-style [-1, 1] and D3D-style [0, 1]
+  clip depth both work.
+- Screen/pixel coordinates follow the SDL convention (origin top-left, Y down).
+
+**bgfx view layout:**
+- View 0 = fullscreen background (clip-space shader, clear colour + depth).
+- View 1 = 2.5D world: depth cleared, orthographic view-projection uploaded by
+  `Renderer::beginFrame(camera)`. Submission order is background → opaque glTF
+  meshes (depth test/write) → alpha sprites → additive particles.
+- Gameplay/scene code never includes bgfx; only `src/renderer/*.cpp` does, and
+  the public renderer headers expose 16-bit handles instead of bgfx types.
+
+**Shaders:**
+- Shader sources are GLSL `.sc` files in `shaders/glsl/`, compiled by bgfx
+  `shaderc` into embedded C arrays for dxbc/dxil/glsl/essl/spv/wgsl. Generated
+  headers live in `src/renderer/shaders_generated/` and are committed so the
+  normal build does not need `shaderc`. `ShaderLibrary` picks the active
+  backend's binary via `bgfx::createEmbeddedShader`.
+- `SpriteBatch` outputs premultiplied alpha so one fragment shader serves both
+  alpha (`ONE, INV_SRC_ALPHA`) and additive (`ONE, ONE`) blending.
+
+**Assets:**
+- `cgltf` is vendored under `third_party/cgltf/` (single-header, public domain /
+  MIT) with its implementation compiled as `src/assets/cgltf_impl.cpp`.
+- `GltfAsset` is a CPU-only loader (meshes, node hierarchy, baseColor material
+  factor, LINEAR/STEP/CUBICSPLINE TRS animations). Material textures referenced
+  by glTF are flagged (`hasTexture`) but not decoded into the model yet; the
+  renderer binds a supplied texture (white for untextured meshes).
+- Texture decoding from files uses `bimg` when available (true for the
+  `bgfx.cmake` source build); otherwise procedural RGBA8 textures still work.
+- The Phase 2 test scene (`app::DemoScene`) combines the procedural starfield
+  background, procedural ship/glow textures, a two-ship sprite showcase,
+  deterministic additive engine particles and the original animated glTF demo
+  model (`assets/models/demo_ship.gltf`). All art is generated or original.
+
+**Verification status — accepted 2026-12-20 (MinGW/UCRT64, `windows-mingw`):**
+- `shaderc` was built from `C:/temp/bgfx.cmake` into `build-shaderc/` and `tools/compile_shaders.cmake` generated all 36 embedded shader headers in `src/renderer/shaders_generated/` (dxbc, dxil, glsl, essl, spv, wgsl). Headers are committed so normal builds never need `shaderc`.
+- `cmake --preset windows-mingw`, `cmake --build --preset windows-mingw`: OK (GCC 16.2.0, SDL3 3.4.22, bgfx 1.178.9690, D3D12 backend selected at runtime).
+- `ctest --preset windows-mingw`: **49/49 passed** (core 9, assets 5, renderer 8, input 12, gameplay 15 — the last two belong to Phase 3, TD-013).
+- Runtime: `cosmic_wings.exe` and `cosmic_wings.exe --demo` start, create the 1280×720 window, initialize bgfx D3D12, load shaders and run until killed by the 5 s test timeout (exit 124, no crash). `--demo` log: `loaded demo glTF: assets/models/demo_ship.gltf (1 meshes, 1 animations)`.
+- Defects found and fixed during verification:
+  1. `renderer::ParticleSystem::emit` mutated the pool cursor inside the spawn loop, so a burst of N particles could spawn fewer than N. Fixed by snapshotting the start index (`const std::uint32_t start = cursor_;` and `index = (start + attempt) % capacity`).
+  2. `tools/make_demo_asset.py` computed the triangle base vertex as `len(positions)` instead of `len(positions) // 3`, writing out-of-range indices into `assets/models/demo_ship.gltf` (the loader reported 0 meshes). Fixed and regenerated the asset (36 vertices, 12 triangles, indices 0..35).
+  3. `cosmic_core` linked `bimg` but not `bimg_decode`, causing `undefined reference to bimg::imageParse` with the current `bgfx.cmake` split targets. `CMakeLists.txt` now links both when present.
+- `Camera2D` aspect expectations in `tests/renderer_tests.cpp` were corrected (4:3 expands to ±16×±12; ultrawide to ±(9·aspect)×±9) — the implementation was right, the original test values were wrong.
+- Not yet verified: visual confirmation of the rendered frame on a display (runs were headless/timeout-driven), and the `windows-vcpkg` / Visual Studio path.
+
+## TD-013 — Phase 3 input, player and local co-op session rules
+
+**Layering:** `input` and `gameplay` are plain C++ (no SDL3, no bgfx, no renderer headers). SDL scancodes/buttons/axes are translated only in `platform::InputTranslation`; `app::Application` owns `SDL_Gamepad` objects and feeds the `InputRouter`. `app::GameScene` is the only place that maps gameplay state to renderer submissions.
+
+**Input model (`src/input/`):**
+- `PlayerAction` = `Up, Down, Left, Right, Fire, Special`; `PlayerInput` carries an analog `move` vector plus `fire`, `firePressed`, `special`, `specialPressed`.
+- `ActionMap` is per player and holds multiple bindings per action: a primary key, optional secondary keys, and gamepad button/axis equivalents. Defaults: P1 = WASD / Space / Left Shift; P2 = Arrows / Enter / Right Shift; both pads use D-pad or left stick, South (A/Cross) to fire, East (B/Circle) for special.
+- `InputRouter` supports `kMaxPlayers = 2` slots. Each player samples only their own `ActionMap` and (if assigned) their own gamepad, so keyboard and controller for the same player are OR-ed while players never see each other's devices. Sticks apply a 0.25 deadzone and are rescaled from 0.25–0.95 to 0–1; diagonal movement is normalized. `firePressed`/`specialPressed` are true for exactly one `update()` tick. A gamepad belongs to at most one player; disconnect/reassignment clears ownership and held state. `clearState()` drops held keys/buttons but keeps bindings and gamepad assignments (used on window focus loss).
+
+**Gameplay model (`src/gameplay/`):**
+- `GameplayConfig` loads `assets/data/gameplay.json` (tuning for ship speed, fire interval, projectile speed/lifetime/damage, overdrive multiplier/duration/cooldown, shield, invulnerability, lives, respawn delay) and clamps/validates values; missing or malformed file falls back to built-in defaults matching the documented co-op rules.
+- `Player` is one shared implementation for all slots: velocity from `PlayerInput::move`, clamped to the 32×18 playfield, health + regenerating shield, `WeaponState` (fire cooldown, overdrive-modified interval and damage), `SpecialState` (overdrive: 3 s duration, 8 s cooldown), `takeDamage`, respawn timing, `isDefeated`, and per-player stats (shots fired, damage dealt, deaths).
+- `ProjectilePool` is a fixed-capacity pool with deterministic update/expiry; projectiles carry their owner slot so hits can be credited.
+- `GameSession` owns the players and the shared rules adopted from `docs/MULTIPLAYER_DESIGN.md`: shared pool of 3 lives per session, 2.0 s respawn delay, 1.5 s respawn invulnerability, 1.5 s initial invulnerability, shared score plus per-player contribution stats. A destroying hit consumes one shared life; if lives remain the ship respawns after the delay, otherwise it is `Defeated`; the session enters `GameOver` when all active ships are defeated. `update(dt, inputs)` advances players, spawns projectiles and resolves the session; `damagePlayer(slot, amount)` is the single entry point for enemy/future collision damage.
+
+**Scene:** `app::GameScene` draws the procedural background, ship sprites, shield/overdrive halos, additive projectiles, engine trails, muzzle flash and respawn flash; it reads `GameSession` state only. `Application` accepts `--players <1|2>` (also `game.players` in config, clamped 1–2), `--demo` for the Phase 2 showcase and `--config <path>`.
+
+**Verification (2026-12-20, `windows-mingw`):** configure/build OK; `ctest` 49/49 passed including `input_tests.cpp` (12 tests: default bindings, simultaneous keyboard play without cross-talk, key isolation, diagonal normalization, single-frame edges, remapping, secondary bindings, gamepad isolation, deadzone/clamp, keyboard+controller combination, reassignment/disconnect, `clearState` keeps bindings) and `gameplay_tests.cpp` (15 tests: config defaults/JSON overrides, two independent spawns, simultaneous move+fire, playfield clamp, fire-rate cooldown, overdrive boost, shield→health→invulnerability, shared life + respawn, game over rules, projectile expiry/cleanup, shared score + contribution, session reset). Runtime launch logs `loaded gameplay data: assets/data/gameplay.json` and `game scene ready (2 player(s), 3 shared lives)` and runs 5 s without errors. Interactive visual confirmation and hands-on controller testing remain open.
+
+**Known limits / follow-ups for Phase 4+:** no enemy/collision layer yet (damage is applied through `GameSession::damagePlayer`), no on-screen HUD or score/lives text yet (Phase 5), no settings screen for remapping yet (Phase 7) though the `ActionMap` API already supports it, and audio is not present.
+

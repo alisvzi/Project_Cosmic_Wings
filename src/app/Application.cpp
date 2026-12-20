@@ -2,11 +2,16 @@
 
 #include "core/Log.h"
 #include "core/Time.h"
+#include "platform/InputTranslation.h"
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <string>
 
 namespace cw::app {
@@ -34,6 +39,11 @@ int Application::run(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--config") == 0 && i + 1 < argc) {
             configPath = argv[++i];
+        } else if (std::strcmp(argv[i], "--demo") == 0) {
+            demoMode_ = true;
+        } else if (std::strcmp(argv[i], "--players") == 0 && i + 1 < argc) {
+            const int requested = std::atoi(argv[++i]);
+            playerCount_ = std::clamp(requested, 1, input::InputRouter::kMaxPlayers);
         }
     }
 
@@ -49,6 +59,10 @@ int Application::run(int argc, char** argv) {
     }
 
     core::Log::setLevel(parseLogLevel(config_.getString("log.level", "info")));
+    if (!demoMode_ && playerCount_ == 2) {
+        playerCount_ = std::clamp(config_.getInt("game.players", playerCount_), 1,
+                                  input::InputRouter::kMaxPlayers);
+    }
 
     if (!initialize()) {
         shutdown();
@@ -60,6 +74,7 @@ int Application::run(int argc, char** argv) {
 
     core::WallClock clock;
     core::FixedTimestep timestep(1.0 / 60.0);
+    double timeSeconds = 0.0;
 
     running_ = true;
     while (running_) {
@@ -70,8 +85,27 @@ int Application::run(int argc, char** argv) {
 
         const double delta = clock.tickSeconds();
         (void)timestep.advance(delta);
+        const float frameDelta = static_cast<float>(delta);
+        timeSeconds += delta;
 
-        renderer_.renderFrame();
+        // Resolve raw keyboard/gamepad state into per-player intent once per
+        // frame; both slots are sampled independently by InputRouter.
+        input_.update();
+
+        if (gameSceneActive_) {
+            gameScene_.update(frameDelta, input_.inputs(), static_cast<float>(timeSeconds));
+            renderer_.beginFrame(camera_);
+            gameScene_.render(shaders_.handles(), static_cast<float>(timeSeconds),
+                              camera_.aspect());
+            renderer_.endFrame();
+        } else if (sceneActive_) {
+            scene_.update(frameDelta, static_cast<float>(timeSeconds));
+            renderer_.beginFrame(camera_);
+            scene_.render(shaders_.handles(), static_cast<float>(timeSeconds), camera_.aspect());
+            renderer_.endFrame();
+        } else {
+            renderer_.renderFrame();
+        }
     }
 
     core::Log::info(kLogCategory,
@@ -79,6 +113,29 @@ int Application::run(int argc, char** argv) {
                         " frames");
     shutdown();
     return 0;
+}
+
+bool Application::loadGameplayConfig() {
+    static const char* kCandidates[] = {
+        "assets/data/gameplay.json",
+        "../assets/data/gameplay.json",
+        "../../assets/data/gameplay.json",
+    };
+    for (const char* candidate : kCandidates) {
+        if (!std::filesystem::exists(candidate)) {
+            continue;
+        }
+        std::string error;
+        if (gameplay::GameplayConfig::loadFromFile(candidate, &gameConfig_, &error)) {
+            core::Log::info(kLogCategory, std::string("loaded gameplay data: ") + candidate);
+            return true;
+        }
+        core::Log::warn(kLogCategory,
+                        std::string("gameplay data rejected (") + candidate + "): " + error);
+    }
+    gameConfig_ = gameplay::GameplayConfig::defaults();
+    core::Log::info(kLogCategory, "using built-in gameplay defaults");
+    return false;
 }
 
 bool Application::initialize() {
@@ -119,17 +176,104 @@ bool Application::initialize() {
         return false;
     }
 
+    camera_.setViewport(window_.pixelWidth(), window_.pixelHeight());
+
+    std::string shaderError;
+    if (shaders_.initialize(&shaderError)) {
+        std::string sceneError;
+        if (demoMode_) {
+            if (scene_.initialize(shaders_.handles(), &sceneError)) {
+                sceneActive_ = true;
+            } else {
+                core::Log::error(kLogCategory, "demo scene init failed: " + sceneError);
+            }
+        } else {
+            loadGameplayConfig();
+            if (gameScene_.initialize(shaders_.handles(), gameConfig_, playerCount_,
+                                      &sceneError)) {
+                gameSceneActive_ = true;
+            } else {
+                core::Log::error(kLogCategory, "game scene init failed: " + sceneError);
+            }
+        }
+    } else {
+        core::Log::warn(kLogCategory,
+                        "shader library unavailable, falling back to clear screen: " +
+                            shaderError);
+    }
+
     pumpDevices();
     return true;
 }
 
 void Application::shutdown() noexcept {
+    gameScene_.shutdown();
+    gameSceneActive_ = false;
+    scene_.shutdown();
+    sceneActive_ = false;
+    for (OpenGamepad& gamepad : gamepads_) {
+        if (gamepad.handle != nullptr) {
+            SDL_CloseGamepad(gamepad.handle);
+        }
+    }
+    gamepads_.clear();
+    shaders_.shutdown();
     renderer_.shutdown();
     window_.destroy();
     if (sdlInitialized_) {
         SDL_Quit();
         sdlInitialized_ = false;
     }
+}
+
+void Application::assignFreeGamepadSlot(int deviceId) {
+    for (int slot = 0; slot < playerCount_; ++slot) {
+        if (input_.gamepadFor(slot) < 0) {
+            input_.assignGamepad(slot, deviceId);
+            core::Log::info(kPlatformCategory,
+                            "gamepad " + std::to_string(deviceId) + " assigned to player " +
+                                std::to_string(slot + 1));
+            return;
+        }
+    }
+    core::Log::info(kPlatformCategory,
+                    "gamepad " + std::to_string(deviceId) + " connected (no free player slot)");
+}
+
+void Application::openGamepad(SDL_JoystickID id) {
+    const int deviceId = static_cast<int>(id);
+    for (const OpenGamepad& existing : gamepads_) {
+        if (existing.id == id) {
+            return;
+        }
+    }
+    SDL_Gamepad* handle = SDL_OpenGamepad(id);
+    if (handle == nullptr) {
+        core::Log::warn(kPlatformCategory, std::string("SDL_OpenGamepad failed: ") + SDL_GetError());
+        return;
+    }
+    gamepads_.push_back(OpenGamepad{id, handle});
+    input_.setGamepadConnected(deviceId, true);
+
+    const char* rawName = SDL_GetGamepadNameForID(id);
+    const std::string name = rawName != nullptr ? rawName : "unknown";
+    core::Log::info(kPlatformCategory, "gamepad opened: " + name);
+    assignFreeGamepadSlot(deviceId);
+}
+
+void Application::closeGamepad(SDL_JoystickID id) {
+    for (std::size_t i = 0; i < gamepads_.size(); ++i) {
+        if (gamepads_[i].id != id) {
+            continue;
+        }
+        if (gamepads_[i].handle != nullptr) {
+            SDL_CloseGamepad(gamepads_[i].handle);
+        }
+        gamepads_.erase(gamepads_.begin() + static_cast<std::ptrdiff_t>(i));
+        break;
+    }
+    input_.setGamepadConnected(static_cast<int>(id), false);
+    core::Log::info(kPlatformCategory, "gamepad removed");
 }
 
 void Application::pumpDevices() {
@@ -143,11 +287,14 @@ void Application::pumpDevices() {
 
     int gamepadCount = 0;
     SDL_JoystickID* gamepads = SDL_GetGamepads(&gamepadCount);
-    if (gamepads != nullptr) {
-        SDL_free(gamepads);
-    }
     core::Log::info(kPlatformCategory,
                     "gamepads detected: " + std::to_string(gamepadCount));
+    if (gamepads != nullptr) {
+        for (int i = 0; i < gamepadCount; ++i) {
+            openGamepad(gamepads[i]);
+        }
+        SDL_free(gamepads);
+    }
 }
 
 void Application::processEvent(const SDL_Event& event) {
@@ -158,9 +305,51 @@ void Application::processEvent(const SDL_Event& event) {
             break;
 
         case SDL_EVENT_KEY_DOWN:
-            if (event.key.key == SDLK_ESCAPE) {
+        case SDL_EVENT_KEY_UP: {
+            const bool down = event.type == SDL_EVENT_KEY_DOWN;
+            if (down && event.key.scancode == SDL_SCANCODE_ESCAPE) {
                 running_ = false;
+                break;
             }
+            input::Key key = input::Key::Unknown;
+            if (platform::translateKey(event.key.scancode, &key)) {
+                input_.setKey(key, down);
+            }
+            break;
+        }
+
+        case SDL_EVENT_GAMEPAD_ADDED:
+            openGamepad(event.gdevice.which);
+            break;
+
+        case SDL_EVENT_GAMEPAD_REMOVED:
+            closeGamepad(event.gdevice.which);
+            break;
+
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        case SDL_EVENT_GAMEPAD_BUTTON_UP: {
+            input::GamepadButton button = input::GamepadButton::Count;
+            if (platform::translateGamepadButton(event.gbutton.button, &button)) {
+                input_.setGamepadButton(static_cast<int>(event.gbutton.which), button,
+                                        event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN);
+            }
+            break;
+        }
+
+        case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
+            input::GamepadAxis axis = input::GamepadAxis::Count;
+            if (platform::translateGamepadAxis(event.gaxis.axis, &axis)) {
+                const float value =
+                    std::clamp(static_cast<float>(event.gaxis.value) / 32767.0f, -1.0f, 1.0f);
+                input_.setGamepadAxis(static_cast<int>(event.gaxis.which), axis, value);
+            }
+            break;
+        }
+
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            // Drop held keys/buttons so ships do not keep moving while the
+            // window is in the background.
+            input_.clearState();
             break;
 
         case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
@@ -169,22 +358,12 @@ void Application::processEvent(const SDL_Event& event) {
             if (renderer_.isInitialized()) {
                 renderer_.resize(window_.pixelWidth(), window_.pixelHeight());
             }
+            camera_.setViewport(window_.pixelWidth(), window_.pixelHeight());
             core::Log::info(kPlatformCategory,
                             "resized to " + std::to_string(window_.pixelWidth()) + "x" +
                                 std::to_string(window_.pixelHeight()) + " px");
             break;
         }
-
-        case SDL_EVENT_GAMEPAD_ADDED: {
-            const char* rawName = SDL_GetGamepadNameForID(event.gdevice.which);
-            const std::string name = rawName != nullptr ? rawName : "unknown";
-            core::Log::info(kPlatformCategory, "gamepad added: " + name);
-            break;
-        }
-
-        case SDL_EVENT_GAMEPAD_REMOVED:
-            core::Log::info(kPlatformCategory, "gamepad removed");
-            break;
 
         default:
             break;

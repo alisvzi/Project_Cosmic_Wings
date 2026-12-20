@@ -17,6 +17,22 @@ find_package(SDL3 CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 
+# --- GLM (header-only math) -------------------------------------------------
+find_package(glm CONFIG QUIET)
+if(TARGET glm::glm)
+    set(COSMIC_WINGS_GLM_TARGET glm::glm)
+elseif(TARGET glm::glm-header-only)
+    set(COSMIC_WINGS_GLM_TARGET glm::glm-header-only)
+else()
+    find_path(GLM_INCLUDE_DIR NAMES glm/glm.hpp)
+    if(NOT GLM_INCLUDE_DIR)
+        message(FATAL_ERROR "GLM not found. Install glm (MSYS2: pacman -S mingw-w64-ucrt-x86_64-glm).")
+    endif()
+    add_library(cw_glm INTERFACE)
+    target_include_directories(cw_glm INTERFACE "${GLM_INCLUDE_DIR}")
+    set(COSMIC_WINGS_GLM_TARGET cw_glm)
+endif()
+
 # --- bgfx discovery ---------------------------------------------------------
 # Accept either a CMake package (vcpkg), pkg-config (MSYS2), or a plain
 # library found on CMAKE_PREFIX_PATH. The rest of the build links the
@@ -99,27 +115,76 @@ if(NOT COSMIC_WINGS_BGFX_TARGET)
         "See README.md.")
 endif()
 
-# Core + platform + renderer + app as one static library, linked by the game
-# executable and by tests. Gameplay modules will be added as separate targets.
+# bimg (bgfx's image decoder) is only available when bgfx is built from
+# source through bgfx.cmake. Current bgfx.cmake splits it into `bimg`
+# (core: image alloc/free) and `bimg_decode` (imageParse and the decoders);
+# both are needed. Texture decoding from files degrades gracefully when they
+# are absent (procedural textures still work).
+set(COSMIC_WINGS_BIMG_TARGETS "")
+if(TARGET bimg_decode)
+    list(APPEND COSMIC_WINGS_BIMG_TARGETS bimg_decode)
+elseif(TARGET bimg::bimg_decode)
+    list(APPEND COSMIC_WINGS_BIMG_TARGETS bimg::bimg_decode)
+endif()
+if(TARGET bimg)
+    list(APPEND COSMIC_WINGS_BIMG_TARGETS bimg)
+elseif(TARGET bimg::bimg)
+    list(APPEND COSMIC_WINGS_BIMG_TARGETS bimg::bimg)
+endif()
+
+# Core + platform + renderer + assets + app as one static library, linked by
+# the game executable and by tests. Gameplay modules will be added as
+# separate targets.
 add_library(cosmic_core STATIC
     src/core/Config.cpp
     src/core/Log.cpp
     src/platform/Window.cpp
+    src/platform/InputTranslation.cpp
+    src/input/InputTypes.cpp
+    src/input/ActionMap.cpp
+    src/input/InputRouter.cpp
+    src/gameplay/GameplayConfig.cpp
+    src/gameplay/Player.cpp
+    src/gameplay/ProjectilePool.cpp
+    src/gameplay/GameSession.cpp
+    src/assets/GltfAsset.cpp
+    src/assets/cgltf_impl.cpp
+    src/renderer/Camera2D.cpp
+    src/renderer/Texture.cpp
+    src/renderer/ShaderLibrary.cpp
+    src/renderer/SpriteBatch.cpp
+    src/renderer/ParticleSystem.cpp
+    src/renderer/Background.cpp
+    src/renderer/MeshRenderer.cpp
     src/renderer/Renderer.cpp
+    src/app/ProceduralTextures.cpp
     src/app/Application.cpp
+    src/app/DemoScene.cpp
+    src/app/GameScene.cpp
 )
 
 target_include_directories(cosmic_core PUBLIC src)
+target_include_directories(cosmic_core PRIVATE third_party/cgltf)
 target_compile_features(cosmic_core PUBLIC cxx_std_20)
 
 target_link_libraries(cosmic_core
     PUBLIC
         nlohmann_json::nlohmann_json
+        ${COSMIC_WINGS_GLM_TARGET}
     PRIVATE
         SDL3::SDL3
         Threads::Threads
         ${COSMIC_WINGS_BGFX_TARGET}
 )
+
+if(COSMIC_WINGS_BIMG_TARGETS)
+    target_link_libraries(cosmic_core PRIVATE ${COSMIC_WINGS_BIMG_TARGETS})
+    target_compile_definitions(cosmic_core PRIVATE COSMIC_WINGS_HAVE_BIMG=1)
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/renderer/shaders_generated/vs_sprite_dxbc.h")
+    target_compile_definitions(cosmic_core PRIVATE COSMIC_WINGS_HAS_GENERATED_SHADERS=1)
+endif()
 
 add_executable(cosmic_wings
     src/main.cpp
@@ -155,6 +220,10 @@ if(COSMIC_WINGS_BUILD_TESTS)
         enable_testing()
         add_executable(cosmic_core_tests
             tests/core_tests.cpp
+            tests/assets_tests.cpp
+            tests/renderer_tests.cpp
+            tests/input_tests.cpp
+            tests/gameplay_tests.cpp
         )
         target_link_libraries(cosmic_core_tests
             PRIVATE

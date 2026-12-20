@@ -1,0 +1,29 @@
+{
+  "tuning": {
+    "playerSpeed": 11.0,
+    "playerRadius": 0.5,
+    "playfieldMargin": 0.9,
+    "playerMaxHealth": 100,
+    "playerMaxShield": 50,
+    "spawnP1": [-3.5, -6.0],
+    "spawnP2": [3.5, -6.0],
+    "playfieldHalfExtents": [16.0, 9.0],
+    "baseFireInterval": 0.16,
+    "baseProjectileSpeed": 26.0,
+    "baseProjectileDamage": 10.0,
+    "projectileRadius": 0.22,
+    "projectileLifetime": 2.4,
+    "projectilePoolCapacity": 256,
+    "specialDuration": 3.0,
+    "specialCooldown": 8.0,
+    "overdriveFireRateMultiplier": 2.0,
+    "overdriveDamageMultiplier": 1.5
+  },
+  "rules": {
+    "sharedLives": 3,
+    "respawnDelay": 2.0,
+    "respawnInvulnerability": 1.5,
+    "initialInvulnerability": 1.5,
+    "trackContributions": true
+  }
+}
