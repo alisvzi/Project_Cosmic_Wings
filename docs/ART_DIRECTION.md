@@ -136,6 +136,38 @@ in the composite) and slide apart outward, the cradle is a small centred piece d
 them. Ember/solar temperature variants reuse the same geometry via palette substitution + these
 overlays (Document #2 §7.4), so no separate heated rock silhouettes are drawn.
 
+Phase 6d-2 boss art — Varkhul, the Iron Warden (Document #3 §12.8; SVGs in `assets/art/svg/`,
+manifest entries and `ASYMMETRIC` exemption in `tools/review_sprite.py`). All files are 512²,
+face DOWN and are registered layers on the same canvas (pivot 256,256):
+
+| File | Facing | Role / concept | Key colours |
+| --- | --- | --- | --- |
+| `boss_warden.svg` | ↓ | Persistent chassis: two heavy hexagonal upper engine housings, central spine with vent grille, steel shoulder blocks with copper side accents, prow; no detachable armour, cannons, furnace, core or damage | `#171E2D` `#202B3B` `#2D3B50` `#465970` `#698098` `#A4B6C6` + copper accents `#AB4D27` `#E67532` `#FF9A3C` `#FFB866` |
+| `boss_warden_armor_front.svg` | — (layer) | Initial central protection: copper prow shield with reinforced rim, raised centre ridge, narrow blue reactor seam (cyan slit) and a steel lower chevron; sits over the central front | `#171E2D` `#743422` `#AB4D27` `#E67532` `#FF9A3C` `#FFB866` `#FFDA9E` + reactor slit `#183A54` `#21648D` `#39A8DD` `#69DAFA` |
+| `boss_warden_battery_left.svg` | — (layer) | Left cannon assembly at the lower-left lateral position: hexagonal joint housing with copper collar, twin vertical barrels with copper muzzle slits, clamp brackets | steel + copper palette |
+| `boss_warden_battery_right.svg` | — (layer) | Right cannon assembly, same design language; shading stays upper-left (not a mirrored copy) | steel + copper palette |
+| `boss_warden_furnace.svg` | — (layer) | Central circular-industrial furnace / artillery mount centred at 256,163 on the upper spine: dark aperture, segmented cooling ring, copper-hot inner ring, copper vent slot on top | steel + `#382D32` `#743422` `#AB4D27` `#E67532` `#FF9A3C` `#FFB866` |
+| `boss_warden_furnace_twin.svg` | — (layer) | Revision 4 artillery extension: two smaller furnace housings flanking the main furnace (centres ≈165,169 and ≈347,169) in the same aperture / ring language | same furnace palette |
+| `boss_warden_thrusters.svg` | — (layer) | Assault propulsion: two upper engine nodes (upper-left and upper-right) with three blue-white exhaust slits each, steel housing, copper side vents | steel + `#183A54` `#21648D` `#39A8DD` `#69DAFA` `#D7F8FF` |
+| `boss_warden_core.svg` | — (layer) | Exposed reactor at 256,270: dark recessed cavity, broad illuminated blue ring, three interrupted steel clamps (top, lower-left, lower-right), bright central aperture, two asymmetric white-blue specular accents | `#183A54` `#21648D` `#39A8DD` `#69DAFA` `#D7F8FF` + steel |
+| `boss_warden_damage.svg` | — (overlay) | Fracture and burnt-metal overlay: burnt dark angular patches and cracks on both engine housings, both shoulders and the prow, missing copper gaps, three short blue electrical arcs; no smoke | `#382D32` `#171E2D` `#202B3B` `#465970` `#698098` `#AB4D27` `#743422` `#FFB866` + arcs `#183A54` `#39A8DD` `#D7F8FF` `#69DAFA` |
+| `boss_warden_core_shutter.svg` | — (layer) | **Extra asset** (not in §12.8): copper reactor shutter with a blue slit that sits over `boss_warden_core.svg` at 256,270 — closed / pre-exposure reactor state | steel + copper + `#183A54` `#39A8DD` `#69DAFA` |
+| `boss_warden_armor_siege.svg` | — (layer) | **Pending** — §12.8 revision-4 heavy exterior (additional heavy outer armour shoulders, reinforced leading edges); not delivered in Batch 4, prompt addendum issued | — |
+
+Boss-art notes: the assembled Warden is the stack
+`boss_warden` → `boss_warden_armor_front` → `boss_warden_battery_left` + `boss_warden_battery_right`
+→ `boss_warden_furnace` (+ `boss_warden_furnace_twin` for revision 4) → `boss_warden_thrusters`
+→ `boss_warden_core` (or `boss_warden_core_shutter` over it) → `boss_warden_damage`. Composite
+checks in `build-mingw/artcheck/`: `combo_boss_warden_rev1.png` (chassis + front armour +
+batteries), `_rev3` (+ furnace), `_rev4` (+ twin furnace + thrusters), `_core_open` (armour
+removed, reactor + damage), `_core_shutter` (shutter closed), `_damage`, plus the 64 px
+enlargements `_rev4_64_up` and `_core_open_64_up`. Every part is a registered layer, so each
+triggers the centre-offset **warning** (batteries ±145 px, furnace −93 px, thrusters −166 px,
+front armour +58 px) and all Warden names are exempt from the symmetry check (`ASYMMETRIC`);
+the chassis itself is 100 % symmetric and centred. Signature colours in the manifest: copper
+`#E67532` (chassis, armour, batteries, furnaces, shutter), reactor `#39A8DD` (thrusters, core)
+and burnt metal `#382D32` (damage overlay).
+
 ## 3. SVG production rules (for the authoring model)
 
 These constraints were sent to the design model and worked; reuse them for every
@@ -190,7 +222,7 @@ Automated (run `tools/review_sprite.py`; every item must pass):
 | Clipping | Opaque pixels never touch the canvas edge (≥ 2 px margin) |
 | Content | Not fully transparent; coverage typically 25–55% of the canvas |
 | Centring | Visual centre within 5% of the canvas centre (registered overlays such as `fx_asteroid_heat_fragment` and `enemy_sentinel_armor` are off-centre by design → warning only, checked by composite) |
-| Symmetry | Left/right alpha symmetry ≥ 97% for ships and enemies (eggs, asteroids, overlays and the courier exempt via `ASYMMETRIC`: check by eye) |
+| Symmetry | Left/right alpha symmetry ≥ 97% for ships and enemies (eggs, asteroids, overlays, the courier and boss modular parts exempt via `ASYMMETRIC`: check by eye) |
 | Signature colour | Signature hue covers ≥ 2% of opaque pixels (typically 4–10%) |
 
 Manual (open the previews the tool writes):
@@ -261,6 +293,16 @@ Engine constraints to keep in mind when integrating:
 | `fx_courier_hull_right.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 41 shapes, 1 gradient (`rightDebrisHull`), 0 `<use>`, 4,820 bytes; coverage 14.6%; bbox (287,101)–(471,449); margins 287/101/40/62 px; symmetry 70.9% (exempt); centre offset (+123.5, +19.5) px → WARN (right half); signature `#FF609D` 29.4% | Right curved hull half: crescent arm + lower pod/nozzle with jagged break edge. Covers the right arm and pod when composited. Together with the left piece + cradle it reads at 64 px as two pink hull halves parting around a cyan centre. |
 | `fx_courier_cradle.svg` (v1 — superseded) | 2026-12-21 | **Superseded** (excellent, kept as history) | PASS — 49 shapes, 1 gradient (`releasedCargo`), 0 `<use>`, 4,757 bytes; coverage 8.8%; bbox (150,159)–(362,341); margins 150/159/149/170 px; symmetry 99.6% (exempt); centre offset (+0.5, −5.5) px; signature `#5BE5F2` 14.8% | First of two blocks headed `fx_courier_cradle.svg` in the Batch 3 reply (the model delivered the file twice). Same geometry as v2 plus three extra shapes: a small cyan wedge over the inner core highlight and two extra white spark slivers beside the clamps. |
 | `fx_courier_cradle.svg` (v2 — current) | 2026-12-21 | **Accepted** (excellent) | PASS — 46 shapes, 1 gradient (`cradleEnergy`), 0 `<use>`, 4,541 bytes; coverage 8.8%; bbox (150,159)–(362,341); margins 150/159/149/170 px; symmetry 99.6% (exempt); centre offset (+0.5, −5.5) px; signature `#5BE5F2` 14.7% | Last delivery taken as current. Octagonal grey-blue cradle housing with side clamps, six cyan spark slivers and a glowing hexagonal cyan cargo core. Composited between the two hull halves it reads clearly at 64 px; clean on the bright background. |
+| `boss_warden.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 131 shapes, 2 gradients, 0 `<use>`, 13,333 bytes; coverage 48.0%; bbox (24,53)–(487,453); margins 24/53/24/58 px; symmetry 100.0%; centre offset (0.0, −2.5) px; signature copper `#E67532` 6.3% | Batch 4 (6d-2 boss art, Warden). Persistent chassis: armoured inverted fortress wedge (≈463×400, 1.16:1), two hexagonal upper engine housings, central spine with vent grille, steel shoulders with copper side accents, steel prow. No armour plate, cannons, furnace, core or damage present — clean base layer. |
+| `boss_warden_armor_front.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 41 shapes, 1 gradient (`wardenFrontCopper`), 0 `<use>`, 4,417 bytes; coverage 11.8%; bbox (164,197)–(347,430); margins 164/197/164/81 px; symmetry 100.0%; centre offset (0.0, +58.0) px → WARN (layer, lower centre); signature `#E67532` 20.1% | Copper prow shield with reinforced rim, raised ridge, narrow blue reactor seam (cyan slit) and steel lower chevron. Sits cleanly over the chassis prow in the rev 1 composite. |
+| `boss_warden_battery_left.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 55 shapes, 1 gradient (`wardenLeftBattery`), 0 `<use>`, 5,444 bytes; coverage 7.7%; bbox (38,214)–(183,399); margins 38/214/328/112 px; symmetry 84.7% (exempt); centre offset (−145.0, +51.0) px → WARN (layer, left side); signature `#E67532` 6.5% | Left cannon assembly: hexagonal joint housing with copper collar, twin vertical barrels with copper muzzle slits, clamp brackets. Mounted at the lower-left lateral position; no overlap with the centre plate. |
+| `boss_warden_battery_right.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 55 shapes, 1 gradient (`wardenRightBattery`), 0 `<use>`, 5,619 bytes; coverage 7.7%; bbox (328,214)–(473,399); margins 328/214/38/112 px; symmetry 84.7% (exempt); centre offset (+145.0, +51.0) px → WARN (layer, right side); signature `#E67532` 6.5% | Right cannon assembly: same design language as the left, light still from the upper-left (not a mirrored shading copy). |
+| `boss_warden_furnace.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 49 shapes, 0 gradients, 0 `<use>`, 4,376 bytes; coverage 6.5%; bbox (181,95)–(330,230); margins 181/95/181/281 px; symmetry 100.0%; centre offset (0.0, −93.0) px → WARN (layer, upper spine); signature `#E67532` 2.6% | Circular-industrial furnace / artillery mount at 256,163: dark aperture, segmented cooling ring, copper-hot inner ring, copper vent slot. Reads as heavy machinery, not a disc or eye. |
+| `boss_warden_furnace_twin.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 62 shapes, 0 gradients, 0 `<use>`, 5,141 bytes; coverage 5.7%; bbox (117,119)–(394,217); margins 117/119/117/294 px; symmetry 100.0%; centre offset (0.0, −87.5) px → WARN (layer, upper spine); signature `#E67532` 4.2% | Revision 4 extension: two smaller furnace housings flanking the main furnace at ≈165,169 and ≈347,169; the trio interlocks cleanly in the rev 4 composite. |
+| `boss_warden_thrusters.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 50 shapes, 0 gradients, 0 `<use>`, 4,381 bytes; coverage 6.8%; bbox (57,37)–(454,142); margins 57/37/57/369 px; symmetry 100.0%; centre offset (0.0, −166.0) px → WARN (layer, top corners); signature `#39A8DD` 4.3% | Two upper engine nodes with three blue-white exhaust slits each, steel housing and copper side vents; drop over the chassis engine housings as the assault-propulsion layer. |
+| `boss_warden_core.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 49 shapes, 1 gradient (`wardenExposedEnergy`), 0 `<use>`, 5,013 bytes; coverage 4.7%; bbox (191,210)–(320,328); margins 191/210/191/183 px; symmetry 100.0%; centre offset (0.0, +13.5) px; signature `#39A8DD` 2.1% | Exposed reactor at 256,270: dark cavity, broad illuminated blue ring, three interrupted steel clamps (top, lower-left, lower-right), bright centre aperture, two asymmetric white-blue specular accents. Reads as a recessed mechanical reactor, not a collectible; obvious weak point at 64 px in the core-open composite. |
+| `boss_warden_damage.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 68 shapes, 0 gradients, 0 `<use>`, 7,031 bytes; coverage 9.6%; bbox (50,62)–(476,444); margins 50/62/35/67 px; symmetry 87.9% (exempt); centre offset (+7.5, −2.5) px; signature burnt `#382D32` 75.8% | Burnt angular patches and cracks on both engine housings, both shoulders and the prow, missing copper gaps, three short blue electrical arcs, no smoke. Composited over the assembled hull the damage follows the structural seams naturally. |
+| `boss_warden_core_shutter.svg` | 2026-12-21 | **Accepted** (excellent — extra asset) | PASS — 34 shapes, 1 gradient (`wardenShutterCopper`), 0 `<use>`, 3,539 bytes; coverage 5.9%; bbox (184,203)–(327,335); margins 184/203/184/176 px; symmetry 100.0%; centre offset (0.0, +13.5) px; signature `#E67532` 12.7% | Not in §12.8 — delivered as the 10th file in place of the omitted `boss_warden_armor_siege.svg`. Copper shutter with a blue slit sitting exactly over `boss_warden_core.svg` at 256,270 (closed reactor state); sits neatly in the shutter composite. Kept as an optional reactor-shutter layer. |
 
 ## 6. Lessons and next steps
 
@@ -337,12 +379,26 @@ Engine constraints to keep in mind when integrating:
 - **Hazard art set complete:** all 16 hazard SVGs of Document #2 §7.8 are delivered and accepted
   (6 P0 + 6 P1 + 4 P2). None is wired into `GameScene` yet — Phase 6d-2 gameplay does not exist
   (procedural fallbacks stay the runtime path).
-- Remaining art batches (prompts issued 2026-12-21): Batch 4–5 = `boss_warden*` (10) and
-  `boss_hive*` (11); Batch 6–10 = `boss_final*` / `fx_final_*` (44); Batch 11 = ten 256²
-  `map_*.svg` chapter nodes. Only the 16 hazard names are in `tools/review_sprite.py` `MANIFEST`
-  so far — boss and map names must be added when those batches arrive. Boss parts are
-  registered overlays on a shared 512² canvas and will need an overlay review mode (currently
-  only centre-offset warnings, with symmetry skipped via `ASYMMETRIC`).
+- **Phase 6d-2 boss art — Batch 4 (Warden) accepted 2026-12-21:** ten Warden SVGs delivered
+  and stored in `assets/art/svg/`: `boss_warden`, `boss_warden_armor_front`,
+  `boss_warden_battery_left/right`, `boss_warden_furnace`, `boss_warden_furnace_twin`,
+  `boss_warden_thrusters`, `boss_warden_core`, `boss_warden_damage` and
+  `boss_warden_core_shutter`. `tools/review_sprite.py` gained MANIFEST entries for all eleven
+  Warden names (including the still-missing `boss_warden_armor_siege.svg`) and exempted them
+  from the symmetry check. All ten pass; every part except the chassis, core, shutter and
+  damage shows the expected centre-offset warning. Assembled composites verified
+  (rev 1, rev 3, rev 4, core open, core shuttered, damage; 64 px enlargements). **Deviation:**
+  the Batch 4 prompt listed nine named files but asked for ten, and the model filled the tenth
+  slot with `boss_warden_core_shutter.svg` (not in §12.8); `boss_warden_armor_siege.svg`
+  (§12.8 revision-4 heavy exterior) is therefore still **pending** — a one-file prompt
+  addendum was issued. Not wired into `GameScene` yet (Phase 6d-2 gameplay does not exist).
+- Remaining art batches (prompts issued 2026-12-21): Batch 5 = `boss_hive*` (11); Batch 6–10 =
+  `boss_final*` / `fx_final_*` (44); Batch 11 = ten 256² `map_*.svg` chapter nodes; plus the
+  pending `boss_warden_armor_siege.svg` addendum. Only the 16 hazard names and the 11 Warden
+  names are in `tools/review_sprite.py` `MANIFEST` so far — Hive, Stellar Heart and map names
+  must be added when those batches arrive. Boss parts are registered overlays on a shared 512²
+  canvas and will need a composite/overlay review mode for the final assembly (currently only
+  centre-offset warnings, with symmetry skipped via `ASYMMETRIC`).
 - **Phase 6a pickup briefs (§2 rows `pickup_*`)** are the current art request:
   six 128 px sprites (`pickup_star_core.svg` + five `pickup_beacon_<weapon>.svg`).
   `tools/review_sprite.py` already lists them in `MANIFEST` (canvas 128,

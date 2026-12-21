@@ -62,6 +62,19 @@ MANIFEST = {
     "fx_courier_cradle.svg": (512, "#5BE5F2"),
     "bolt_courier.svg": (64, "#FF7BAE"),
     "bolt_sentinel.svg": (64, "#42DBE6"),
+    # Phase 6d-2 boss art (Document #3 sections 12.8, 13.10, 14.8) - all
+    # registered on a shared 512x512 canvas, pivot 256,256.
+    "boss_warden.svg": (512, "#E67532"),
+    "boss_warden_armor_front.svg": (512, "#E67532"),
+    "boss_warden_armor_siege.svg": (512, "#E67532"),
+    "boss_warden_battery_left.svg": (512, "#E67532"),
+    "boss_warden_battery_right.svg": (512, "#E67532"),
+    "boss_warden_furnace.svg": (512, "#E67532"),
+    "boss_warden_furnace_twin.svg": (512, "#E67532"),
+    "boss_warden_thrusters.svg": (512, "#39A8DD"),
+    "boss_warden_core.svg": (512, "#39A8DD"),
+    "boss_warden_damage.svg": (512, "#382D32"),
+    "boss_warden_core_shutter.svg": (512, "#E67532"),
 }
 
 # Assets that are deliberately asymmetric or are registered overlays: the
@@ -79,6 +92,19 @@ ASYMMETRIC = {
     "fx_courier_hull_left.svg",
     "fx_courier_hull_right.svg",
     "fx_courier_cradle.svg",
+    # Boss modular parts are registered layers on a shared canvas; only the
+    # assembled composite has a meaningful outline.
+    "boss_warden.svg",
+    "boss_warden_armor_front.svg",
+    "boss_warden_armor_siege.svg",
+    "boss_warden_battery_left.svg",
+    "boss_warden_battery_right.svg",
+    "boss_warden_furnace.svg",
+    "boss_warden_furnace_twin.svg",
+    "boss_warden_thrusters.svg",
+    "boss_warden_core.svg",
+    "boss_warden_damage.svg",
+    "boss_warden_core_shutter.svg",
 }
 
 FORBIDDEN_TAGS = {"text", "tspan", "image", "script", "foreignObject", "iframe"}
