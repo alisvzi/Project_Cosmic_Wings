@@ -1,9 +1,9 @@
 # Boss Framework and Three Bosses — Design (Phase 6d-2)
 
 > **Status:** proposed production design, accepted as design only (TD-019) — not implemented.
-> **Source:** external text model (ChatGPT), "Document #3", delivered 2026-12-21; reviewed against commit `c5d69f6`, `docs/CAMPAIGN_DESIGN.md` (Document #1) and `docs/HAZARDS_ENCOUNTERS_DESIGN.md` (Document #2).
-> **Delivery note:** the paste lost its Markdown markers (headings, table pipes and bullets were flattened to plain lines and tab-separated cells). The structure below was reconstructed mechanically — headings, pipe tables and bullet lists restored; emphasis markers (bold/italic) are not recoverable. The text is otherwise verbatim and is **truncated mid-sentence in §14.2** (see §15.2 E2).
-> **Contents:** §1–§14 = delivered document; §15 = local review notes, conflicts (E1–E10) and slice order (6d-2D).
+> **Source:** external text model (ChatGPT), "Document #3", delivered 2026-12-21 in two parts; reviewed against commit `c5d69f6` (design acceptance commit `85e24a8`), `docs/CAMPAIGN_DESIGN.md` (Document #1) and `docs/HAZARDS_ENCOUNTERS_DESIGN.md` (Document #2).
+> **Delivery note:** the first paste (§1–§14.2, up to "…must not read as: A coin. A Star Core pickup. A") lost its Markdown markers and its structure was reconstructed mechanically (headings, pipe tables and bullet lists restored; emphasis markers not recoverable). The second paste (§14.2 Avoid list – §17, ending "End of Document #3") arrived as formatted Markdown; its heading levels were demoted one step to match the first part. The document is complete.
+> **Contents:** §1–§17 = delivered document (complete); §18 = local review notes, conflicts (E1–E11) and slice order (6d-2D).
 
 ---
 
@@ -3636,15 +3636,1784 @@ The overall form may be circular, but it must not read as:
 
 - A coin.
 - A Star Core pickup.
-- A
+- A conventional planet with a decorative ring.
+- A perfectly symmetrical glowing sphere.
+- A circular enemy spacecraft with wings attached.
+- A friendly collectible energy orb.
+- A flat sun icon with evenly distributed triangular rays.
+- An oversized version of an ordinary enemy.
+- A recognizable celestial character with facial features.
 
-> **Note (local):** the delivered text ends here, mid-sentence, inside §14.2 *Silhouette → Avoid*. The remainder of §14.2 and everything after it was not delivered — see §15.2 E2.
+The Stellar Heart must feel like a **living stellar phenomenon contained inside a collapsing alien megastructure**.
 
-## 15. Local review notes (2026-12-21)
+Its identity comes from the contrast between three distinct silhouette layers:
 
-Reviewed against commit `c5d69f6` (Phase 6a + 6e implemented, 109/109 tests passing), `docs/CAMPAIGN_DESIGN.md` (Document #1) and `docs/HAZARDS_ENCOUNTERS_DESIGN.md` (Document #2). Accepted **as the design for the boss layer of Phase 6d-2 (slice 6d-2D)**; the points below are the reconciliations to apply while implementing it. Section references are to the document above.
+1. A dense, unstable central stellar mass.
+2. Broken mechanical containment structures.
+3. Irregular outward-reaching plasma formations.
 
-### 15.1 Claims verified against the code and Documents #1–#2
+The containment structures should interrupt the circular outline at several points, establishing recognizable negative spaces.
+
+Recommended silhouette characteristics:
+
+- Three major containment crescents of unequal lengths.
+- Six substantial mechanical anchor assemblies.
+- An incomplete outer circumference.
+- Two longer diagonal plasma extensions.
+- A visibly disrupted lower containment section.
+- A distinct central energy cavity.
+- Unequal distances between individual armour sections.
+- A clear downward-facing attack orientation despite the radial construction.
+
+The lower portion of the silhouette must communicate where the most dangerous directed attacks originate.
+
+The player should recognize the Stellar Heart even when its internal colour and surface details are removed.
+
+---
+
+### 14.3 Canvas composition
+
+#### Primary asset specification
+
+| Property | Specification |
+|---|---|
+| Primary asset | `boss_final.svg` |
+| Canvas | 512 × 512 |
+| Background | Transparent |
+| Projection | Orthographic top-down |
+| Orientation | Radial body with downward attack emphasis |
+| Key light | Upper-left |
+| Mechanical material | Ancient stellar-containment alloy |
+| Energy material | Compressed stellar plasma |
+| Main visual identity | Incandescent gold and white |
+| Secondary identity | Dark violet containment machinery |
+| Recommended pivot | 256, 256 |
+| Primary readability test | 96 px |
+| Minimum readability test | 64 px |
+
+#### Composition zones
+
+| Component | Approximate canvas region | Purpose |
+|---|---|---|
+| Central stellar cavity | Radius 0–54 | Primary vulnerable core |
+| Inner plasma body | Radius 54–104 | Stellar energy mass |
+| Inner containment frame | Radius 104–136 | Mechanical separation |
+| Breakable containment plates | Radius 136–184 | Phase-specific shell structure |
+| Outer anchor assemblies | Radius 184–220 | Distinctive mechanical silhouette |
+| Plasma prominences | Radius 195–244 | Unstable energy extensions |
+| Transparent safety margin | Remaining outer space | Prevent clipping |
+
+These measurements describe visual composition rather than gameplay collision radii.
+
+The actual collision and weak-point dimensions remain controlled by the authored encounter definition.
+
+#### A. Central stellar cavity
+
+The centre must not be a featureless white circle.
+
+Construct it from:
+
+- An irregular dark-gold compression boundary.
+- A bright inner energy mass.
+- Two or three overlapping plasma streams.
+- A small near-white incandescent centre.
+- A partially interrupted mechanical containment rim.
+
+The brightest point should occupy no more than approximately 8–10% of the total canvas diameter.
+
+This preserves contrast and prevents the entire centre from becoming visually indistinguishable.
+
+The central cavity becomes progressively more visible as containment structures fail.
+
+#### B. Inner plasma body
+
+The plasma body is the visual connection between the mechanical shell and the vulnerable stellar core.
+
+Use:
+
+- Broad curved energy ribbons.
+- Irregular overlapping plasma lobes.
+- Two principal energy values.
+- Restrained gold-white internal accents.
+- Darker amber channels separating bright masses.
+
+Avoid excessive thin, branching lightning details.
+
+At gameplay resolution, the plasma body must read as a continuous energetic material rather than a cluster of unrelated particles.
+
+#### C. Mechanical containment frame
+
+The containment frame establishes the technological origin of the encounter.
+
+Its design language should include:
+
+- Heavy dark-violet structural material.
+- Recessed blue-grey mechanical joints.
+- Interrupted concentric rails.
+- Large locking mechanisms.
+- Broad bevelled plate surfaces.
+- Narrow illuminated containment conduits.
+
+The frame must appear physically capable of holding an extremely powerful stellar object.
+
+It should look damaged and overloaded, but not randomly assembled.
+
+#### D. Breakable containment plates
+
+The plates form the most important phase-transition visual elements.
+
+Each plate requires:
+
+- A distinctive outer contour.
+- A clearly visible separation from adjacent plates.
+- A mechanical attachment point.
+- A bright destruction seam.
+- A darker underlying recess.
+- A stable identity before and after damage.
+
+Plate boundaries must remain recognizable when the entire asset is reduced to 96 px.
+
+Do not represent separate gameplay plates through painted lines on a single inseparable body.
+
+They must be independently removable visual components.
+
+#### E. Outer anchor assemblies
+
+Six large anchor assemblies establish the outer mechanical rhythm.
+
+Each assembly consists of:
+
+- A reinforced angular mounting block.
+- A recessed central locking structure.
+- A small illuminated conductor.
+- A heavy outer bevel.
+- An inward-facing containment connection.
+
+The anchors should not all have identical dimensions.
+
+Use three related structural designs distributed around the chassis to create controlled asymmetry.
+
+An anchor must resemble structural machinery rather than an independent small spacecraft.
+
+#### F. Plasma prominences
+
+Plasma prominences are irregular releases of stellar material extending beyond the mechanical shell.
+
+Recommended characteristics:
+
+- Two large curved extensions.
+- Three or four smaller contained energy tongues.
+- Unequal lengths.
+- Broad bases with tapered ends.
+- Curved motion rather than straight radial spikes.
+
+The longest extensions should favour upper-left and lower-right diagonal directions.
+
+These elements should communicate instability without obscuring incoming projectiles.
+
+Unless explicitly associated with an authored attack, plasma prominences are cosmetic and do not inflict contact damage.
+
+#### G. Downward attack emphasis
+
+Although the main body is radial, its lower region should establish a clear directional threat.
+
+Include:
+
+- A large broken containment opening near the bottom.
+- Two angled mechanical guide structures.
+- One concentrated energy channel.
+- A visible aperture for major directed attack telegraphs.
+
+This allows players to understand the orientation of the encounter without requiring an artificial arrow or permanent HUD indicator.
+
+---
+
+### 14.4 Exact palette
+
+The Stellar Heart introduces a dedicated stellar colour identity.
+
+Its principal colours are incandescent gold, pale white and deep violet.
+
+The outer machinery should remain sufficiently dark to separate the bright plasma body from the Aurevex environment.
+
+#### A. Containment machinery
+
+| Role | HEX |
+|---|---|
+| Outer silhouette separation | `#17152B` |
+| Deep mechanical recess | `#211E3D` |
+| Lower-right structural shadow | `#302B50` |
+| Main containment alloy | `#48436D` |
+| Secondary mechanical surface | `#5D587F` |
+| Lit mechanical plane | `#77749D` |
+| Upper-left bevel | `#AAA9CC` |
+| Rare metallic specular accent | `#D3D5EA` |
+
+#### B. Ancient containment conduits
+
+| Role | HEX |
+|---|---|
+| Inactive conductor | `#302D55` |
+| Conductor shadow | `#4A3C81` |
+| Active containment energy | `#8065D9` |
+| Illuminated conduit | `#AB91FF` |
+| Overloaded conduit | `#D5C5FF` |
+| Peak containment discharge | `#EEE6FF` |
+
+The violet containment energy should remain secondary to the stellar energy.
+
+It must not become so visually dominant that the Stellar Heart appears to belong exclusively to the Lancer faction.
+
+#### C. Stellar plasma
+
+| Role | HEX |
+|---|---|
+| Deep plasma boundary | `#8B341E` |
+| Compressed stellar shadow | `#B84920` |
+| Outer plasma body | `#E96B25` |
+| Main stellar orange | `#FF942B` |
+| Main stellar gold | `#FFC443` |
+| Illuminated plasma | `#FFE171` |
+| Hot energy ribbon | `#FFF1A1` |
+| Incandescent centre | `#FFF8D7` |
+| Peak energy point | `#FFFDF2` |
+
+#### D. Weak points and exposed core
+
+| Role | HEX |
+|---|---|
+| Weak-point mechanical recess | `#392A35` |
+| Inactive attachment housing | `#594052` |
+| Vulnerable boundary | `#D96028` |
+| Vulnerable surface | `#FFB73E` |
+| Exposed weak-point centre | `#FFE98C` |
+| Critical exposure accent | `#FFF8CF` |
+| Broken attachment interior | `#241C31` |
+
+#### E. Critical instability
+
+| Role | HEX |
+|---|---|
+| Burned containment metal | `#392B39` |
+| Deep structural fracture | `#5B302E` |
+| Heated structural edge | `#B94B29` |
+| Molten attachment point | `#F9792D` |
+| Unstable plasma discharge | `#FFDA59` |
+| Final compression point | `#FFFBE5` |
+
+#### Palette hierarchy
+
+| Visual component | Approximate initial visual coverage |
+|---|---:|
+| Dark containment machinery | 40% |
+| Mid-value mechanical surfaces | 20% |
+| Stellar orange and gold | 22% |
+| Violet containment conduits | 8% |
+| Pale incandescent energy | 6% |
+| Bright highlights | 4% |
+
+As the encounter progresses, the mechanical coverage decreases and stellar energy becomes more prominent.
+
+During the final exposed state, the relative coverage may approach:
+
+| Visual component | Approximate final visual coverage |
+|---|---:|
+| Remaining mechanical structure | 20% |
+| Heated structural debris | 10% |
+| Stellar orange and gold | 40% |
+| Pale incandescent energy | 20% |
+| Bright highlights | 10% |
+
+These percentages are art-direction targets, not pixel-level requirements.
+
+#### Colour restrictions
+
+- Do not use pure white across large uninterrupted surfaces.
+- Do not use large areas of fully saturated red as the primary energy colour.
+- Do not introduce green organic surfaces.
+- Do not give the stellar core a blue pickup-like glow.
+- Do not use uniform yellow outlines around the entire asset.
+- Do not represent physical armour and energy with identical values.
+- Do not rely on additive blending alone to establish material identity.
+
+The final encounter should remain readable when emissive presentation effects are disabled.
+
+---
+
+### 14.5 Revision and phase appearance
+
+The Stellar Heart has a single encounter revision.
+
+Its visual progression is communicated through damage, containment failure and increasing stellar exposure rather than separate revision models.
+
+| Property | Specification |
+|---|---|
+| Boss ID | `final` |
+| Revision | 1 |
+| Chapter | 10 — `aurevex` |
+| Base geometry | One shared stellar megastructure |
+| Visual progression | Progressive containment failure |
+| Reconstructed armour between phases | No |
+| Persistent damage | Yes |
+| Final appearance | Exposed unstable stellar core |
+
+#### Phase appearance progression
+
+The following seven visual states can be bound to the authored phase sequence. If the encounter uses six combat phases, the final critical appearance is activated within its last phase rather than creating an additional gameplay phase.
+
+| Visual state | Containment appearance | Stellar appearance | Dominant visual cue |
+|---|---|---|---|
+| 1 — Contained | Outer shell substantially intact | Restricted central glow | Dark circular megastructure |
+| 2 — Fractured | First major containment section removed | Thin plasma leakage | Visible structural opening |
+| 3 — Destabilized | Additional shell gaps and damaged anchors | Wider orange energy channels | Asymmetric plasma movement |
+| 4 — Overloaded | Several major plates missing | Large exposed plasma regions | Bright radial energy releases |
+| 5 — Collapsing | Inner frame exposed | Broad gold-white stellar ribbons | Mechanical instability |
+| 6 — Unbound | Most containment armour destroyed | Dominant stellar mass | Open central cavity |
+| 7 — Critical | Only fragmented anchor structures remain | Near-white compressed central energy | Final instability |
+
+Visual-state names are internal art-direction labels. They do not replace established phase names, localisation keys or gameplay phase identifiers.
+
+#### State 1 — Contained
+
+The opening presentation must establish the encounter's immense scale.
+
+Visual characteristics:
+
+- Complete primary silhouette.
+- Nearly intact containment crescents.
+- Six recognizable anchor assemblies.
+- Restrained internal stellar motion.
+- Stable violet mechanical conduits.
+- Limited gold-white highlights.
+
+The player should initially recognize a powerful artificial structure restraining a stellar phenomenon.
+
+The central energy body should remain visible enough to establish the ultimate target.
+
+#### State 2 — Fractured
+
+Following the first major shell break:
+
+- Remove the corresponding outer containment section.
+- Reveal the darker underlying mechanical cavity.
+- Add one pronounced orange plasma leak.
+- Introduce a permanent heated edge around the break.
+- Reduce illumination on disconnected conduits.
+
+The missing component must remain absent for the rest of the encounter.
+
+Avoid replacing the removed plate with an equally large explosion or persistent smoke cloud.
+
+#### State 3 — Destabilized
+
+At this stage, the containment system is visibly failing.
+
+Add:
+
+- A second significant structural opening.
+- Uneven violet conduit illumination.
+- Two separated heated structural regions.
+- More visible internal plasma circulation.
+- Small intermittent mechanical discharges.
+
+The outline should now be noticeably asymmetric.
+
+Remaining functional anchor assemblies must still be visually distinguishable from destroyed ones.
+
+#### State 4 — Overloaded
+
+The mechanical system can no longer distribute stellar pressure evenly.
+
+Visual changes:
+
+- Larger sections of the inner plasma body become visible.
+- Remaining outer plates develop pronounced illuminated fractures.
+- The upper-left mechanical rim becomes interrupted by heated damage.
+- Plasma ribbons extend through broken structure gaps.
+- The lower attack aperture becomes more prominent.
+
+This is the point at which the entity should begin to read as a stellar phenomenon rather than a conventional mechanical opponent.
+
+#### State 5 — Collapsing
+
+The inner frame now carries most of the remaining containment load.
+
+Visual characteristics:
+
+- Substantial reduction in outer machinery.
+- Exposed inner mechanical supports.
+- Larger incandescent energy channels.
+- Slow irregular alignment changes between remaining structural components.
+- Small outward-moving fragments of heated alloy.
+
+Cosmetic mechanical movement must never displace gameplay weak points independently of their registered simulation positions.
+
+#### State 6 — Unbound
+
+The stellar mass becomes the primary silhouette.
+
+Visual characteristics:
+
+- Most outer containment structures absent.
+- Only major structural anchors and interrupted rails remain.
+- Greater variation in the stellar boundary.
+- Plasma prominences extend beyond the original outer frame.
+- The central cavity remains permanently visible.
+- Violet containment energy is weak or almost entirely extinguished.
+
+The player should clearly understand that the original containment system has failed.
+
+#### State 7 — Critical
+
+The final appearance represents imminent stellar collapse.
+
+Visual characteristics:
+
+- A reduced, highly compressed central energy mass.
+- Bright gold-white interior.
+- Deep orange compression boundary.
+- Fragmented dark mechanical remains.
+- Short, irregular pulses propagating through the plasma body.
+- A clearly visible central vulnerability.
+
+The critical state must not become a featureless white disc.
+
+Maintain at least three visible value regions:
+
+1. Dark structural remains.
+2. Saturated orange-gold plasma.
+3. Pale incandescent centre.
+
+#### Persistent visual-state rules
+
+- Destroyed armour never visually regenerates.
+- A later phase may increase plasma brightness but cannot restore disconnected conduits.
+- Damage effects must follow the authoritative encounter state.
+- Reloading a checkpoint or restoring an encounter state must reproduce the corresponding missing components.
+- Cosmetic particles cannot determine whether a shell remains active.
+- The visible weak-point state must always correspond to its actual damage eligibility.
+
+---
+
+### 14.6 Weak-point art
+
+#### Design objective
+
+The player must be able to distinguish four conditions without reading explanatory text:
+
+1. Protected structure.
+2. Active breakable weak point.
+3. Destroyed containment component.
+4. Exposed stellar core.
+
+These conditions require different geometry as well as different colours.
+
+#### A. Protected containment component
+
+Visual characteristics:
+
+- Opaque dark-violet mechanical plate.
+- Complete reinforced edge.
+- Closed central locking mechanism.
+- Restrained violet conductor.
+- No visible gold-white interior.
+
+A protected component should communicate physical resistance rather than an invisible immunity field.
+
+#### B. Active breakable weak point
+
+Visual characteristics:
+
+- Retracted locking assembly.
+- Visible recessed gold energy cavity.
+- Two short inward-facing mechanical brackets.
+- A bright, interrupted vulnerability boundary.
+- One restrained breathing pulse.
+
+Recommended active weak-point composition:
+
+| Component | Approximate proportion |
+|---|---:|
+| Mechanical housing | 45% |
+| Recessed dark separation | 15% |
+| Gold vulnerable surface | 30% |
+| Pale central highlight | 10% |
+
+The vulnerable region should remain visually identifiable even if its glow animation is temporarily disabled.
+
+#### C. Damaged weak point
+
+Damage escalation should use a maximum of three main visual thresholds.
+
+| Remaining component HP | Visual condition |
+|---|---|
+| Above 60% | Intact active weak point |
+| 30–60% | One major fracture and partial conductor failure |
+| Below 30% | Multiple visible structural cracks and heated locking edges |
+| 0% | Component detached or permanently broken |
+
+Cracks should converge around mechanical stress points.
+
+Avoid covering the weak point with dense random scratches.
+
+#### D. Destroyed weak point
+
+Once destroyed:
+
+- Remove the bright vulnerable centre.
+- Expose an irregular dark mechanical cavity.
+- Retain two visibly broken attachment edges.
+- Add one short-lived heated discharge.
+- Disable the associated active targeting cue.
+- Prevent further hit flashes on the removed component.
+
+Destroyed weak points must never resemble available targets.
+
+#### E. Exposed stellar core
+
+The exposed core requires a stronger visual distinction than ordinary plate weak points.
+
+Construct it from:
+
+- A broad dark-amber boundary.
+- An irregular gold energy mass.
+- Two curved compression channels.
+- A bright pale-yellow interior.
+- A small near-white central point.
+- Broken mechanical framing that directs attention inward.
+
+The exposed core does not require a permanently drawn crosshair.
+
+Its visual hierarchy should communicate vulnerability through contrast, framing and material separation.
+
+#### Weak-point readability matrix
+
+| Condition | Geometry | Colour | Motion |
+|---|---|---|---|
+| Protected | Closed reinforced plate | Dark violet | Minimal |
+| Active | Open mechanical lock | Gold | Slow pulse |
+| Damaged | Cracked attachment | Amber and gold | Intermittent discharge |
+| Destroyed | Empty broken cavity | Dark desaturated metal | None |
+| Exposed core | Large open energy cavity | Gold-white | Controlled compression |
+
+#### Telegraph separation
+
+Weak-point presentation must not conflict with attack preparation.
+
+| Information | Presentation language |
+|---|---|
+| Vulnerability | Localized inward pulse |
+| Attack preparation | Directional energy accumulation |
+| Shell destruction | Outward structural separation |
+| Temporary invulnerability | Closed or contracting containment geometry |
+| Critical instability | Whole-body compression pulse |
+
+Do not use the same visual effect for an incoming attack and an opportunity to deal damage.
+
+#### Suggested weak-point assets
+
+| Asset | Canvas | Purpose |
+|---|---|---|
+| `boss_final_lock_closed.svg` | 128 × 128 | Protected mechanical lock |
+| `boss_final_lock_open.svg` | 128 × 128 | Vulnerable attachment |
+| `boss_final_lock_damaged.svg` | 128 × 128 | Critical attachment damage |
+| `boss_final_lock_broken.svg` | 128 × 128 | Destroyed attachment cavity |
+| `boss_final_core_exposed.svg` | 512 × 512 | Final exposed stellar core |
+
+The 128 × 128 lock assets are reusable modular details. Their placement is controlled by the main boss assembly.
+
+---
+
+### 14.7 Damage and destruction
+
+#### A. Ordinary damage feedback
+
+The Stellar Heart should respond to damage without repeatedly flashing its entire surface.
+
+| Damage event | Presentation |
+|---|---|
+| Protected shell hit | Small metallic impact and short violet spark |
+| Valid plate damage | Localized warm-white impact |
+| Weak-point hit | Short gold contraction |
+| Critical plate damage | Heated structural edge and visible crack |
+| Core hit | Small inward plasma disturbance |
+| Heavy radial damage | Wider localized energy ripple |
+
+Recommended ordinary hit-flash duration: 0.05–0.08 seconds.
+
+The flash should affect the struck component rather than the complete stellar body.
+
+Do not obscure enemy projectiles during continuous player fire.
+
+#### B. Shell-break presentation
+
+Every destroyed major containment section should produce a recognizable mechanical failure.
+
+Recommended presentation timeline:
+
+| Relative time | Visual action |
+|---|---|
+| 0.00 s | Final fracture appears at the damaged component |
+| 0.08 s | Mechanical locking points discharge |
+| 0.18 s | The affected plate begins separating |
+| 0.32 s | Major attachment breaks |
+| 0.50 s | Plate moves away from the central body |
+| 0.70 s | Underlying plasma expands into the opening |
+| 0.90 s | Remaining structural edges settle into damaged appearance |
+| 1.10 s | Residual sparks and small particles fade |
+
+This is a presentation timeline within the authored phase-transition window.
+
+It must not introduce additional simulation invulnerability or extend an already defined phase transition.
+
+The gameplay layer controls when:
+
+- The shell is destroyed.
+- Its collision is removed.
+- The phase changes.
+- Rewards are released.
+- The next attack becomes eligible.
+- The player can damage the next target.
+
+#### Shell debris
+
+Large mechanical pieces should:
+
+- Move away from the stellar centre.
+- Rotate slowly.
+- Lose brightness as they travel.
+- Remain visually behind active projectiles.
+- Fade before becoming persistent screen clutter.
+
+Unless separately authored as physical hazards, broken armour pieces are cosmetic.
+
+They do not:
+
+- Damage players.
+- Generate asteroid children.
+- Occupy enemy slots.
+- Grant additional destruction score.
+- Drop extra pickups.
+- Generate Nova Salvage.
+
+#### C. Plasma instability
+
+The degree of instability increases throughout the encounter.
+
+| Encounter condition | Plasma behaviour |
+|---|---|
+| Containment intact | Slow internal circulation |
+| First structural opening | One short directional leak |
+| Multiple shell failures | Wider uneven plasma movement |
+| Inner structure exposed | Broad curved energy streams |
+| Final core exposed | Repeated compression and expansion |
+| Fatal damage | Rapid contraction toward the centre |
+
+The plasma boundary may visually expand slightly, but its decorative movement must not silently enlarge the gameplay collision region.
+
+#### D. Critical damage state
+
+When the final vulnerable core reaches its authored critical threshold:
+
+- Increase the contrast between the core and the surrounding machinery.
+- Dim remaining inactive structural conduits.
+- Add two broad dark-amber compression channels.
+- Introduce short gold-white pulses.
+- Reduce decorative smoke near the central weak point.
+- Preserve projectile and attack telegraph visibility.
+
+The final state should feel more dangerous through deliberate visual rhythm, not simply greater screen brightness.
+
+#### E. Final destruction sequence
+
+The destruction of the Stellar Heart is the campaign's largest visual payoff.
+
+It should communicate three successive events:
+
+1. Mechanical containment failure.
+2. Stellar compression.
+3. Controlled energy release and stabilization.
+
+The sequence should not resemble an ordinary enemy explosion enlarged to fill the playfield.
+
+Use a dedicated presentation sequence synchronized to the authoritative defeat state.
+
+##### Proposed destruction timeline
+
+The following 7.5-second presentation can be fitted to the established final defeat sequence without changing its gameplay resolution rules.
+
+| Time | Stage | Presentation |
+|---|---|---|
+| 0.00–0.40 s | Fatal interruption | Final core contracts; attack emitters extinguish |
+| 0.40–1.20 s | Last mechanical failure | Remaining locks discharge in sequence |
+| 1.20–2.10 s | Structural disintegration | Surviving containment anchors break away |
+| 2.10–3.20 s | Stellar contraction | Plasma mass draws inward toward the centre |
+| 3.20–3.70 s | Compression pause | A small intense stellar point remains |
+| 3.70–4.50 s | Primary release | Large expanding gold-white energy wave |
+| 4.50–5.60 s | Secondary release | Softer concentric amber and violet energy ripples |
+| 5.60–6.60 s | Dissipation | Remaining structural silhouettes fade into heated debris |
+| 6.60–7.50 s | Stabilization | Background illumination settles and the safe reward presentation remains visible |
+
+The sequence is presentation-only after the authoritative fatal resolution.
+
+It must not add another vulnerable phase or require additional player damage.
+
+##### Stage 1 — Fatal interruption
+
+Immediately communicate that the player has successfully defeated the target.
+
+- Disable all active attack-emitter illumination.
+- Stop directional firing telegraphs.
+- Collapse the bright central cavity slightly.
+- Remove active targeting markers.
+- Briefly dim the entire mechanical structure.
+- Stop ordinary damage-hit responses.
+
+Avoid a prolonged period in which the defeated entity appears capable of firing again.
+
+##### Stage 2 — Last mechanical failure
+
+Remaining containment locks fail in rapid succession.
+
+Use:
+
+- Three to six small mechanical discharge effects.
+- Short outward fragments.
+- Violet conduit shutdown.
+- Large structural separation.
+- A controlled descending mechanical sound.
+
+The separation should follow the existing assembly geometry.
+
+Do not generate unrelated debris from empty regions.
+
+##### Stage 3 — Stellar contraction
+
+The outer plasma body compresses toward the centre.
+
+Recommended visual progression:
+
+- Reduce prominence length.
+- Draw curved energy ribbons inward.
+- Shrink the main plasma mass.
+- Increase central contrast.
+- Decrease surrounding decorative particles.
+
+The central point should become brighter while the total illuminated screen area becomes smaller.
+
+This creates anticipation without relying on repeated full-screen flashes.
+
+##### Stage 4 — Compression pause
+
+A short visual pause establishes contrast before the primary release.
+
+At the smallest visible state:
+
+- The core remains near-white.
+- A thin gold boundary surrounds it.
+- The remaining machinery appears dark and inactive.
+- Only minimal outward motion remains.
+
+The pause should last approximately 0.5 seconds.
+
+Avoid a complete white or black screen.
+
+##### Stage 5 — Primary energy release
+
+The primary release should use an expanding ring rather than a large opaque circular overlay.
+
+Recommended construction:
+
+- A narrow near-white leading edge.
+- A broader pale-gold inner band.
+- An amber secondary boundary.
+- A transparent interior.
+- A small number of uneven energy fragments.
+
+The wave expands beyond the playfield and fades.
+
+It must not resemble a harmful projectile ring.
+
+Its direction, colour treatment and lack of collision must clearly communicate victory.
+
+##### Stage 6 — Secondary energy release
+
+Two softer expanding rings follow the primary release.
+
+| Ring | Colour family | Relative intensity |
+|---|---|---:|
+| Primary | Gold-white | 100% |
+| Secondary | Warm amber | 55% |
+| Residual containment | Pale violet | 30% |
+
+Keep these effects behind the player ships and reward pickups.
+
+The secondary releases should suggest that the surrounding stellar environment is returning to equilibrium.
+
+##### Stage 7 — Stabilization
+
+The remaining stellar environment settles into a calmer state.
+
+- Remove offensive visual elements.
+- Fade residual mechanical fragments.
+- Restore ordinary background contrast.
+- Reduce particle density.
+- Present the established victory rewards.
+- Preserve sufficient visibility for reward collection and campaign completion presentation.
+
+The final visual impression should be one of release and achievement rather than continued danger.
+
+#### F. Defeat-state safety
+
+Once fatal defeat has been committed by gameplay:
+
+- No additional boss attacks may begin.
+- No pending attack may produce a delayed damaging projectile.
+- No decorative plasma wave may damage a player.
+- No detached armour piece may acquire gameplay collision.
+- No additional shell-break reward may be duplicated.
+- No second defeat event may be emitted.
+- No presentation duration may change the authoritative victory result.
+
+The existing simultaneous player-death arbitration remains authoritative.
+
+#### G. Photosensitivity and reduced-effects mode
+
+The final destruction sequence requires an accessible reduced-effects presentation.
+
+| Effect | Standard | Reduced effects |
+|---|---|---|
+| Local impact flashes | Normal | Reduced intensity |
+| Mechanical discharges | Multiple short effects | Fewer grouped effects |
+| Screen shake | Short controlled impulses | Disabled or minimal |
+| Stellar compression | Full motion | Reduced motion amplitude |
+| Primary energy ring | Full presentation | Lower luminance and opacity |
+| Secondary rings | Two | One |
+| Particle density | Full | Approximately 35% |
+| Full-screen white overlay | None | None |
+
+Avoid rapid alternating full-screen luminance changes.
+
+The defeat sequence must remain recognizable when screen shake, bloom-like presentation effects and high-density particles are disabled.
+
+---
+
+### 14.8 Modular asset list for `boss_final.svg`
+
+The Stellar Heart should be constructed as a modular assembly rather than a single flattened image containing every possible damage state.
+
+#### Primary assembly assets
+
+| Asset | Canvas | Purpose | Priority |
+|---|---|---|---|
+| `boss_final.svg` | 512 × 512 | Primary structural chassis and intact reference composition | P0 |
+| `boss_final_inner_frame.svg` | 512 × 512 | Inner containment structure | P0 |
+| `boss_final_stellar_body.svg` | 512 × 512 | Main stellar plasma mass | P0 |
+| `boss_final_core.svg` | 512 × 512 | Contained central energy cavity | P0 |
+| `boss_final_core_exposed.svg` | 512 × 512 | Fully exposed vulnerable core | P0 |
+| `boss_final_core_critical.svg` | 512 × 512 | Critically unstable core appearance | P1 |
+
+#### Containment shell assets
+
+| Asset | Canvas | Purpose | Priority |
+|---|---|---|---|
+| `boss_final_shell_a.svg` | 512 × 512 | First major containment crescent | P0 |
+| `boss_final_shell_b.svg` | 512 × 512 | Second major containment crescent | P0 |
+| `boss_final_shell_c.svg` | 512 × 512 | Third major containment crescent | P0 |
+| `boss_final_anchor_a.svg` | 512 × 512 | Heavy primary anchor assembly | P0 |
+| `boss_final_anchor_b.svg` | 512 × 512 | Secondary anchor assembly | P0 |
+| `boss_final_anchor_c.svg` | 512 × 512 | Reinforced lower anchor assembly | P0 |
+| `boss_final_inner_lock.svg` | 512 × 512 | Final internal containment assembly | P1 |
+| `boss_final_lower_aperture.svg` | 512 × 512 | Directed attack aperture | P0 |
+
+The three anchor designs may be instantiated in six placements.
+
+Their orientation and upper-left illumination must remain consistent after placement.
+
+If rotating an asset would produce visibly incorrect lighting, provide a separately lit orientation or an approved presentation-layer lighting treatment.
+
+#### Weak-point assets
+
+| Asset | Canvas | Purpose | Priority |
+|---|---|---|---|
+| `boss_final_lock_closed.svg` | 128 × 128 | Protected lock | P0 |
+| `boss_final_lock_open.svg` | 128 × 128 | Active vulnerable lock | P0 |
+| `boss_final_lock_damaged.svg` | 128 × 128 | Damaged vulnerable lock | P1 |
+| `boss_final_lock_broken.svg` | 128 × 128 | Destroyed lock cavity | P0 |
+| `boss_final_socket_burned.svg` | 128 × 128 | Permanent heated attachment damage | P1 |
+
+#### Damage overlays
+
+| Asset | Canvas | Purpose | Priority |
+|---|---|---|---|
+| `fx_final_shell_cracks_a.svg` | 512 × 512 | First shell fracture pattern | P1 |
+| `fx_final_shell_cracks_b.svg` | 512 × 512 | Second shell fracture pattern | P1 |
+| `fx_final_shell_cracks_c.svg` | 512 × 512 | Third shell fracture pattern | P1 |
+| `fx_final_inner_frame_damage.svg` | 512 × 512 | Exposed structural damage | P1 |
+| `fx_final_conduit_failure.svg` | 512 × 512 | Disconnected containment energy | P1 |
+| `fx_final_molten_edges.svg` | 512 × 512 | Heated remaining attachment edges | P1 |
+
+#### Plasma and energy assets
+
+| Asset | Canvas | Purpose | Priority |
+|---|---|---|---|
+| `fx_final_plasma_ribbon_a.svg` | 512 × 512 | Broad internal plasma stream | P0 |
+| `fx_final_plasma_ribbon_b.svg` | 512 × 512 | Secondary curved plasma stream | P0 |
+| `fx_final_plasma_prominence_a.svg` | 512 × 512 | Major external energy extension | P1 |
+| `fx_final_plasma_prominence_b.svg` | 512 × 512 | Secondary external energy extension | P1 |
+| `fx_final_plasma_leak.svg` | 256 × 256 | Localized energy leakage | P1 |
+| `fx_final_compression.svg` | 512 × 512 | Core compression presentation | P1 |
+| `fx_final_energy_ring.svg` | 512 × 512 | Expanding destruction energy ring | P0 |
+
+#### Attack telegraph assets
+
+| Asset | Canvas | Purpose | Priority |
+|---|---|---|---|
+| `fx_final_emitter_charge.svg` | 128 × 128 | Localized firing-source charge | P0 |
+| `fx_final_beam_aperture.svg` | 256 × 256 | Major directed beam preparation | P0 |
+| `fx_final_radial_charge.svg` | 512 × 512 | Radial attack preparation | P0 |
+| `fx_final_anchor_charge.svg` | 128 × 128 | Active mechanical emitter preparation | P1 |
+| `fx_final_attack_origin.svg` | 128 × 128 | Energy projectile emission point | P1 |
+
+Directional targeting lines, beam geometry and gameplay danger zones should be rendered by the presentation layer using authoritative attack parameters.
+
+They should not be permanently painted into the boss SVG.
+
+#### Destruction assets
+
+| Asset | Canvas | Purpose | Priority |
+|---|---|---|---|
+| `fx_final_debris_large_a.svg` | 256 × 256 | Large curved structural fragment | P1 |
+| `fx_final_debris_large_b.svg` | 256 × 256 | Broken anchor fragment | P1 |
+| `fx_final_debris_small_a.svg` | 128 × 128 | Small dark mechanical debris | P2 |
+| `fx_final_debris_small_b.svg` | 128 × 128 | Heated mechanical debris | P2 |
+| `fx_final_stellar_point.svg` | 128 × 128 | Maximum compression point | P1 |
+| `fx_final_release_secondary.svg` | 512 × 512 | Secondary release ring | P2 |
+| `fx_final_residual_energy.svg` | 256 × 256 | Dissipating stellar energy | P2 |
+
+#### Recommended rendering order
+
+Back to front:
+
+| Layer | Content |
+|---:|---|
+| 1 | Aurevex environment and distant stellar atmosphere |
+| 2 | Rear cosmetic plasma prominences |
+| 3 | Rear containment structure |
+| 4 | Stellar plasma body |
+| 5 | Internal energy ribbons |
+| 6 | Central stellar cavity |
+| 7 | Inner containment frame |
+| 8 | Active outer shell components |
+| 9 | Outer anchor assemblies |
+| 10 | Local weak-point geometry |
+| 11 | Damage and fracture overlays |
+| 12 | Front plasma leakage |
+| 13 | Attack preparation effects |
+| 14 | Active gameplay projectiles and hazards |
+| 15 | Player ships and immediate player effects |
+| 16 | Encounter HUD and localized banners |
+
+Reward pickups must remain sufficiently prominent over cosmetic effects.
+
+Gameplay projectiles must never be hidden behind opaque decorative plasma.
+
+#### Asset registration rules
+
+- All 512 × 512 assembly layers use the same origin.
+- Main assembly pivot remains at 256, 256.
+- Shell removal must not require repositioning the entire boss.
+- Weak-point attachments use authored local offsets.
+- Non-interactive energy extensions do not define collision.
+- Transparent areas contribute no gameplay information.
+- Asset loading failures must not disable gameplay weak points.
+- The procedural fallback must reproduce the essential silhouette and vulnerable regions.
+
+#### SVG production restrictions
+
+Every proposed asset must conform to the established pipeline:
+
+- Transparent background.
+- Inline attributes only.
+- No embedded CSS.
+- No scripts.
+- No text elements.
+- No externally embedded images.
+- No SVG filters.
+- No dependency on external fonts.
+- No runtime SVG animation requirements.
+- No raster texture dependency.
+- Consistent upper-left mechanical key light.
+
+Visible glow must be approximated through deliberately layered vector shapes, with optional additional presentation effects supplied by `app::GameScene`.
+
+#### Production optimization
+
+The initial playable implementation does not require every P1 or P2 asset.
+
+Minimum P0 composition:
+
+- Main chassis.
+- Inner frame.
+- Stellar body.
+- Contained core.
+- Exposed core.
+- Three containment crescents.
+- Three reusable anchor designs.
+- Closed, open and broken weak-point states.
+- Directed attack aperture.
+- Two internal plasma ribbons.
+- Required attack preparation indicators.
+- Primary destruction ring.
+
+Procedural particles and geometric presentation may temporarily replace lower-priority overlays.
+
+Do not delay gameplay validation for purely cosmetic debris variations.
+
+---
+
+### 14.9 Small-size acceptance
+
+The Stellar Heart is intended to appear substantially larger than an ordinary enemy during actual gameplay.
+
+Nevertheless, its identity must survive reduction to 96 px and 64 px for:
+
+- Encounter introduction graphics.
+- Internal development previews.
+- Asset browsers.
+- Chapter presentation.
+- Reduced-scale gameplay testing.
+- Potential future collection or encounter-summary interfaces.
+
+#### A. Acceptance at 96 px
+
+At 96 × 96, the viewer must immediately recognize:
+
+- An unstable stellar mass.
+- A dark mechanical containment structure.
+- An incomplete circular silhouette.
+- At least three major containment components.
+- A visible central energy cavity.
+- Distinct mechanical and plasma materials.
+- A downward-facing major attack aperture.
+- At least one recognizable active weak point when applicable.
+
+Minimum expected readability:
+
+| Feature | Requirement at 96 px |
+|---|---|
+| Outer structural silhouette | Immediately recognizable |
+| Main containment crescents | Individually distinguishable |
+| Mechanical anchor groups | At least four recognizable structural masses |
+| Stellar interior | Three distinct energy values |
+| Active weak point | Clear localized opening |
+| Damaged structure | At least one visible major fracture |
+| Central core | Distinct from surrounding energy |
+| External plasma extensions | Visible without obscuring body |
+
+Fine mechanical seams may disappear at this size.
+
+The loss of minor decorative details is acceptable if the major material and gameplay hierarchy remains intact.
+
+#### B. Acceptance at 64 px
+
+At 64 × 64, only the essential identity is required.
+
+The viewer must still recognize:
+
+- A bright stellar centre.
+- Dark fragmented surrounding machinery.
+- An irregular radial silhouette.
+- At least two large structural interruptions.
+- A visible difference between intact and exposed states.
+- A clear distinction from a collectible pickup.
+
+Minimum expected readability:
+
+| Feature | Requirement at 64 px |
+|---|---|
+| Overall silhouette | Strong and distinct |
+| Stellar core | Immediately visible |
+| Mechanical containment | Dark, clearly separated structure |
+| Main shell gaps | At least two readable interruptions |
+| Plasma material | Gold-orange energy mass |
+| Critical damage | Obvious loss of containment |
+| Tiny fasteners | Not required |
+| Small secondary cracks | Not required |
+| Individual decorative conduits | Not required |
+
+#### C. Black-silhouette test
+
+Render the visible solid structure as a single black silhouette.
+
+The result must not resemble:
+
+- A perfect circle.
+- A coin.
+- A Star Core.
+- A standard enemy ship.
+- A flower with uniform petals.
+- A conventional sun icon.
+
+The asymmetry of the containment machinery and the interrupted circumference must remain evident.
+
+#### D. Greyscale test
+
+Convert the primary asset to greyscale.
+
+The following regions must remain distinct:
+
+1. Deep mechanical recesses.
+2. Main containment alloy.
+3. Illuminated mechanical bevels.
+4. Main stellar energy body.
+5. Bright central energy mass.
+
+If shell boundaries disappear in greyscale, the asset requires additional value separation rather than increased colour saturation.
+
+#### E. Damage-state comparison test
+
+Display the following three states side by side:
+
+- Initial containment.
+- Mid-encounter structural failure.
+- Final exposed core.
+
+At 96 px, the player should identify their correct progression without labels.
+
+At 64 px, the initial and final states must remain unmistakably different.
+
+#### F. Gameplay-background test
+
+Evaluate against:
+
+- Deep-space dark backgrounds.
+- Blue-grey asteroid environments.
+- Purple energy environments.
+- Bright orange stellar backgrounds.
+- The approved Aurevex environment at maximum intended intensity.
+
+The most difficult condition is the bright stellar background.
+
+If the plasma body visually merges with Aurevex:
+
+1. Strengthen the dark mechanical boundary.
+2. Increase local background separation.
+3. Reduce non-essential background luminance.
+4. Reduce decorative plasma intensity.
+5. Preserve vulnerable-core contrast.
+
+Do not solve the problem by adding an oversized solid black outline around the complete entity.
+
+#### G. Attack readability test
+
+During a representative high-pressure attack:
+
+- Enemy projectiles remain visible over the stellar surface.
+- Beam preparation remains distinguishable from ordinary plasma motion.
+- Vulnerable regions remain identifiable.
+- Cosmetic particles do not conceal collision threats.
+- Player projectiles remain distinguishable from hostile fire.
+- Both co-op players remain visible.
+- The segmented health display remains readable.
+- Reduced-effects mode preserves every essential warning.
+
+The final asset fails approval if its visual spectacle compromises ordinary survival decisions.
+
+---
+
+## 15. Production risks and open questions
+
+### 15.1 Combat design risks
+
+| Risk | Severity | Mitigation |
+|---|---|---|
+| Later encounters become excessive HP sponges | High | Validate practical damage output across all five weapons and eleven power levels |
+| Repeated revisions feel like duplicated encounters | High | Require meaningful changes to phase composition, attack sequencing and armour layout |
+| Breakable shells create excessive downtime | High | Limit transition duration and preserve visible progression |
+| Phase rewards become impossible to collect safely | High | Provide protected collection intervals and predictable delivery positions |
+| Co-op damage output trivializes early encounters | Medium | Validate the fixed 1.55× HP multiplier against actual combined damage |
+| Eclipse encounters become unavoidable projectile walls | High | Validate attack overlap and enforce shot reservations |
+| Sweeping beams generate unavoidable movement traps | High | Require readable warning, reachable escape lanes and non-overlapping lethal timing |
+| Summoned enemies dominate the primary encounter | Medium | Cap simultaneous summons and prioritize essential attack reservations |
+| Large visual effects obscure hostile projectiles | High | Enforce presentation-layer ordering and reduced-effects support |
+| Final encounter becomes endurance without meaningful variation | High | Maintain distinct tactical identities across phases |
+
+### 15.2 Reward and progression risks
+
+| Risk | Severity | Mitigation |
+|---|---|---|
+| Ordinary relief stacks with encounter-specific relief | High | Use one authoritative encounter relief allocation |
+| Co-op relief pickups are collected by the wrong player | High | Preserve owner-only pickup enforcement |
+| Phase rewards create unintended random-drop overflow | Medium | Maintain independent explicit-reward accounting |
+| Shell destruction grants duplicate score | High | Track each component's resolved state |
+| Excess damage unintentionally skips required phases | High | Enforce authored phase-boundary damage handling |
+| Final rewards disappear during victory presentation | Medium | Preserve pickup visibility and safe collection handling |
+| Nova Bomb bypasses protected encounter geometry | High | Apply authored vulnerability and damage eligibility rules |
+| Summoned enemies become an unlimited salvage source | Medium | Respect encounter-specific salvage eligibility and budgets |
+
+### 15.3 Technical risks
+
+| Risk | Severity | Mitigation |
+|---|---|---|
+| Ordinary chapter HP scaling is accidentally applied to encounter HP | High | Isolate the fixed encounter scaling calculation |
+| Revision references resolve to incorrect definitions | High | Validate all nine campaign encounter references at load |
+| Enemy-shot operating budget exceeds 104 | High | Reserve complete attack patterns before committing fire |
+| Summon creation exceeds active entity budgets | High | Apply admission checks before spawning |
+| Shell state differs between gameplay and presentation | High | Render from authoritative component state |
+| Phase transition emits duplicate events | High | Make each phase transition atomic and idempotent |
+| Fatal damage and player death produce inconsistent outcomes | High | Use deterministic same-step arbitration |
+| Defeat presentation delays authoritative campaign progression | Medium | Separate gameplay outcome and presentation lifecycle |
+| Mechanical anchor art rotates incorrectly under fixed lighting | Medium | Use separately lit variants or approved presentation treatment |
+| Missing SVG assets prevent encounter completion | High | Maintain procedural fallbacks |
+| Missing external configuration breaks campaign loading | High | Provide equivalent built-in defaults |
+| Event additions change existing numeric values | High | Append after the complete accepted event registry |
+| Persian encounter text exceeds HUD width | Medium | Validate localized text with actual font shaping |
+
+### 15.4 Art-production risks
+
+| Risk | Severity | Mitigation |
+|---|---|---|
+| Warden revisions differ only through recolouring | High | Use progressively added armour and weapon geometry |
+| Hive becomes visually indistinguishable from ordinary formations | Medium | Preserve recognizable carrier silhouette and deployment bays |
+| Stellar Heart resembles an oversized pickup | High | Emphasize irregular structural containment and negative space |
+| Weak points are visible only through colour changes | High | Require open and closed mechanical geometry |
+| Damage overlays create excessive SVG complexity | Medium | Prioritize major fractures and reuse modular assets |
+| Repeated asset layers create excessive rendering cost | Medium | Cache static combinations where appropriate |
+| Stellar background and final core merge visually | High | Preserve dark structural separation |
+| Boss scale obscures playable space | High | Validate actual occupied collision footprint independently of decorative effects |
+
+---
+
+### 15.5 Open questions for playtesting
+
+#### A. Encounter duration
+
+The existing campaign architecture establishes the following duration targets:
+
+| Encounter category | Target duration |
+|---|---:|
+| Standard chapter-ending encounter | 60–120 s |
+| Final encounter | 150–240 s |
+
+Validate these targets using the actual weapon system rather than theoretical maximum damage.
+
+For every encounter revision, measure:
+
+- Minimum expected entry power.
+- Intended chapter entry power.
+- Maximum available weapon power.
+- Average firing uptime.
+- Time lost to overheating.
+- Time spent unable to damage the current target.
+- Time spent repositioning.
+- Time spent handling summons.
+- Effective damage per second.
+- Total encounter duration.
+
+If an encounter consistently exceeds its duration target, investigate vulnerability uptime and attack overlap before reducing authored HP.
+
+#### B. Phase pacing
+
+A phase should last long enough for the player to understand its new behaviour.
+
+It should not continue so long that the same pattern becomes repetitive.
+
+Recommended evaluation:
+
+| Observed behaviour | Possible adjustment |
+|---|---|
+| Phase ends before its characteristic attack begins | Review phase HP distribution or attack opening time |
+| Identical pattern repeats excessively | Increase pattern variation or shorten phase |
+| Long periods without valid damage opportunities | Increase vulnerability uptime |
+| Players cannot identify phase changes | Strengthen mechanical separation and transition cues |
+| Players miss most phase rewards | Improve reward delivery safety |
+| Later phases feel easier than earlier phases | Review attack combinations rather than automatically increasing speed |
+
+#### C. Weapon balance
+
+Each of the five player weapons should offer a viable approach.
+
+| Weapon | Intended encounter advantage |
+|---|---|
+| Pulse Repeater | Reliable precision and sustained weak-point damage |
+| Nova Scatter | Strong coverage against wide targets and nearby summons |
+| Prism Lance | Aligned component pressure and permitted penetration |
+| Cinder Mortar | Clustered targets and permitted splash opportunities |
+| Arc Coil | Management of summons and connected valid targets |
+
+No weapon should automatically damage every overlapping shell component through a single unrestricted attack.
+
+Conversely, no ordinary weapon should become functionally unusable because a particular encounter demands an unavailable counter.
+
+#### D. Co-op pressure
+
+Validate the fixed co-op HP multiplier under the following conditions:
+
+- Two players at expected power.
+- Two players at maximum power.
+- One experienced and one inexperienced player.
+- One player temporarily unavailable.
+- Both players using the same weapon.
+- Complementary weapon combinations.
+- One player repeatedly overheating.
+- One player concentrating exclusively on summons.
+
+The objective is cooperative pressure rather than simply doubling projectile density.
+
+Co-op encounters should preserve sufficient independent movement space for both ships.
+
+#### E. Nova Bomb interaction
+
+When Phase 6b becomes available, measure:
+
+- Whether a bomb meaningfully reduces immediate projectile pressure.
+- Whether its radial damage respects protected layers.
+- Whether a bomb can unintentionally duplicate component damage.
+- Whether activating a bomb during a transition creates contradictory state.
+- Whether consecutive bombs trivialize meaningful phase mechanics.
+- Whether boss-wave summons generate excessive replacement salvage.
+
+The encounter must remain fully functional when Phase 6b is disabled.
+
+#### F. Final encounter endurance
+
+The Stellar Heart requires specific long-session testing.
+
+Measure:
+
+- Player fatigue during the final two phases.
+- Visibility of the exposed core under sustained fire.
+- Average time between meaningful vulnerability opportunities.
+- Remaining shared lives at final encounter entry.
+- Number of deaths caused by ambiguous attack presentation.
+- Number of deaths caused by unavoidable overlapping patterns.
+- Performance during high-density stellar effects.
+- Player understanding of the final victory sequence.
+
+The player should feel that success resulted from mastering the encounter rather than surviving random projectile combinations.
+
+#### G. Revision identity
+
+A successful revision must communicate more than increased HP.
+
+For each later revision, verify that players can identify at least two meaningful differences from its earlier appearance:
+
+- New armour structure.
+- Different weak-point arrangement.
+- Additional emitter geometry.
+- Changed movement behaviour.
+- New attack combination.
+- Distinct phase progression.
+- Modified summon composition.
+- Different vulnerability timing.
+
+This preserves the identity of three primary encounter archetypes while preventing repeated appearances from feeling like duplicate content.
+
+---
+
+## 16. Implementation recommendation
+
+### 16.1 Suggested implementation order
+
+| Step | Deliverable | Dependency |
+|---:|---|---|
+| 1 | Immutable boss definitions and revision lookup | Existing gameplay data loading |
+| 2 | Encounter-specific HP calculation | Campaign difficulty and co-op state |
+| 3 | Dedicated encounter runtime state | Existing simulation lifecycle |
+| 4 | Phase thresholds and transition controller | Encounter runtime state |
+| 5 | Breakable components and weak-point collision | Existing projectile damage pipeline |
+| 6 | Protected geometry and vulnerability rules | Component-state model |
+| 7 | Deterministic movement controller | Simulation timing |
+| 8 | Shared attack-pattern scheduler | Existing enemy-shot system |
+| 9 | Projectile reservations and attack admission | Operating budget accounting |
+| 10 | Beam preparation and collision handling | Attack scheduler |
+| 11 | Summon scheduling and retirement | Existing enemy pool |
+| 12 | Explicit encounter rewards and owner-only relief | Existing pickup system |
+| 13 | Defeat resolution and simultaneous-death arbitration | Existing player damage and campaign state |
+| 14 | Warden revision 1 playable prototype | Core encounter framework |
+| 15 | Warden revisions 2–4 | Validated first revision |
+| 16 | Hive revision 1 playable prototype | Summon and carrier framework |
+| 17 | Hive revisions 2–4 | Validated carrier behaviour |
+| 18 | Stellar Heart revision 1 | Complete encounter framework |
+| 19 | Campaign reference integration for all nine slots | All authored definitions |
+| 20 | Endless cycle integration | Existing Endless lifecycle |
+| 21 | Append-only event registration | Complete existing event registry |
+| 22 | Encounter HUD and segmented health presentation | Authoritative phase state |
+| 23 | English and Persian localisation | Existing catalogue infrastructure |
+| 24 | Original sounds and music transitions | `app::GameScene` |
+| 25 | Procedural encounter rendering | `app::GameScene` |
+| 26 | Modular SVG production and asset integration | Approved art briefs |
+| 27 | Reduced-effects and accessibility presentation | Completed presentation layer |
+| 28 | Automated acceptance tests | All gameplay systems |
+| 29 | Full balance testing across four difficulties | All nine encounter configurations |
+| 30 | Performance, determinism and production validation | Complete integrated campaign |
+
+### 16.2 Recommended development milestones
+
+#### Milestone A — Encounter framework
+
+Deliver:
+
+- Encounter definition loading.
+- Built-in defaults.
+- Revision resolution.
+- Authored HP calculation.
+- Deterministic movement.
+- Basic health and damage handling.
+- Phase transitions.
+- Component destruction.
+- Attack scheduling.
+- Authoritative defeat state.
+
+Use simple procedural geometry initially.
+
+Do not wait for completed SVG artwork.
+
+**Exit criterion:** one encounter can progress through multiple phases, release its authorized rewards and resolve correctly without presentation dependencies.
+
+#### Milestone B — Warden vertical slice
+
+Deliver the complete first Warden configuration.
+
+Include:
+
+- Entry presentation.
+- Readable primary silhouette.
+- Initial armour structure.
+- All authored attacks.
+- Breakable weak points.
+- Phase transition.
+- Guaranteed rewards.
+- Segmented health display.
+- Defeat sequence.
+- Campaign wave completion.
+
+**Exit criterion:** the first chapter-ending encounter is enjoyable and fully playable in solo and local co-op across all four difficulty tiers.
+
+Do not proceed directly to every later configuration before validating this first complete encounter.
+
+#### Milestone C — Remaining Warden revisions
+
+Deliver:
+
+- Revision-specific configuration lookup.
+- Additional armour arrangements.
+- Advanced attack combinations.
+- Later movement configurations.
+- Revised health distributions.
+- Expanded visual modules.
+
+**Exit criterion:** all four Warden revisions remain recognizable as the same underlying archetype while presenting meaningfully different encounters.
+
+#### Milestone D — Hive carrier framework
+
+Deliver:
+
+- Carrier movement.
+- Deployment bays.
+- Summon reservations.
+- Summon retirement.
+- Protected carrier sections.
+- Multi-target damage handling.
+- Carrier-specific attack sequences.
+
+**Exit criterion:** summons, carrier attacks and weak points operate together without exceeding the established entity or projectile budgets.
+
+#### Milestone E — Remaining Hive revisions
+
+Deliver:
+
+- All four carrier configurations.
+- Revision-specific summon composition.
+- Progressive armour layouts.
+- Advanced attack patterns.
+- Late-campaign pressure combinations.
+- Complete carrier destruction presentation.
+
+**Exit criterion:** every Hive revision resolves with no permanently active summoned enemies, orphaned attacks or blocked wave transitions.
+
+#### Milestone F — Stellar Heart
+
+Deliver:
+
+- Stellar containment assembly.
+- Full authored phase progression.
+- Modular destruction states.
+- Directed and radial attack combinations.
+- Critical exposure behaviour.
+- Final encounter reward handling.
+- Authoritative victory sequence.
+- Campaign completion integration.
+
+**Exit criterion:** the final encounter provides a coherent 150–240-second climactic experience at intended Standard progression power.
+
+#### Milestone G — Presentation and production validation
+
+Deliver:
+
+- Approved SVG assets.
+- Original sound effects.
+- Music transitions.
+- English and Persian text.
+- Reduced-effects mode.
+- Presentation event integration.
+- Performance validation.
+- Balance and regression testing.
+
+**Exit criterion:** all nine encounter configurations are production-ready, with no dependence on optional external data or unfinished presentation assets.
+
+---
+
+### 16.3 Minimum playable scope
+
+The following systems are mandatory before the full campaign encounter architecture can be considered playable:
+
+| System | Requirement |
+|---|---|
+| Three boss archetypes | Mandatory |
+| Nine encounter configurations | Mandatory |
+| Correct chapter references | Mandatory |
+| Revision-specific authored HP | Mandatory |
+| Difficulty scaling | Mandatory |
+| Co-op scaling | Mandatory |
+| Endless HP scaling | Mandatory |
+| Multi-phase behaviour | Mandatory |
+| Breakable shell components | Mandatory |
+| Weak-point damage eligibility | Mandatory |
+| Attack cooldown scheduler | Mandatory |
+| Projectile budget protection | Mandatory |
+| Summon management | Mandatory |
+| Explicit encounter rewards | Mandatory |
+| Owner-only relief handling | Mandatory |
+| Defeat arbitration | Mandatory |
+| Segmented health display | Mandatory |
+| Basic attack telegraphs | Mandatory |
+| Procedural rendering fallback | Mandatory |
+| English and Persian localisation | Mandatory |
+
+The following refinements may be completed after the first fully playable implementation:
+
+| Refinement | Priority |
+|---|---|
+| Additional shell fracture variations | P1 |
+| High-detail mechanical debris | P2 |
+| Additional plasma prominence assets | P2 |
+| Enhanced music intensity layers | P1 |
+| Revision-specific ambient mechanical sounds | P2 |
+| Expanded destruction particles | P2 |
+| Additional cosmetic damage thresholds | P2 |
+| Modular asset caching optimization | P1 |
+| Advanced reduced-motion presentation | P1 |
+
+The optional Sentinel feature and Phase 6b must not be prerequisites for successful encounter completion.
+
+---
+
+## 17. Final integration and definition of done
+
+### 17.1 Campaign encounter reference audit
+
+Before content lock, validate every accepted chapter reference against the immutable boss definition registry.
+
+| Chapter | Chapter ID | Boss ID | Revision | Required result |
+|---:|---|---|---:|---|
+| 1 | `vesper_reach` | `warden` | 1 | Valid encounter |
+| 2 | `nymora` | `warden` | 2 | Valid encounter |
+| 3 | `kharos_drift` | `warden` | 3 | Valid encounter |
+| 4 | `velith_crown` | `hive` | 1 | Valid encounter |
+| 5 | `shatterveil` | `null` | — | No boss entity |
+| 6 | `ossyra` | `hive` | 2 | Valid encounter |
+| 7 | `theryn_forge` | `warden` | 4 | Valid encounter |
+| 8 | `elaris_scar` | `hive` | 3 | Valid encounter |
+| 9 | `caelith_gate` | `hive` | 4 | Valid encounter |
+| 10 | `aurevex` | `final` | 1 | Valid final encounter |
+
+Required totals:
+
+| Property | Required value |
+|---|---:|
+| Chapters | 10 |
+| Numbered waves | 100 |
+| Primary boss archetypes | 3 |
+| Warden encounter configurations | 4 |
+| Hive encounter configurations | 4 |
+| Stellar Heart encounter configurations | 1 |
+| Total boss encounter slots | 9 |
+| Hazard-only chapter finales | 1 |
+| Missing encounter references | 0 |
+| Invalid revision references | 0 |
+
+Revision numbers identify encounter configurations, not separate enemy archetypes.
+
+### 17.2 Scaling audit
+
+Every campaign and Endless encounter must use the fixed encounter scaling policy.
+
+| Scaling source | Required behaviour |
+|---|---|
+| Authored encounter HP | Use the selected revision's base value |
+| Drift | 0.80× |
+| Standard | 1.00× |
+| Tempest | 1.18× |
+| Eclipse | 1.36× |
+| Solo | 1.00× |
+| Two-player co-op | 1.55× |
+| Endless | +10% per completed cycle |
+| Endless cap | +60% |
+| Ordinary chapter HP multiplier | Never applied |
+| Ordinary enemy fire-rate multiplier | Never inherited |
+| Elite modifier | Never applied to the boss itself |
+
+Validate phase and component HP calculations against the resolved encounter total.
+
+Rounding must not introduce missing or additional required encounter damage.
+
+### 17.3 Configuration coverage
+
+The minimum Campaign balance matrix contains:
+
+| Dimension | Count |
+|---|---:|
+| Encounter configurations | 9 |
+| Difficulty tiers | 4 |
+| Player-count configurations | 2 |
+| Basic Campaign combinations | 72 |
+
+Testing all five player weapons individually across the basic matrix produces 360 primary weapon-and-encounter combinations.
+
+Additional coverage is required for:
+
+- Mixed co-op weapon combinations.
+- Low-power entry.
+- Expected-power entry.
+- Maximum-power entry.
+- Phase 6b enabled and disabled.
+- Optional Sentinel enabled and disabled.
+- Endless introductory cycle.
+- Intermediate Endless cycles.
+- Capped Endless scaling.
+- Missing external data.
+- Missing presentation assets.
+- Reduced-effects presentation.
+
+Automated simulation and targeted human playtesting should be combined rather than requiring every permutation to be manually completed.
+
+### 17.4 Definition of done — gameplay
+
+The gameplay implementation is complete when:
+
+- All three primary boss archetypes are available through the encounter framework.
+- All nine authored encounter configurations resolve correctly.
+- Every configuration uses its intended authored HP.
+- The fixed difficulty, co-op and Endless multipliers apply exactly once.
+- Ordinary enemy chapter HP multipliers are never applied to encounter HP.
+- Boss attack timings remain independent of ordinary enemy fire-rate scaling.
+- Each encounter supports its authored phase progression.
+- Breakable shell layers are independently damageable where authorized.
+- Protected and exposed weak points behave consistently.
+- Every required shell break produces the intended phase transition.
+- No required phase is accidentally skipped.
+- No destroyed shell component can be rewarded twice.
+- Summons respect all active enemy budgets.
+- All attack patterns respect the 104-shot operating budget.
+- No encounter exceeds fixed pool capacities.
+- Beam telegraphs and collision windows remain synchronized.
+- Enrage behaviour remains bounded and readable.
+- Guaranteed rewards are delivered through the approved reward system.
+- Encounter-specific owner-only relief overrides ordinary relief rather than stacking.
+- Eclipse preserves explicit encounter rewards under their definitions.
+- Phase 6b remains optional.
+- Sentinel remains optional.
+- `bossDefeated` resolves correctly.
+- Simultaneous fatal damage produces the approved deterministic result.
+- Remaining hostile attacks cannot invalidate an already committed victory.
+- Chapter 5 remains entirely hazard-only.
+- The final encounter correctly initiates the established campaign completion lifecycle.
+
+### 17.5 Definition of done — presentation
+
+The presentation implementation is complete when:
+
+- All primary enemy models use the approved 512 × 512 SVG pipeline.
+- Warden, Hive and Stellar Heart have clearly distinct silhouettes.
+- Every revision remains recognizable as its original archetype.
+- Later revisions communicate their new capabilities through meaningful structural changes.
+- All attack telegraphs are readable at normal gameplay scale.
+- Shell states remain synchronized with authoritative gameplay state.
+- Destroyed components remain visibly absent.
+- Weak-point vulnerability is communicated through geometry and value contrast.
+- The segmented health display matches actual phase progression.
+- No decorative effect obscures essential hostile projectiles.
+- Both player ships remain readable during co-op encounters.
+- The Stellar Heart remains distinguishable from its stellar environment.
+- The final victory sequence communicates success without introducing additional danger.
+- Original sounds are integrated through `app::GameScene`.
+- Music transitions reflect encounter intensity without affecting simulation timing.
+- Reduced-effects presentation preserves all essential information.
+- All English and Persian localisation keys exist in both catalogues.
+- Placeholder sets match exactly.
+- Persian glyph shaping and bidirectional layouts are validated.
+- Missing production artwork falls back to functional procedural rendering.
+
+### 17.6 Definition of done — technical integration
+
+The technical implementation is complete when:
+
+- All encounter data loads from `assets/data/gameplay.json`.
+- Identical built-in definitions support operation without external data.
+- Invalid definitions are handled deterministically.
+- Encounter references use stable immutable numeric lookup IDs where required.
+- Existing `GameEventType` values remain unchanged.
+- New event values are appended after the accepted registry.
+- No duplicate wave-clear event exists.
+- `WaveCompleted` remains the single existing wave-completion event.
+- Event consumption cannot duplicate score, rewards or phase transitions.
+- Gameplay code remains independent of SDL3 and bgfx.
+- Rendering, sounds and presentation particles remain owned by `app::GameScene`.
+- Simulation results do not depend on rendering frequency.
+- Repeating a deterministic encounter seed produces equivalent gameplay behaviour.
+- All automated acceptance tests pass.
+- All nine encounter references pass configuration validation.
+- All operating budgets remain within their established limits.
+- Campaign and Endless transition tests pass in solo and local co-op.
+
+### 17.7 Final design acceptance
+
+Phase 6d-2 is ready for implementation approval when the complete encounter system demonstrates the following design qualities:
+
+| Design quality | Acceptance requirement |
+|---|---|
+| Identity | Three distinct original encounter archetypes |
+| Progression | Nine meaningful encounter configurations |
+| Readability | Clear attacks, vulnerabilities and phase transitions |
+| Fairness | Avoidable damage and sufficient reaction time |
+| Variety | Different tactical expectations across revisions |
+| Reward | Meaningful guaranteed progression resources |
+| Co-op | Balanced shared encounter pressure |
+| Accessibility | Essential information remains visible without colour or excessive effects |
+| Performance | Stable operation within established entity and projectile budgets |
+| Independence | No mandatory dependency on unimplemented optional systems |
+| Visual quality | Consistent premium stylized 2.5D art direction |
+| Campaign climax | A distinctive, comprehensible and satisfying final stellar confrontation |
+
+**The primary design principle is escalation through mechanics, not simply escalation through health.**
+
+Every successive encounter should require the player to recognize something new, respond to changing battlefield conditions, master a different vulnerability opportunity and experience a visually meaningful victory.
+
+The three boss archetypes should retain their identities throughout the campaign while growing in complexity, scale and dramatic importance.
+
+The final confrontation at Aurevex should bring together the skills established throughout the preceding chapters and conclude the campaign with an unmistakable sense of achievement.
+
+---
+
+**End of Document #3 — Phase 6d-2: Boss Framework and Three Bosses.**
+
+## 18. Local review notes (2026-12-21)
+
+Reviewed against commit `c5d69f6` (Phase 6a + 6e implemented, 109/109 tests passing), `docs/CAMPAIGN_DESIGN.md` (Document #1) and `docs/HAZARDS_ENCOUNTERS_DESIGN.md` (Document #2). Accepted **as the design for the boss layer of Phase 6d-2 (slice 6d-2D)**; the points below are the reconciliations to apply while implementing it. The document was received in two parts: §1–§14.2 in a flattened paste (first review pass), then §14.2–§17 in a second paste at 18:03 (formatted Markdown, heading levels demoted one step). Section references are to the document above.
+
+### 18.1 Claims verified against the code and Documents #1–#2
 
 | Claim | Code / Documents today | Verdict |
 |---|---|---|
@@ -3652,24 +5421,29 @@ Reviewed against commit `c5d69f6` (Phase 6a + 6e implemented, 109/109 tests pass
 | Phase tables (§5.4–5.7, §6.6–6.9, §7.3): layer HP sums equal base HP | Checked programmatically for all 9 encounters: e.g. Warden R1 3,520 + 2,880 = 6,400; Hive R4 23,400 + 19,500 + 19,500 + 15,600 = 78,000; Final 22,080 + 20,700 + 20,700 + 19,320 + 19,320 + 19,320 + 16,560 = 138,000; HP-range percentages are contiguous (100–45–0, 100–65–30–0, …) | ✔ |
 | HP reference tables (§1.6): 72 cells, 1P and 2P | Every cell equals round-half-up(base × difficulty 0.80 / 1.00 / 1.18 / 1.36 × co-op 1.00 / 1.55), 0 mismatches (e.g. Final R1 Eclipse 2P: 138,000 × 1.36 × 1.55 = 290,904) | ✔ |
 | Worked example (§1.5): 58,000 × 1.18 × 1.55 × 1.20 = 127,298.4 → 127,298 | Arithmetic correct; Endless +10 %/cycle capped at +60 % and "round once" match Document #1 §5.6 | ✔ |
-| Scaling exclusions (§1.5): no chapter, enemy, elite, hazard or wave multiplier | Matches Document #1 §5.1 / §5.5 / §5.6 (difficulty boss HP 0.80 / 1.00 / 1.18 / 1.36, co-op 1.55, Endless 1.00 → 1.60) and resolution C7 (`healthScalePerWave` only when `campaign.enabled == false`) | ✔ |
-| Final phase weights (§7.3): 16 / 15 / 15 / 14 / 14 / 14 / 12 % | Sums to 100 %; layer HP 22,080 / 20,700 / 20,700 / 19,320 / 19,320 / 19,320 / 16,560 matches the weights; HUD segments (§10.8) quote the same split | ✔ |
+| Scaling exclusions (§1.5, repeated in the §17.2 scaling audit) | Matches Document #1 §5.1 / §5.5 / §5.6 (difficulty boss HP 0.80 / 1.00 / 1.18 / 1.36, co-op 1.55, Endless 1.00 → 1.60) and resolution C7 (`healthScalePerWave` only when `campaign.enabled == false`) | ✔ |
+| Final phase weights (§7.3): 16 / 15 / 15 / 14 / 14 / 14 / 12 % | Sums to 100 %; layer HP 22,080 / 20,700 / 20,700 / 19,320 / 19,320 / 19,320 / 16,560 matches the weights; HUD segments (§10.8) quote the same split; the seven visual states of §14.5 map 1:1 onto the seven phases | ✔ |
 | Boss score distribution (§4.6): 30 % across shell breaks, 70 % on defeat | Warden R2 example: 30 % × 8,000 = 2,400 → 1,200 + 1,200; final 5,600; total 8,000; shell-break counts in §4.3 equal phases − 1 for all 9 encounters (1 / 2 / 2 / 2 / 3 / 3 / 3 / 3 / 6) | ✔ |
 | Encounter relief and Eclipse rule (§4.2) | Document #1 §4.5 / §5.5: encounter-specific relief overrides ordinary relief instead of stacking; Eclipse disables ordinary wave-start relief while explicitly guaranteed encounter rewards remain — the document cites §4.5 correctly | ✔ |
 | Events (§10.1): append-only numeric ids, `WaveCompleted` stays the sole clear event, no duplicate `EnemyDestroyed` reward on `BossDefeated` | Matches resolutions C3 / C4 and the existing `GameEvent { type, position, playerIndex, value:int, archetype:int }`; 13 new values B+0 … B+12 (BossSpawned … BossRewardReleased) | ✔ |
 | Operating budgets (§8.1, §8.2, §9.3): shared enemy-shot budget 104, combined actor budget 64, max summon score kills 24, max summon salvage 25 | Matches Document #1 §3.5 / §3.11 and Document #2 §5.9 (existing pools 128 / 128, operating budgets 64 / 104); the 25-unit salvage cap matches the existing Nova Bomb salvage counter (6b) | ✔ |
 | Localisation (§10.9): 44 new keys | 6 names/titles + 13 banners + 8 HUD + 17 phase labels; 0 collisions with the 40 existing keys in `assets/localization/{en,fa}/strings.json`; `{phase}` / `{total}` / `{percent}` identical in both languages; all keys UPPER_SNAKE_CASE | ✔ (see E5–E7) |
-| SVG rules (§11.2): 512 × 512, transparent, DOWN-facing, upper-left key light, inline attributes only, no CSS / text / image / filter / scripts | Identical to `docs/ART_DIRECTION.md` and the `tools/review_sprite.py` manifest rules for `enemy_*.svg` (512 px, signature colours, forbidden elements) | ✔ |
-| Modular asset lists: `boss_warden.svg` + 9 parts (§12.8), `boss_hive.svg` + 10 parts (§13.10) | 21 assets named consistently (`boss_<family>_<part>.svg`); the `boss_final` list was cut off by the truncation (E2) | ✔ (partial) |
-| Completion and pause (§8.6, §8.7): `bossDefeated` through the existing wave-objective pipeline, simulation-time timers, pause freezes cooldowns / enrage / reward timers | Consistent with `WaveCompleted` as the single clear event (C3) and with resolution C11 (pause timers) | ✔ |
-| Nova Bomb interaction (§2.6) | Consistent with Document #2 §1.7 and the 6b Nova rules: respects transition invulnerability and the overflow cap, never auto-kills a boss, does not cancel an already active beam | ✔ |
+| SVG rules (§11.2, repeated in §14.8): 512 × 512, transparent, DOWN-facing, upper-left key light, inline attributes only, no CSS / text / image / filter / scripts | Identical to `docs/ART_DIRECTION.md` and the `tools/review_sprite.py` manifest rules for `enemy_*.svg` (512 px, signature colours, forbidden elements) | ✔ |
+| Modular asset lists: `boss_warden.svg` + 9 parts (§12.8), `boss_hive.svg` + 10 parts (§13.10), Stellar Heart 44 assets (§14.8) | 21 + 44 assets named consistently (`boss_<family>_<part>.svg` / `fx_final_*.svg`); Stellar Heart breakdown: P0 21 / P1 19 / P2 4; canvases 512² × 28, 256² × 5, 128² × 11; no duplicate names; `boss_final_core_exposed.svg` is listed in both §14.6 and §14.8 (same 512² asset) | ✔ |
+| Stellar Heart palette (§14.4): 36 hex values in 5 tables | All 36 are valid 6-digit hex and unique; palette hierarchy sums to 100 % initially (40 + 20 + 22 + 8 + 6 + 4) and 100 % in the final exposed state (20 + 10 + 40 + 20 + 10); weak-point composition 45 + 15 + 30 + 10 = 100 % | ✔ |
+| Presentation timelines (§14.7): shell-break 8 steps 0.00–1.10 s, destruction 9 stages 0.00–7.50 s | Shell-break timeline fits inside the authored shell-break + transition windows for every family (Warden 0.55 + 0.65 = 1.20 s, Hive 0.70 + 0.80 = 1.50 s, Stellar Heart 0.85 + 1.00 = 1.85 s); destruction stages are contiguous (0.00–0.40 … 6.60–7.50) | ✔ (see E11 for 7.5 s vs 7.0 s) |
+| Risk register (§15): 39 risks | 10 combat + 8 reward/progression + 13 technical + 8 art-production rows (28 High, 11 Medium), each with a mitigation | ✔ |
+| Implementation plan (§16): 30 steps, milestones A–G, 20 mandatory systems + 9 refinements | 30 numbered steps 1–30; 7 milestones with exit criteria; minimum playable scope lists 20 mandatory systems and 9 post-playable refinements | ✔ |
+| Audit tables (§17.1, §17.3): chapter references, totals, coverage | 10 chapters with Document #1's ids (`vesper_reach, nymora, kharos_drift, velith_crown, shatterveil, ossyra, theryn_forge, elaris_scar, caelith_gate, aurevex`) and the registry's boss/revision, chapter 5 `null`; totals 10 / 100 / 3 / 4 / 4 / 1 / 9 / 1; 9 × 4 × 2 = 72 basic combinations, × 5 weapons = 360 | ✔ |
+| Completion and pause (§8.6, §8.7, §17.4–§17.6): `bossDefeated` through the existing wave-objective pipeline, simulation-time timers, pause freezes cooldowns / enrage / reward timers, gameplay independent of SDL3 / bgfx | Consistent with `WaveCompleted` as the single clear event (C3), resolution C11 (pause timers) and the project layering (`gameplay` plain C++, presentation in `app::GameScene`) | ✔ |
+| Nova Bomb interaction (§2.6, §15.5 E) | Consistent with Document #2 §1.7 and the 6b Nova rules: respects transition invulnerability and the overflow cap, never auto-kills a boss, does not cancel an already active beam; the encounter must stay fully functional with 6b disabled | ✔ |
 
-### 15.2 Conflicts and gaps to resolve (E1–E10)
+### 18.2 Conflicts and gaps to resolve (E1–E11)
 
 | # | Document (§) | Conflict | Resolution |
 |---|---|---|---|
 | E1 | Reference playfield 720 × 1280 (§3.2 projectile radii r5–r14, "155 units/s", §5.4 "65 units/s", "centre height 24%") | Same 9:16 portrait reference as Document #2 D1; the game's playfield is 32 × 18 world units (16:9, 40 px per unit at 1280 × 720) | Resolve once at 6d-2A together with D1 (lengths, radii, horizontal speeds and projectile speeds at 1 ref px = 32/720 units; vertical speeds as a fraction of playfield height; the normalised percentages — 27–73 % width, 24 % height, 66 % maximum descent — are directly usable). Convert boss projectile radii and speeds in the same pass as the player's bolts so relative readability is preserved. |
-| E2 | **Truncated delivery** — text ends mid-sentence in §14.2 "Silhouette" ("…must not read as: A coin. A Star Core pickup. A") | Missing: the rest of the Aurexion avoid list, §14.3 canvas composition, §14.4 exact palette, §14.5 revision/phase appearance, §14.6 weak-point art, §14.7 damage and destruction, §14.8 modular asset list for `boss_final.svg`, §14.9 small-size acceptance, and any later section (neither Document #1 nor Document #2 style implementation order / definition of done is present for bosses) | Request the remainder from the external model before starting 6d-2D4 (Stellar Heart); append it here and renumber the local review to §16. Until then the Warden and Hive briefs (§12–§13) are complete and the Stellar Heart has its primary-asset property table and silhouette components only. |
+| E2 | **Resolved 2026-12-21 18:03** — the first paste ended mid-sentence in §14.2 "Silhouette" ("…must not read as: A coin. A Star Core pickup. A") | The remainder arrived in a follow-up paste and is now included: rest of the §14.2 Avoid list and silhouette characteristics, §14.3 Canvas composition, §14.4 Exact palette, §14.5 Revision and phase appearance (7 visual states), §14.6 Weak-point art, §14.7 Damage and destruction (shell-break and 7.5 s destruction timelines, reduced-effects table), §14.8 Modular asset list for `boss_final.svg` (44 assets), §14.9 Small-size acceptance, §15 Production risks and open questions (39 risks), §16 Implementation recommendation (30 steps, milestones A–G, minimum playable scope), §17 Final integration and definition of done (audit, scaling, coverage, three definitions of done, design acceptance) | No action. The document is complete (ends "End of Document #3 — Phase 6d-2: Boss Framework and Three Bosses"). §16 maps onto the slice order in §18.5; see E11 for the one timeline discrepancy it introduced. |
 | E3 | Same-step tie on non-final bosses (§8.5: "Restore one valid player ship for continuation only when necessary") | Document #1 §4.7: only the final campaign encounter grants victory with no surviving player; earlier encounters "require a surviving player or valid respawn to continue" | Keep Document #1's rule for chapters 1–9 (boss defeat, score and chapter reward are committed, but the run ends as Game Over unless a ship or reserve life exists) and limit ship restoration to the final encounter; or amend Document #1 §4.7 to §8.5 for every boss. Decide at 6d-2D1 and record here. |
 | E4 | `bosses.combat.contactDamage = 1` (§9.4) vs "Boss contact inflicts one normal player hit" (§2.5) | Existing collision damage is `enemyCollisionDamage = 30` through `damagePlayer` with invulnerability rules; a literal 1 HP contact would be a new damage type | Implement `contactDamage` as a **hit count** (1 = one normal hit via the existing pipeline, shields and invulnerability unchanged); rename the field (`contactHits`) or document the unit in the schema and validation. |
 | E5 | Phase label catalogue (§10.9): 17 `BOSS_PHASE_*` keys | The encounter sections define 34 distinct phase names (27 Warden/Hive headings in §5.4–5.7 and §6.6–6.9, 7 Stellar Heart phases in §7.6–7.12). No key exists for Reactor Exposure, Reinforced Hull, Unstable Reactor, Heavy Suppression, Thermal Failure, Siege Mantle, Double Furnace, Iron Collapse, Open Launch Bays, Brood Core, Carrier Advance, Core Distress, Fortress Deployment, Heavy Launch Lattice, Fractured Fortress, Mass Deployment, Command Hatcheries, Constriction Protocol, Command Core Rupture; several keys are generic (`BOSS_PHASE_REACTOR` = "Exposed Reactor", `BOSS_PHASE_LATTICE` = "Energy Lattice" vs the phase "Heavy Launch Lattice", `BOSS_PHASE_HATCHERY` = "Rotating Hatchery" vs "Hatchery ring") | Decide at 6d-2D1: either author keys for every phase (+≈19 keys per language) or use the 17 generic labels for the HUD phase indicator and keep the authored phase names as internal documentation. Do not ship a HUD that falls back to raw keys. |
@@ -3678,29 +5452,31 @@ Reviewed against commit `c5d69f6` (Phase 6a + 6e implemented, 109/109 tests pass
 | E8 | Data model shape (§9): `bosses.definitions[]`, `revisions[]`, `phases[]`, `attackDefinitions[]`, `rewardProfiles[]`, `difficultyTimings[]` are arrays with `id` + immutable `numericId` | `gameplay.json` today mixes arrays (`wave.formations`) and object maps (`enemies` keyed by archetype, D8); `bosses` is a free top-level key (existing: `tuning, rules, enemies, wave, weapons, pickups`) | Arrays are fine (mirrors `formations`); the loader and validation must key on `numericId` / `id`, never on array order (§9.5). Add `bosses` to `GameplayConfig` with identical built-in defaults (same policy as TD-013 / TD-016) and validate the §9.13 rules at load. |
 | E9 | Independent boss difficulty timings (§3.4: cooldown 1.20 / 1.00 / 0.94 / 0.88, projectile speed 0.85 / 1.00 / 1.08 / 1.15, telegraph 1.20 / 1.00 / 0.95 / 0.90) | Document #1 §5.1 ordinary-enemy values are fire rate 0.80 / 1.00 / 1.14 / 1.28 and projectile speed 0.90 / 1.00 / 1.06 / 1.12; Document #2 added hazard speed 0.82 / 1.00 / 1.08 / 1.15 | Deliberate ("Boss attacks also do not inherit ordinary enemy fireRateMultiplier", §1.5) but creates a third parallel difficulty scale: keep `bosses.difficultyTimings` as the only source for boss attacks and never multiply it again by enemy difficulty values. |
 | E10 | Enrage "incoming damage received by boss 1.10×" (§3.7) | Existing `enemyCollisionDamage` / weak-point multipliers are applied per hit; the phase overflow cap is 20 % of the next layer (§2.3) | Apply the enrage 1.10× to the final per-hit damage after weak-point and weapon-cap calculations and before the overflow cap; enrage must not change score, telegraphs, contact damage or budgets (§3.7 list). |
+| E11 | Stellar Heart destruction presentation 7.5 s (§14.7 E, 0.00–7.50 s, 9 stages) vs authored destruction duration 7.0 s (§1.4 timing table, §9.5 `destructionDuration`) | The §14.7 timeline says it "can be fitted to the established final defeat sequence without changing its gameplay resolution rules"; §8.6 completes `bossDefeated` only after destruction finishes, rewards are delivered and the reward window (5.0 s for the Stellar Heart) expires | Presentation-only: either set the Stellar Heart's `destructionDuration` to 7.5 s or let the final stabilization stage (6.60–7.50 s) overlap the reward window. Gameplay victory commitment (§8.5) and `WaveCompleted` timing must not depend on the extra 0.5 s; record the chosen value in §9.5 when implementing 6d-2D4. |
 
-### 15.3 Localisation budget
+### 18.3 Localisation budget
 
 44 new keys per language (§10.9): 6 boss names/titles, 13 banners, 8 HUD keys and 17 phase labels; 0 collisions with the 40 existing keys → **84 keys** per catalogue once Document #3 is implemented. Together with Document #1's 85 keys and Document #2's 29 keys that is **198 keys per language** in total (plus ≈83 remaining wave titles if every wave gets its own name).
 
-### 15.4 Notes for implementation and playtest (not conflicts)
+### 18.4 Notes for implementation and playtest (not conflicts)
 
 - **Event count:** 13 new `GameEventType` values (B+0 … B+12) → **69** enum values in total once all three documents are implemented (15 existing + 30 Document #1 + 11 Document #2 + 13 Document #3). Assign explicit numbers in one registry and test that existing values do not move (`EncounterEventTest.ExistingGameEventTypeValuesRemainUnchanged`).
 - **`GameEvent` payload unchanged:** `{ position, playerIndex, value:int, archetype:int }`; attack and weak-point references are validated numeric definition indices or packed numeric references, never strings (§10.1).
-- **6b-dependent behaviour:** Nova Bomb interaction (§2.6) and the 25-unit summon salvage cap (§4.5) only activate with Phase 6b; keep them behind the 6b feature flag like the hazard hooks.
+- **6b-dependent behaviour:** Nova Bomb interaction (§2.6), the 25-unit summon salvage cap (§4.5) and the §15.5 E playtest questions only activate with Phase 6b; keep them behind the 6b feature flag like the hazard hooks. The optional Sentinel and 6b must not be prerequisites for encounter completion (§16.3).
 - **Boss contact = existing hit pipeline:** "one normal hit" means the existing `enemyCollisionDamage` (30) through `damagePlayer` with invulnerability handling (E4).
-- **Art workload:** 21 modular SVGs are fully specified (`boss_warden.svg` + 9 parts, `boss_hive.svg` + 10 parts) and the `boss_final` parts are pending E2 — at least 32 assets at 512². Parts are registered overlays on a shared 512² canvas, so `tools/review_sprite.py` needs a modular / overlay mode (coverage, symmetry and centre-offset thresholds were tuned for full sprites — the same issue as the `fx_*` overlays in TD-018). Signature colours for the manifest: Warden copper `#E67532` / `#FF9A3C` / `#FFB866`, reactor `#39A8DD` / `#69DAFA` / `#D7F8FF`; Hive violet `#8850BC` / `#B06CFF` / `#CC99FF`, green `#43B87E` / `#7CF29A` / `#B6FFD0`; Stellar Heart gold + indigo + white-gold core + orange-red plasma (§14.4 was cut off — colours taken from §11.1 / §14.2 context).
+- **Art workload:** 21 modular SVGs are fully specified for Warden and Hive (`boss_warden.svg` + 9 parts, `boss_hive.svg` + 10 parts) and 44 for the Stellar Heart (§14.8; P0 21 / P1 19 / P2 4; `boss_final_core_exposed.svg` is one file listed twice) → **65 assets** at 512² / 256² / 128². Parts are registered overlays on a shared 512² canvas (main pivot 256, 256; lock assets 128² placed by the main assembly), so `tools/review_sprite.py` needs a modular / overlay mode (coverage, symmetry and centre-offset thresholds were tuned for full sprites — the same issue as the `fx_*` overlays in TD-018). The P0 minimum composition for the Stellar Heart is listed in §14.8; the §14.8 production-optimization note allows procedural particles / geometry to stand in for lower-priority overlays, and missing assets must fall back to functional procedural rendering. Signature colours for the manifest: Warden copper `#E67532` / `#FF9A3C` / `#FFB866`, reactor `#39A8DD` / `#69DAFA` / `#D7F8FF`; Hive violet `#8850BC` / `#B06CFF` / `#CC99FF`, green `#43B87E` / `#7CF29A` / `#B6FFD0`; Stellar Heart gold `#FFC443` / `#FF942B` / `#FFF8D7`, containment alloy `#48436D` / `#77749D` / `#AAA9CC`, conduits `#8065D9` / `#AB91FF` (§14.4).
 - **HUD:** the segmented boss bar adds 22–28 units under the existing upper HUD (78–84 % of the logical playfield width, max 7 segments); `HUD_BOSS_PHASE` uses `{phase}` / `{total}`; keep the existing `HUD_WAVE` conflict C1 in mind (Document #1 adds `HUD_WAVE_PROGRESS`).
 - **Audio:** 41 `sfx_*` ids and 7 `music_*` cues are specified (§10.3–§10.7); none exist yet — the build has no music pipeline, so these are briefs only.
 - **Ordering nits:** the tables in §3.7 (enrage), §4.3 (shell-break rewards) and §4.6 (boss score) list Warden R4 / Hive rows out of chapter order; every value agrees with the registry (§1.2).
-- **Delivered §8.5 / §8.6:** the victory commitment, same-step tie rules and `bossDefeated` completion semantics are the acceptance criteria for the framework slice; the only open question there is E3.
+- **Delivered §15–§17 (second paste, 18:03):** the document's own 30-step order (§16.1) and milestones A–G (§16.2) map onto the slice order in §18.5 — steps 1–13 → 6d-2D1, steps 14–17 → 6d-2D2 / 6d-2D3, step 18 → 6d-2D4, steps 19–23 → 6d-2D1 / 6d-2D5, steps 24–27 → 6d-2D5, steps 28–30 → acceptance and balance. Milestones A–G are the exit criteria for the slices (A → 6d-2D1, B–C → 6d-2D2, D–E → 6d-2D3, F → 6d-2D4, G → 6d-2D5); the three definitions of done (§17.4–§17.6) and the design-acceptance table (§17.7) are the acceptance checklist. The §15.5 playtest questions (encounter duration 60–120 s / 150–240 s, phase pacing, weapon balance, co-op pressure, Nova Bomb, final-encounter endurance, revision identity) are tuning targets, not fixed values.
+- **§14.5 fallback note:** "If the encounter uses six combat phases, the final critical appearance is activated within its last phase" — the accepted registry uses seven phases, so the seven visual states bind 1:1; keep the fallback only if the phase count ever changes.
 
-### 15.5 Suggested slice order for 6d-2D
+### 18.5 Suggested slice order for 6d-2D
 
-| Slice | Content | Depends on |
-|---|---|---|
-| 6d-2D1 | Boss core framework: `bosses` config section + built-in defaults + §9.13 validation, encounter registry (9 encounters, numeric ids 1–3 / 1–9), lifecycle state machine and timings, layered HP with phase weights and 20 % overflow cap, collision regions / weak points / damage multipliers and weapon caps, attack scheduler (concurrency groups, telegraphs, difficulty timings), projectile families, movement patterns, beams, enrage, rewards / relief / score ledger, events B+0 … B+12, `WaveCompleted` integration | 6d-1B wave director, 6d-2A hazards (shared budgets and E1 conversion) |
-| 6d-2D2 | Warden — Varkhul, the Iron Warden (revisions 1–4): W1–W10 attacks, per-revision phase scripts, rewards, defeat identity | 6d-2D1 |
-| 6d-2D3 | Hive — The Myrath Broodforge (revisions 1–4): H1–H10 attacks, summon groups (existing Lancer / Weaver archetypes), incubator mines, launch sequences, summon score / salvage caps | 6d-2D1 (optional 6d-2C Sentinel support) |
-| 6d-2D4 | Aurexion, the Stellar Heart: 7 phases, A1–A13 attacks, final destruction sequence, campaign finale and `BossDefeated` → campaign completion (needs the §14 remainder, E2) | 6d-2D1, 6d-1C / 6d-1D campaign flow |
-| 6d-2D5 | Presentation pass: boss HUD (segmented bar, palette, accessibility), 44 en/fa keys, boss music / SFX hooks, SVG art for `boss_warden*`, `boss_hive*`, `boss_final*` (modular overlay mode in `review_sprite.py`) | 6d-2D2 … 6d-2D4 |
+| Slice | Content | Depends on | Milestone (§16.2) |
+|---|---|---|---|
+| 6d-2D1 | Boss core framework: `bosses` config section + built-in defaults + §9.13 validation, encounter registry (9 encounters, numeric ids 1–3 / 1–9, §17.1 audit), lifecycle state machine and timings, layered HP with phase weights and 20 % overflow cap, collision regions / weak points / damage multipliers and weapon caps, attack scheduler (concurrency groups, telegraphs, difficulty timings), projectile families, movement patterns, beams, enrage, rewards / relief / score ledger, events B+0 … B+12, `WaveCompleted` integration | 6d-1B wave director, 6d-2A hazards (shared budgets and E1 conversion) | A |
+| 6d-2D2 | Warden — Varkhul, the Iron Warden (revisions 1–4): W1–W10 attacks, per-revision phase scripts, rewards, defeat identity | 6d-2D1 | B, C |
+| 6d-2D3 | Hive — The Myrath Broodforge (revisions 1–4): H1–H10 attacks, summon groups (existing Lancer / Weaver archetypes), incubator mines, launch sequences, summon score / salvage caps | 6d-2D1 (optional 6d-2C Sentinel support) | D, E |
+| 6d-2D4 | Aurexion, the Stellar Heart: 7 phases, A1–A13 attacks, 7 visual states (§14.5), final destruction sequence (E11), campaign finale and `BossDefeated` → campaign completion | 6d-2D1, 6d-1C / 6d-1D campaign flow | F |
+| 6d-2D5 | Presentation pass: boss HUD (segmented bar, palette, accessibility), 44 en/fa keys, boss music / SFX hooks, reduced-effects mode (§14.7 G), SVG art for `boss_warden*`, `boss_hive*`, `boss_final*` + `fx_final_*` (modular overlay mode in `review_sprite.py`) | 6d-2D2 … 6d-2D4 | G |

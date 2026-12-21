@@ -249,7 +249,7 @@ Full details and acceptance criteria: [docs/ROADMAP.md](docs/ROADMAP.md).
 | [docs/WEAPONS_POWERUPS_DESIGN.md](docs/WEAPONS_POWERUPS_DESIGN.md) | Phase 6 weapons, power-ups and progression design (weapons, heat, pickups, 6b/6c plan) |
 | [docs/CAMPAIGN_DESIGN.md](docs/CAMPAIGN_DESIGN.md) | Phase 6d-1 campaign design — 10 chapters, 100 waves, boss slots, difficulty tiers, named bonuses, Endless (design accepted, not implemented) |
 | [docs/HAZARDS_ENCOUNTERS_DESIGN.md](docs/HAZARDS_ENCOUNTERS_DESIGN.md) | Phase 6d-2 hazard and encounter design — asteroids, hazard profiles, bonus courier, Supply Run, optional Sentinel (design accepted, not implemented) |
-| [docs/BOSSES_DESIGN.md](docs/BOSSES_DESIGN.md) | Phase 6d-2 boss framework and three bosses — Varkhul the Iron Warden, The Myrath Broodforge, Aurexion the Stellar Heart; 9 encounters, layered HP, attacks, rewards, HUD, SVG briefs (design accepted, not implemented; delivered text truncated in §14.2) |
+| [docs/BOSSES_DESIGN.md](docs/BOSSES_DESIGN.md) | Phase 6d-2 boss framework and three bosses — Varkhul the Iron Warden, The Myrath Broodforge, Aurexion the Stellar Heart; 9 encounters, layered HP, attacks, rewards, HUD, SVG briefs (design accepted, not implemented) |
 | [docs/MULTIPLAYER_DESIGN.md](docs/MULTIPLAYER_DESIGN.md) | Local co-op rules and adopted defaults |
 | [docs/LOCALIZATION_DESIGN.md](docs/LOCALIZATION_DESIGN.md) | Localization requirements, shaping pipeline and RTL notes |
 | [docs/ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md) | Asset sources, shader compilation, glTF pipeline |
