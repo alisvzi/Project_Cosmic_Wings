@@ -1,4 +1,4 @@
-$input v_texcoord0, v_color0, v_fxParams0, v_fxParams1, v_fxColor
+$input v_texcoord0, v_color0, v_fxParams0, v_fxParams1, v_fxColor, v_fxParams2
 
 #include <bgfx_shader.sh>
 
@@ -18,6 +18,10 @@ uniform vec4 u_spriteParams;
 //   v_fxParams1.y = UV scroll V per second
 //   v_fxParams1.z = dissolve amount (0 = solid, 1 = gone) with a hot burn edge
 //   v_fxParams1.w = emissive pulse amplitude
+//   v_fxParams2.x = diffuse shade from the pseudo-3D bank/pitch transform (1 = flat)
+//   v_fxParams2.y = specular glint on the banked hull (0 = none)
+//   v_fxParams2.z = lamp blink strength (0 = steady, 1 = full on/off)
+//   v_fxParams2.w = lamp blink rate (rad/s)
 //   v_fxColor.rgb = rim / burn colour, v_fxColor.a = rim tint alpha
 //   v_color0.rgb  = vertex tint, applied last so a desaturated texture
 //                   (saturation 0) takes its hue from the tint (accent-coloured bolts)
@@ -69,6 +73,46 @@ void main()
     // Saturation.
     float l2 = lumaOf(rgb);
     rgb = mix(vec3_splat(l2), rgb, v_fxParams0.y);
+
+    // Pseudo-3D lighting from the banked quad transform: per-vertex diffuse
+    // shade (curved-hull gradient + tilt away from the light) and a specular
+    // glint on the side that catches the light. Flat sprites are (1, 0).
+    rgb *= v_fxParams2.x;
+    rgb += vec3(0.80, 0.92, 1.0) * v_fxParams2.y;
+
+    // Blinking hull lamps: bright, saturated, non-red pixels (painted lamps,
+    // visor eyes, vents) fade on and off in soft asynchronous groups driven by
+    // a smooth spatial phase field, so every lamp has its own gentle blink.
+    // The emissive block below then makes lit lamps bloom when they turn on.
+    float blink = v_fxParams2.z;
+    if (blink > 0.0001)
+    {
+        float mx = max(rgb.r, max(rgb.g, rgb.b));
+        float mn = min(rgb.r, min(rgb.g, rgb.b));
+        float chroma = mx > 0.0001 ? (mx - mn) / mx : 0.0;
+        float brightMask = smoothstep(0.55, 0.80, mx);
+        float chromaMask = smoothstep(0.30, 0.55, chroma);
+        // Pure red-dominant pixels (combs, red feathers) stay steady.
+        float redMask = step(rgb.g * 1.9, rgb.r) * step(rgb.b * 1.9, rgb.r);
+        float lamp = brightMask * chromaMask * (1.0 - redMask);
+        if (lamp > 0.0001)
+        {
+            vec2 p = uv * 6.0;
+            vec2 cell = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (vec2_splat(3.0) - 2.0 * f);
+            float n00 = hash12(cell);
+            float n10 = hash12(cell + vec2(1.0, 0.0));
+            float n01 = hash12(cell + vec2(0.0, 1.0));
+            float n11 = hash12(cell + vec2(1.0, 1.0));
+            float h = mix(mix(n00, n10, f.x), mix(n01, n11, f.x), f.y);
+            float rate = v_fxParams2.w * (0.65 + 0.7 * h);
+            float wave = 0.5 + 0.5 * sin(time * rate + h * 6.2831853);
+            float gate = smoothstep(0.32, 0.72, wave);
+            float factor = mix(1.0 - 0.70 * blink, 1.0 + 1.20 * blink, gate);
+            rgb *= mix(1.0, factor, lamp);
+        }
+    }
 
     // Emissive: bright pixels (luma mask) self-illuminate so the bloom chain
     // catches them; the pulse term makes energy surfaces breathe.

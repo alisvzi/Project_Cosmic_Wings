@@ -26,6 +26,7 @@ bgfx::VertexLayout spriteVertexLayout() {
         .add(bgfx::Attrib::TexCoord1, 4, bgfx::AttribType::Float)
         .add(bgfx::Attrib::TexCoord2, 4, bgfx::AttribType::Float)
         .add(bgfx::Attrib::Color1, 4, bgfx::AttribType::Uint8, true)
+        .add(bgfx::Attrib::TexCoord3, 4, bgfx::AttribType::Float)
         .end();
     return layout;
 }
@@ -135,12 +136,33 @@ void SpriteBatch::draw(const SpriteDraw& sprite) {
     // render upright; vs_sprite's V flip handles bottom-left-origin backends.
     const float v[4] = {sprite.uvMax.y, sprite.uvMax.y, sprite.uvMin.y, sprite.uvMin.y};
 
+    // Pseudo-3D orientation (bank/pitch/perspective) with per-vertex lighting;
+    // flat sprites take the fast path and reproduce the plain 2D quad exactly.
+    const bool threeD = sprite.bank != 0.0f || sprite.pitch != 0.0f;
+    const glm::vec2 halfSize{std::fabs(hx), std::fabs(hy)};
+    const float pivotX = sprite.position.x + sprite.pivotOffset.x;
+    const float pivotY = sprite.position.y + sprite.pivotOffset.y;
+
     Vertex* out = &vertices_[static_cast<std::size_t>(quadCount_) * 4];
     for (int i = 0; i < 4; ++i) {
         const float rx = localX[i] * c - localY[i] * s;
         const float ry = localX[i] * s + localY[i] * c;
-        out[i].x = sprite.position.x + rx;
-        out[i].y = sprite.position.y + ry;
+        float worldX = sprite.position.x + rx;
+        float worldY = sprite.position.y + ry;
+        float shade = 1.0f;
+        float specular = 0.0f;
+        if (threeD) {
+            const glm::vec2 corner{worldX - pivotX, worldY - pivotY};
+            const SpriteVertex3D projected =
+                transformSpriteCorner3D(corner, halfSize, sprite.bank, sprite.pitch,
+                                        sprite.perspective);
+            worldX = pivotX + projected.offset.x;
+            worldY = pivotY + projected.offset.y;
+            shade = projected.shade;
+            specular = projected.specular;
+        }
+        out[i].x = worldX;
+        out[i].y = worldY;
         out[i].z = sprite.depth;
         out[i].u = u[i];
         out[i].v = v[i];
@@ -154,6 +176,10 @@ void SpriteBatch::draw(const SpriteDraw& sprite) {
         out[i].fx1[2] = sprite.fx.dissolve;
         out[i].fx1[3] = sprite.fx.pulse;
         out[i].fxColor = sprite.fx.rimColor;
+        out[i].fx2[0] = shade;
+        out[i].fx2[1] = specular;
+        out[i].fx2[2] = sprite.fx.blink;
+        out[i].fx2[3] = sprite.fx.blinkSpeed;
     }
     ++quadCount_;
 }

@@ -341,3 +341,83 @@ TEST(RendererViews, PostViewFollowsBloomChainViews) {
     EXPECT_GT(Renderer::kPostView, lastBloomUp);
     EXPECT_LT(Renderer::kPostView, 255);
 }
+
+TEST(Sprite3D, FlatTransformIsIdentity) {
+    // bank == 0 and pitch == 0 must reproduce the plain 2D sprite path exactly.
+    const SpriteVertex3D v =
+        transformSpriteCorner3D({1.0f, -0.5f}, {1.0f, 1.0f}, 0.0f, 0.0f, 0.2f);
+    EXPECT_FLOAT_EQ(v.offset.x, 1.0f);
+    EXPECT_FLOAT_EQ(v.offset.y, -0.5f);
+    EXPECT_FLOAT_EQ(v.shade, 1.0f);
+    EXPECT_FLOAT_EQ(v.specular, 0.0f);
+}
+
+TEST(Sprite3D, BankForeshortensAndShadesTheTwoSides) {
+    const float bank = 0.46f;
+    const SpriteVertex3D right =
+        transformSpriteCorner3D({1.0f, 0.0f}, {1.0f, 1.0f}, bank, 0.0f, 0.2f);
+    const SpriteVertex3D left =
+        transformSpriteCorner3D({-1.0f, 0.0f}, {1.0f, 1.0f}, bank, 0.0f, 0.2f);
+
+    // Banking narrows the hull (cos of the roll angle)...
+    EXPECT_LT(std::fabs(right.offset.x), 1.0f);
+    EXPECT_GT(std::fabs(right.offset.x), 0.6f);
+    // ...and pseudo-perspective makes the rising side larger than the dipping side.
+    EXPECT_GT(std::fabs(left.offset.x), std::fabs(right.offset.x));
+    EXPECT_GT(left.offset.x, -1.0f);
+    // Light comes from the upper left: the rising (left) side is brighter than
+    // the dipping (right) side, and the shade stays inside its clamps.
+    EXPECT_GT(left.shade, right.shade);
+    EXPECT_GT(left.shade, 0.90f);
+    EXPECT_LT(left.shade, 1.10f);
+    EXPECT_LT(right.shade, 0.90f);
+    EXPECT_GE(right.shade, 0.60f);
+    // The key light is fixed in world space (upper left), so a left turn
+    // (negative bank) faces the hull toward it: both sides are brighter than
+    // the right turn, with the outer (right) edge brightest.
+    const SpriteVertex3D rightMirror =
+        transformSpriteCorner3D({1.0f, 0.0f}, {1.0f, 1.0f}, -bank, 0.0f, 0.2f);
+    const SpriteVertex3D leftMirror =
+        transformSpriteCorner3D({-1.0f, 0.0f}, {1.0f, 1.0f}, -bank, 0.0f, 0.2f);
+    EXPECT_GT(rightMirror.shade, leftMirror.shade);
+    EXPECT_GT(leftMirror.shade, left.shade);
+    EXPECT_GT(rightMirror.shade, left.shade);
+    EXPECT_LE(rightMirror.shade, 1.30f);
+}
+
+TEST(Sprite3D, PitchAndExtremeAnglesStayBounded) {
+    // Positive pitch tips the nose (top edge) toward the viewer: it grows
+    // under pseudo-perspective while the tail shrinks.
+    const SpriteVertex3D top =
+        transformSpriteCorner3D({0.0f, 1.0f}, {1.0f, 1.0f}, 0.0f, 0.6f, 0.5f);
+    const SpriteVertex3D bottom =
+        transformSpriteCorner3D({0.0f, -1.0f}, {1.0f, 1.0f}, 0.0f, 0.6f, 0.5f);
+    EXPECT_GT(top.offset.y, 1.0f);
+    EXPECT_GT(std::fabs(top.offset.y), std::fabs(bottom.offset.y));
+    EXPECT_LT(std::fabs(bottom.offset.y), 1.0f);
+
+    // Extreme angles/perspective must never blow up (denominator clamp).
+    const SpriteVertex3D extreme =
+        transformSpriteCorner3D({1.0f, 1.0f}, {1.0f, 1.0f}, 1.4f, 1.4f, 4.0f);
+    EXPECT_TRUE(std::isfinite(extreme.offset.x) && std::isfinite(extreme.offset.y));
+    EXPECT_LT(std::fabs(extreme.offset.x), 6.0f);
+    EXPECT_LT(std::fabs(extreme.offset.y), 6.0f);
+    EXPECT_TRUE(std::isfinite(extreme.shade) && std::isfinite(extreme.specular));
+    EXPECT_GE(extreme.shade, 0.60f);
+    EXPECT_LE(extreme.shade, 1.30f);
+    EXPECT_GE(extreme.specular, 0.0f);
+    EXPECT_LE(extreme.specular, 0.45f);
+}
+
+TEST(SpriteFx, DefaultsAreNeutralAndLampsSteady) {
+    const SpriteFx fx{};
+    EXPECT_FLOAT_EQ(fx.blink, 0.0f);
+    EXPECT_GT(fx.blinkSpeed, 0.0f);
+    EXPECT_FLOAT_EQ(fx.emissive, 0.0f);
+    const SpriteDraw draw{};
+    EXPECT_FLOAT_EQ(draw.bank, 0.0f);
+    EXPECT_FLOAT_EQ(draw.pitch, 0.0f);
+    EXPECT_FLOAT_EQ(draw.perspective, 0.0f);
+    EXPECT_FLOAT_EQ(draw.pivotOffset.x, 0.0f);
+    EXPECT_FLOAT_EQ(draw.pivotOffset.y, 0.0f);
+}

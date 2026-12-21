@@ -149,7 +149,7 @@ Do not use unlicensed assets in a distributable build.
 ## Built-in shader programs
 | Program | Shaders | Purpose |
 |---|---|---|
-| Sprite | `vs_sprite` + `fs_sprite` | Textured, tinted quads via `SpriteBatch` (alpha or additive, premultiplied output) with per-sprite FX: posterize, saturation, emissive + pulse, alpha-edge neon rim, UV scroll, dissolve with burn edge |
+| Sprite | `vs_sprite` + `fs_sprite` | Textured, tinted quads via `SpriteBatch` (alpha or additive, premultiplied output) with per-sprite FX: posterize, saturation, emissive + pulse, alpha-edge neon rim, UV scroll, dissolve with burn edge, pseudo-3D bank/pitch/perspective with diffuse shade + specular glint, and blinking hull lamps |
 | Background | `vs_fullscreen` + `fs_starfield` | Procedural starfield + nebula fullscreen quad in clip space |
 | Mesh | `vs_mesh` + `fs_mesh` | glTF meshes with base color, material texture, vertex color and directional lighting |
 | Bloom prefilter | `vs_fullscreen` + `fs_bloom_prefilter` | Half-resolution bright-pass of the scene target with a soft-knee threshold → bloom level 0 (HDR when the targets are RGBA16F) |
@@ -158,13 +158,18 @@ Do not use unlicensed assets in a distributable build.
 | Post composite | `vs_fullscreen` + `fs_post` | FXAA, radial chromatic aberration, contrast-adaptive sharpen, exposure + combined bloom, filmic shoulder tonemap, smoothstep contrast S-curve, saturation + vibrance, vignette, optional scanlines, film grain → backbuffer |
 | Parallax background | `vs_fullscreen` + `fs_parallax` | Composites the three `bg_space_far/mid/near` layers (far opaque, mid and near alpha-over) with per-layer horizontal drift, cover-fit aspect and mirror wrap |
 
-**Sprite FX attributes (TD-023):** every sprite vertex carries `a_fxParams0 : TEXCOORD1`
+**Sprite FX attributes (TD-023 / TD-028):** every sprite vertex carries `a_fxParams0 : TEXCOORD1`
 (posterize bands, saturation, emissive gain, rim strength), `a_fxParams1 : TEXCOORD2`
-(scrollU, scrollV, dissolve, pulse) and `a_color1 : COLOR1` (rim/burn RGB + tint
-alpha); `SpriteFx` in `SpriteBatch.h` fills them and defaults are neutral.
-Per-flush uniforms: `u_spriteParams = (V-flip, time, 0, 0)`, `u_spriteTexel =
-(1/W, 1/H, W, H)`. `fs_parallax` uses `u_parallaxParams = (time, aspect, drift
-scale, 0)` and samplers `s_farLayer`, `s_midLayer`, `s_nearLayer`.
+(scrollU, scrollV, dissolve, pulse), `a_color1 : COLOR1` (rim/burn RGB + tint
+alpha) and `a_fxParams2 : TEXCOORD3` (diffuse shade, specular glint, lamp blink
+strength, lamp blink rate); `SpriteFx` / `SpriteDraw` in `SpriteBatch.h` fill
+them and defaults are neutral. The 3D transform (bank, pitch, perspective,
+pivotOffset) is evaluated per corner on the CPU by `transformSpriteCorner3D`
+and written into the vertex positions and the shade/spec channels; a flat
+sprite (`bank == 0 && pitch == 0`) keeps the plain 2D path. Per-flush uniforms:
+`u_spriteParams = (V-flip, time, 0, 0)`, `u_spriteTexel = (1/W, 1/H, W, H)`.
+`fs_parallax` uses `u_parallaxParams = (time, aspect, drift scale, 0)` and
+samplers `s_farLayer`, `s_midLayer`, `s_nearLayer`.
 
 **View layout (presentation pipeline, TD-022 / TD-027):** view 0 background and
 view 1 world render into the offscreen scene target (RGBA16F when the backend

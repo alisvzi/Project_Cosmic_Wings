@@ -61,6 +61,11 @@ private:
         int lastShotsFired = 0;
         bool wasOverdrive = false;
         bool wasAlive = true;
+        // Smoothed pseudo-3D orientation of the ship, driven by its velocity
+        // (bank = roll when strafing left/right, pitch = nose tilt when moving
+        // up/down) so the Raptor banks like a real aircraft.
+        float bank = 0.0f;
+        float pitch = 0.0f;
     };
 
     bool createTextures(std::string* errorOut);

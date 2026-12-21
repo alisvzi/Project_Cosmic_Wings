@@ -63,6 +63,15 @@ bool loadArtTexture(renderer::Texture& target, const std::string& stem,
 constexpr float kShipSize = 2.0f;
 constexpr float kPi = 3.14159265358979f;
 
+// Pseudo-3D orientation of sprites (see transformSpriteCorner3D):
+// the player Raptor banks up to ~26 degrees at full lateral speed and tilts
+// its nose slightly when climbing/diving; enemies lean into their weave.
+constexpr float kPlayerBankMax = 0.52f;    // radians (~30 degrees) at full lateral speed
+constexpr float kPlayerPitchMax = 0.10f;   // radians at full vertical speed
+constexpr float kBankResponse = 9.0f;      // smoothing rate, 1/s
+constexpr float kSpritePerspective = 0.24f;  // near/far scaling strength, 1/world unit
+constexpr float kBankYawFactor = 0.20f;      // nose yaw (2D rotation) per radian of bank
+
 struct PlayerVisuals {
     std::uint8_t r;
     std::uint8_t g;
@@ -157,6 +166,9 @@ renderer::SpriteDraw hingeLayer(const renderer::SpriteDraw& body, glm::vec2 pivo
     layer.position =
         body.position +
         glm::vec2(hinge.x * cb - hinge.y * sb, hinge.x * sb + hinge.y * cb);
+    // Layers share the body centre as the pivot of the pseudo-3D transform so
+    // the whole canvas banks as one rigid sprite.
+    layer.pivotOffset = body.position - layer.position;
     return layer;
 }
 
@@ -449,6 +461,27 @@ void GameScene::update(float dt,
         return;
     }
     session_.update(dt, inputs);
+
+    // Smooth the ships' pseudo-3D orientation toward their velocity: strafing
+    // left/right rolls the hull, climbing/diving tilts the nose.
+    for (int index = 0; index < session_.playerCount(); ++index) {
+        const gameplay::Player& player = session_.player(index);
+        PlayerFx& playerFx = fx_[static_cast<std::size_t>(index)];
+        if (!player.isAlive()) {
+            playerFx.bank = 0.0f;
+            playerFx.pitch = 0.0f;
+            continue;
+        }
+        const float speed = std::max(0.001f, session_.config().tuning.playerSpeed);
+        const float targetBank =
+            std::clamp(player.velocity().x / speed, -1.0f, 1.0f) * kPlayerBankMax;
+        const float targetPitch =
+            std::clamp(player.velocity().y / speed, -1.0f, 1.0f) * kPlayerPitchMax;
+        const float blend = 1.0f - std::exp(-std::max(0.0f, dt) * kBankResponse);
+        playerFx.bank += (targetBank - playerFx.bank) * blend;
+        playerFx.pitch += (targetPitch - playerFx.pitch) * blend;
+    }
+
     processSessionEvents();
     session_.clearEvents();
     emitEffects(dt);
@@ -732,10 +765,19 @@ void GameScene::drawShip(const gameplay::Player& player, float timeSeconds) {
     sprite.size = glm::vec2(kShipSize, kShipSize);
     sprite.rotation = 0.0f;
     sprite.depth = 0.0f;
+    // Pseudo-3D attitude: the hull banks into lateral movement and pitches
+    // slightly with vertical movement, with a lit/unlit side from the light
+    // and the nose yawing gently into the turn.
+    const PlayerFx& playerFx = fx_[static_cast<std::size_t>(player.index())];
+    sprite.bank = playerFx.bank;
+    sprite.pitch = playerFx.pitch;
+    sprite.perspective = kSpritePerspective;
+    sprite.rotation = playerFx.bank * kBankYawFactor;
     if (shipArt_[static_cast<std::size_t>(player.index())]) {
         // Delivered Raptor art carries its own palette (P1 cyan, P2 amber):
         // draw untinted, cel-band the hull, light the emissive vents (pulsing
-        // hotter during overdrive) and outline the silhouette in the player colour.
+        // hotter during overdrive, cockpit/vent lamps blinking) and outline
+        // the silhouette in the player colour.
         const bool overdrive = player.isOverdriveActive();
         sprite.color = renderer::packRgba(255, 255, 255, alpha);
         sprite.fx.posterize = 6.0f;
@@ -744,6 +786,8 @@ void GameScene::drawShip(const gameplay::Player& player, float timeSeconds) {
         sprite.fx.pulse = overdrive ? 0.55f : 0.12f;
         sprite.fx.rimStrength = 0.85f;
         sprite.fx.rimColor = renderer::packRgba(visuals.r, visuals.g, visuals.b, 255);
+        sprite.fx.blink = overdrive ? 0.80f : 0.55f;
+        sprite.fx.blinkSpeed = overdrive ? 4.6f : 3.0f;
     } else {
         sprite.color = renderer::packRgba(visuals.r, visuals.g, visuals.b, alpha);
     }
@@ -824,11 +868,14 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
                 static_cast<float>(enemy.slot) * 1.37f + enemy.position.x * 0.55f;
             glm::vec2 position = enemy.position;
             float hullRotation = 0.0f;
+            float hullBank = 0.0f;
+            float hullPitch = std::clamp(enemy.velocity.y * 0.012f, -0.06f, 0.06f);
             float wingAngle = 0.0f;
             float headAngle = 0.0f;
             glm::vec2 headOffset{0.0f, 0.0f};
             glm::vec2 wingPivot{0.0f, 0.0f};
             glm::vec2 neckPivot{0.0f, 0.0f};
+            float lampSpeed = 2.4f;
             switch (archetype) {
                 case gameplay::EnemyArchetype::Drone: {
                     // Winged trooper: both wings hinge at the wing root around
@@ -837,6 +884,9 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
                     wingAngle = 0.17f * std::sin(flap) - 0.03f;
                     position.y += 0.014f * std::sin(flap + 0.9f);
                     hullRotation = 0.016f * std::sin(flap + 1.4f);
+                    // Lean into the formation's horizontal drift.
+                    hullBank = std::clamp(enemy.velocity.x * 0.35f, -0.24f, 0.24f);
+                    lampSpeed = 2.8f;
                     wingPivot = kDroneWingPivot;
                     neckPivot = kDroneNeckPivot;
                     const float look = timeSeconds * 1.9f + phase * 1.3f + 0.5f;
@@ -847,11 +897,14 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
                     break;
                 }
                 case gameplay::EnemyArchetype::Weaver: {
-                    // Long swept wings beat slower and wider than the Drone's.
+                    // Long swept wings beat slower and wider than the Drone's;
+                    // the wide weave rolls the hull into every turn.
                     const float flap = timeSeconds * 13.5f + phase;
                     wingAngle = 0.21f * std::sin(flap) - 0.04f;
                     position.y += 0.016f * std::sin(flap + 0.8f);
                     hullRotation = 0.018f * std::sin(flap + 1.3f);
+                    hullBank = std::clamp(enemy.velocity.x * 0.075f, -0.42f, 0.42f);
+                    lampSpeed = 2.2f;
                     wingPivot = kWeaverWingPivot;
                     neckPivot = kWeaverNeckPivot;
                     const float look = timeSeconds * 1.6f + phase * 1.3f + 1.1f;
@@ -864,10 +917,13 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
                 case gameplay::EnemyArchetype::Lancer: {
                     // Heavy armoured chassis: folded wings, so the whole hull
                     // rocks like a hovering gunship while the big head sways
-                    // at the neck with a slower, heavier beat.
+                    // at the neck with a slower, heavier beat. A slow idle
+                    // bank makes the hover read as 3D.
                     const float rock = timeSeconds * 2.2f + phase;
                     hullRotation = 0.045f * std::sin(rock);
+                    hullBank = 0.055f * std::sin(rock * 0.6f + 0.7f);
                     position.y += 0.030f * std::sin(rock * 1.3f + 0.8f);
+                    lampSpeed = 1.7f;
                     neckPivot = kLancerNeckPivot;
                     const float look = timeSeconds * 2.1f + phase + 0.5f;
                     headAngle =
@@ -881,9 +937,12 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
             renderer::SpriteDraw body;
             body.position = position;
             body.size = {size, size};
-            body.rotation = hullRotation;
+            body.rotation = hullRotation + hullBank * kBankYawFactor;
             body.color = renderer::packRgba(255, 255, 255, 255);
             body.depth = 0.01f;
+            body.bank = hullBank;
+            body.pitch = hullPitch;
+            body.perspective = kSpritePerspective;
             if (art) {
                 const float hit = std::clamp(enemy.hitFlash / 0.12f, 0.0f, 1.0f);
                 // Brief burn-in when an enemy spawns, brighter emissive + rim on hit.
@@ -894,6 +953,10 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
                 body.fx.rimStrength = 0.70f + 0.6f * hit;
                 body.fx.rimColor = accent;
                 body.fx.dissolve = std::clamp(1.0f - enemy.age / 0.28f, 0.0f, 1.0f);
+                // Hull lamps (visor eyes, backpack strips, wing lamps, vents)
+                // blink on and off asynchronously; hit flashes light them all.
+                body.fx.blink = 0.80f;
+                body.fx.blinkSpeed = lampSpeed;
             }
 
             if (!layered) {
@@ -925,6 +988,7 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
             }
             renderer::SpriteDraw head = hingeLayer(body, neckPivot, headAngle, false);
             head.position += headOffset;
+            head.pivotOffset = body.position - head.position;
             batch_.begin(renderer::Renderer::kWorldView, shaders, layers.head,
                          renderer::BlendMode::Alpha);
             batch_.draw(head);

@@ -3,6 +3,8 @@
 #include "renderer/ShaderLibrary.h"
 #include "renderer/Texture.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -30,8 +32,85 @@ struct SpriteFx {
     float scrollV = 0.0f;       // UV scroll V per second
     float dissolve = 0.0f;      // 0 = solid, 1 = fully dissolved (hot burn edge)
     float pulse = 0.0f;         // emissive pulse amplitude
+    float blink = 0.0f;         // 0 = steady, >0: bright saturated hull lamps blink on/off
+    float blinkSpeed = 2.2f;    // lamp blink rate in rad/s (varied per lamp in the shader)
     std::uint32_t rimColor = 0xFFFFFFFFu;  // packed rim/burn colour (alpha = tint)
 };
+
+/// Result of the per-vertex pseudo-3D sprite transform (see
+/// transformSpriteCorner3D): projected offset from the sprite pivot plus the
+/// per-vertex lighting passed to fs_sprite (diffuse shade and specular glint).
+struct SpriteVertex3D {
+    glm::vec2 offset{0.0f, 0.0f};
+    float shade = 1.0f;
+    float specular = 0.0f;
+};
+
+/// Applies a pseudo-3D transform to one quad corner (offset from the sprite's
+/// pivot in world axes, before projection):
+///   - `bank` rolls the quad around the screen-vertical (forward) axis, so a
+///     ship banking left/right narrows like a real aircraft wing;
+///   - `pitch` tilts it around the screen-horizontal axis (nose up/down);
+///   - `perspective` (1/world unit, 0 = off) adds near/far scaling so the
+///     dipping side shrinks and the rising side grows;
+///   - lighting: a curved-hull normal tilts with the corner position and the
+///     bank/pitch angles, producing a diffuse gradient across the sprite and a
+///     specular glint on the side that catches the light (0 when flat).
+/// A flat sprite (bank == 0 and pitch == 0) returns the input offset with
+/// shade 1 and no specular, i.e. the original 2D sprite path.
+inline SpriteVertex3D transformSpriteCorner3D(const glm::vec2& corner,
+                                              const glm::vec2& halfSize, float bank, float pitch,
+                                              float perspective) noexcept {
+    SpriteVertex3D out;
+    if (bank == 0.0f && pitch == 0.0f) {
+        out.offset = corner;
+        return out;
+    }
+
+    const float cosB = std::cos(bank);
+    const float sinB = std::sin(bank);
+    const float cosP = std::cos(pitch);
+    const float sinP = std::sin(pitch);
+
+    // Roll around Y (forward axis), then pitch around X.
+    const float x1 = corner.x * cosB;
+    const float z1 = -corner.x * sinB;
+    const float y2 = corner.y * cosP - z1 * sinP;
+    const float z2 = corner.y * sinP + z1 * cosP;
+
+    // Pseudo-perspective: nearer corners (z2 < 0) grow, farther ones shrink.
+    const float denom = std::max(0.35f, 1.0f - z2 * perspective);
+    const float k = 1.0f / denom;
+    out.offset = {x1 * k, y2 * k};
+
+    // Curved-hull normal in the sprite's local frame.
+    const float invHx = halfSize.x > 1.0e-4f ? 1.0f / halfSize.x : 0.0f;
+    const float invHy = halfSize.y > 1.0e-4f ? 1.0f / halfSize.y : 0.0f;
+    float nx = corner.x * invHx * 0.32f + sinB;
+    float ny = corner.y * invHy * 0.16f - sinP;
+    float nz = cosB * cosP;
+    const float invLen = 1.0f / std::sqrt(nx * nx + ny * ny + nz * nz);
+    nx *= invLen;
+    ny *= invLen;
+    nz *= invLen;
+
+    // Directional key light from the upper left, in front of the hull.
+    constexpr float kLx = -0.3504f;
+    constexpr float kLy = 0.4506f;
+    constexpr float kLz = 0.8210f;
+    const float ndl = (nx * kLx + ny * kLy + nz * kLz) / kLz;  // 1.0 when flat
+    out.shade = std::clamp(1.0f + 0.5f * (ndl - 1.0f), 0.60f, 1.30f);
+
+    // Blinn-Phong glint, enabled only while tilted so flat sprites stay matte.
+    constexpr float kHx = -0.1835f;
+    constexpr float kHy = 0.2360f;
+    constexpr float kHz = 0.9540f;
+    const float tilt = std::min(1.0f, (std::fabs(sinB) + std::fabs(sinP)) * 2.5f);
+    const float ndh = std::max(nx * kHx + ny * kHy + nz * kHz, 0.0f);
+    const float spec = std::max(std::pow(ndh, 12.0f) - 0.30f, 0.0f) * 1.4f * tilt;
+    out.specular = std::min(spec, 0.45f);
+    return out;
+}
 
 /// One textured, coloured quad submitted to a SpriteBatch.
 struct SpriteDraw {
@@ -43,6 +122,14 @@ struct SpriteDraw {
     std::uint32_t color = 0xFFFFFFFFu;  // packed 0xAABBGGRR (vertex tint)
     float depth = 0.0f;                 // world-space z
     SpriteFx fx{};                      // optional per-sprite graphical FX
+    // Pseudo-3D orientation (see transformSpriteCorner3D). All zero = plain 2D quad.
+    float bank = 0.0f;        // roll around the forward (screen-vertical) axis, radians
+    float pitch = 0.0f;       // pitch around the screen-horizontal axis, radians
+    float perspective = 0.0f; // near/far scaling strength, 1/world unit (0 = orthographic)
+    // Offset from `position` to the pivot of the 3D transform; layered sprites
+    // (e.g. hinged enemy parts) set this to the shared body centre so every
+    // layer banks as one rigid canvas.
+    glm::vec2 pivotOffset{0.0f, 0.0f};
 };
 
 /// Packs an RGBA colour into the byte order bgfx vertex colour attributes use
@@ -99,6 +186,7 @@ private:
         float fx0[4];      // TEXCOORD1: posterize, saturation, emissive, rimStrength
         float fx1[4];      // TEXCOORD2: scrollU, scrollV, dissolve, pulse
         std::uint32_t fxColor;  // COLOR1: rim / burn colour
+        float fx2[4];      // TEXCOORD3: shade, specular, blink, blinkSpeed
     };
 
     std::uint16_t indexBuffer_ = 0xFFFF;
