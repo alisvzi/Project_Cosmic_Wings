@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="field">
+      <stop offset="0" stop-color="#FF942B" stop-opacity="0"/>
+      <stop offset=".54" stop-color="#FF942B" stop-opacity="0"/>
+      <stop offset=".72" stop-color="#FFC443" stop-opacity=".07"/>
+      <stop offset=".85" stop-color="#FF942B" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#FF942B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="214" fill="url(#field)"/>
+  <g fill="none" stroke-linecap="round">
+    <circle cx="256" cy="256" r="109" stroke="#E96B25" stroke-width="3" opacity=".6" stroke-dasharray="87 31 119 23 65 17"/>
+    <circle cx="256" cy="256" r="117" stroke="#FFC443" stroke-width="2" opacity=".86" stroke-dasharray="153 38 90 23"/>
+    <circle cx="256" cy="256" r="140" stroke="#FF942B" stroke-width="5" opacity=".35" stroke-dasharray="94 29 136 41"/>
+    <circle cx="256" cy="256" r="145" stroke="#FFE171" stroke-width="2.5" opacity=".86" stroke-dasharray="83 37 121 22 45 10"/>
+    <circle cx="256" cy="256" r="165" stroke="#E96B25" stroke-width="4" opacity=".5" stroke-dasharray="188 51 95 31"/>
+    <circle cx="256" cy="256" r="172" stroke="#FFC443" stroke-width="2" stroke-dasharray="130 44 192 67 51 12"/>
+    <circle cx="256" cy="256" r="193" stroke="#FF942B" stroke-width="2.5" opacity=".68" stroke-dasharray="53 35 177 47 66 30"/>
+    <circle cx="256" cy="256" r="200" stroke="#FFE171" stroke-width="1.5" opacity=".6" stroke-dasharray="141 77 29 52 110 22"/>
+    <path d="M144 227Q154 182 194 157M277 142Q328 151 354 193M363 303Q340 351 285 370M185 349Q151 323 142 286" stroke="#FFF1A1" stroke-width="2"/>
+    <path d="M120 208Q137 161 184 131M305 120Q359 142 385 190M395 297Q380 354 331 380M194 387Q148 365 126 320" stroke="#FFE171" stroke-width="3"/>
+    <path d="M101 181Q117 144 160 114M243 85Q301 79 348 111M426 235Q433 283 411 328M301 422Q267 433 220 424M109 345Q89 315 85 279" stroke="#FFF1A1" stroke-width="2"/>
+    <path d="M74 193Q88 150 126 114M352 89Q401 116 424 157M443 302Q431 353 393 391M205 442Q151 428 116 390" stroke="#FF942B" stroke-width="3" opacity=".7"/>
+  </g>
+</svg>

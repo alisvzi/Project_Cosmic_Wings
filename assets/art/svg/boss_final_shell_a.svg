@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="alloy" x2=".65" y2="1">
+      <stop stop-color="#77749D"/>
+      <stop offset=".35" stop-color="#48436D"/>
+      <stop offset="1" stop-color="#211E3D"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="M89 178Q105 141 137 118L148 117L160 100L198 82L231 78L241 72L282 74L299 82L324 85L351 105L370 116L389 145L408 174L401 190L378 201L369 189A132 132 0 0 0 137 190L116 202L98 195Z" fill="#211E3D" stroke="#17152B" stroke-width="7"/>
+    <path d="M95 177L114 144L143 122L155 121L166 104L201 88L232 84L243 78L279 80L296 88L321 91L350 112L365 122L384 150L400 174L394 183L376 190A138 138 0 0 0 132 181L112 194L101 190Z" fill="url(#alloy)" stroke="#17152B" stroke-width="4"/>
+    <path d="M100 173L117 146L146 125L158 125L169 108L203 92L235 88L245 82L278 84L296 92L320 95L341 111L314 103L290 100L274 92L244 91L230 97L205 101L176 115L163 132L147 134L124 152Z" fill="#77749D"/>
+    <path d="M113 155L143 128L157 127M175 108L206 94L235 90M247 84L274 85" fill="none" stroke="#AAA9CC" stroke-width="3"/>
+    <path d="M140 165A147 147 0 0 1 371 165" fill="none" stroke="#17152B" stroke-width="13"/>
+    <path d="M140 165A147 147 0 0 1 371 165" fill="none" stroke="#8065D9" stroke-width="5" stroke-dasharray="64 9 105 12"/>
+    <path d="M144 161Q167 131 194 124M231 111Q264 104 294 115" fill="none" stroke="#D5C5FF" stroke-width="2.5"/>
+    <path d="M155 121L169 143L182 152M232 84L237 109L243 120M298 89L289 113L288 126M365 123L344 139L335 151" fill="none" stroke="#17152B" stroke-width="4"/>
+    <path d="M165 116L177 135M243 85L247 105M303 95L297 111M368 132L352 143" fill="none" stroke="#77749D" stroke-width="2"/>
+  </g>
+</svg>

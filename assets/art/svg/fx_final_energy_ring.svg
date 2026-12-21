@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="wave">
+      <stop offset="0" stop-color="#FF942B" stop-opacity="0"/>
+      <stop offset=".77" stop-color="#FF942B" stop-opacity="0"/>
+      <stop offset=".85" stop-color="#FFC443" stop-opacity=".12"/>
+      <stop offset=".93" stop-color="#FFE171" stop-opacity=".42"/>
+      <stop offset=".975" stop-color="#FFF1A1" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#FFF8D7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="225" fill="url(#wave)"/>
+  <g fill="none" stroke-linecap="round">
+    <circle cx="256" cy="256" r="193" stroke="#E96B25" stroke-width="3" opacity=".28" stroke-dasharray="148 17 65 24 210 12"/>
+    <circle cx="256" cy="256" r="203" stroke="#FF942B" stroke-width="5" opacity=".48" stroke-dasharray="240 18 116 20 80 10"/>
+    <circle cx="256" cy="256" r="211" stroke="#FFE171" stroke-width="10" opacity=".62"/>
+    <circle cx="256" cy="256" r="216" stroke="#FFF1A1" stroke-width="7" opacity=".88"/>
+    <circle cx="256" cy="256" r="220" stroke="#FFFDF2" stroke-width="3.5"/>
+    <circle cx="256" cy="256" r="225" stroke="#FFE171" stroke-width="1.5" opacity=".5" stroke-dasharray="120 22 40 41"/>
+    <path d="M61 169Q84 108 144 72M174 51Q224 30 283 38M313 43Q368 55 401 90M447 150Q477 209 473 260M459 339Q431 407 369 443M309 470Q251 486 194 467M136 444Q82 409 58 354" stroke="#FFFDF2" stroke-width="4"/>
+    <path d="M101 141Q118 119 143 103M357 89Q384 104 402 128M430 327Q413 371 381 394M143 410Q109 390 92 357" stroke="#FFF1A1" stroke-width="3" opacity=".65"/>
+  </g>
+  <g fill="#FFE171">
+    <path d="M50 151L61 129L57 145L46 164ZM143 52L164 40L153 51L137 58ZM325 35L348 41L336 42L317 37ZM424 94L440 111L428 104ZM480 236L486 251L481 264L478 245ZM411 433L431 413L426 425L414 438ZM239 480L254 485L226 483ZM68 393L82 407L76 408L62 391ZM29 286L25 270L30 257L33 277Z"/>
+    <path d="M90 89L99 81L96 88L86 96ZM369 58L382 65L373 64L363 59ZM464 355L473 337L469 353L460 365ZM175 467L190 472L181 475L164 469Z" opacity=".6"/>
+  </g>
+  <g fill="#FFF8D7">
+    <path d="M56 139L61 129L58 142L53 148ZM148 51L160 44L153 51ZM429 101L438 109L431 105ZM481 246L484 252L481 257ZM418 427L428 417L423 425ZM72 398L79 405L75 404Z"/>
+  </g>
+</svg>

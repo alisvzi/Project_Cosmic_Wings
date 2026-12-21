@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="alloy" x2=".65" y2="1">
+      <stop stop-color="#77749D"/>
+      <stop offset=".35" stop-color="#48436D"/>
+      <stop offset="1" stop-color="#211E3D"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="M404 189L423 199L434 227L433 246L441 258L437 286L424 302L424 319L406 350L393 354L379 374L353 394L330 412L315 405L304 382L316 367A130 130 0 0 0 381 210Z" fill="#211E3D" stroke="#17152B" stroke-width="7"/>
+    <path d="M407 197L418 204L428 229L427 248L435 260L431 282L418 300L418 316L402 344L388 350L374 369L350 388L331 403L320 399L312 382A137 137 0 0 0 389 211Z" fill="url(#alloy)" stroke="#17152B" stroke-width="4"/>
+    <path d="M409 204L414 209L421 231L420 252L428 262L425 280L412 298L411 314L396 340L384 345L373 361L390 332L401 308L402 292L415 276L417 264L411 252L412 230Z" fill="#5D587F"/>
+    <path d="M394 214A147 147 0 0 1 321 388" fill="none" stroke="#17152B" stroke-width="13"/>
+    <path d="M394 214A147 147 0 0 1 321 388" fill="none" stroke="#8065D9" stroke-width="5" stroke-dasharray="43 9 63 12"/>
+    <path d="M395 220Q404 247 401 267M392 303Q380 337 352 363" fill="none" stroke="#AB91FF" stroke-width="2.5"/>
+    <path d="M429 245L404 249L392 253M420 302L397 292L385 291M390 349L373 331L364 326M355 384L342 366" fill="none" stroke="#17152B" stroke-width="4"/>
+  </g>
+</svg>

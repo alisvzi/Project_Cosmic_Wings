@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <path id="fracture" d="M414 207L409 219L416 229L411 239L417 252L410 266L413 278L403 288L406 299L397 308L395 322L384 327L380 340L368 346L369 356L358 365L349 363L341 375L331 379L329 395M411 239L399 235L395 225M417 252L426 256L431 266L428 276M410 266L399 271L392 265M403 288L392 283L388 291M395 322L407 326L408 335M384 327L377 321L371 324M369 356L379 358L382 351M358 365L359 376L350 384M341 375L335 369L326 374"/>
+    <path id="fine" d="M414 228L423 226L424 235M412 278L421 281L424 289M397 309L390 306L384 310M407 326L414 316M378 340L373 334M370 346L361 342L357 349M348 363L346 356M331 379L337 388L333 399"/>
+  </defs>
+  <g xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <use xlink:href="#fracture" stroke="#B94B29" stroke-width="6.5"/>
+    <use xlink:href="#fracture" stroke="#F9792D" stroke-width="4"/>
+    <use xlink:href="#fracture" stroke="#241C31" stroke-width="2.5"/>
+    <use xlink:href="#fine" stroke="#B94B29" stroke-width="3"/>
+    <use xlink:href="#fine" stroke="#17152B" stroke-width="1.6"/>
+    <path d="M412 209L407 219L414 229L409 239M415 253L408 266L411 278M402 290L404 298L395 307M393 321L382 326L378 339M366 346L367 355L357 363M340 373L329 378L327 393" stroke="#F9792D" stroke-width="1.5"/>
+  </g>
+</svg>

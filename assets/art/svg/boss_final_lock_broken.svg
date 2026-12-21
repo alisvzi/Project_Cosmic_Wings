@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="burned" x2=".65" y2="1">
+      <stop stop-color="#5D587F"/>
+      <stop offset=".45" stop-color="#302B50"/>
+      <stop offset="1" stop-color="#211E3D"/>
+    </linearGradient>
+    <radialGradient id="hole">
+      <stop stop-color="#17152B"/>
+      <stop offset=".8" stop-color="#17152B"/>
+      <stop offset="1" stop-color="#241C31"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#17152B" stroke-linejoin="round">
+    <path d="M27 15L45 8H83L103 17L115 34L119 51L109 58L115 66L109 74L119 81L108 101L89 116L66 120L40 116L20 101L9 81L17 67L11 60L18 52L9 45L15 30Z" fill="#211E3D" stroke-width="5"/>
+    <path d="M29 19L47 12H81L100 21L111 37L114 49L103 54L99 67L108 81L103 98L86 111L65 115L42 111L24 98L14 81L23 68L18 59L24 51L15 42L19 33Z" fill="url(#burned)" stroke-width="3"/>
+    <path d="M20 39L30 24L48 16H79L94 22L74 20H50L35 28L26 43ZM20 79L26 91L40 103L30 99Z" fill="#77749D" stroke="none"/>
+    <path d="M28 45L38 30L55 24L72 27L85 24L102 42L99 56L108 63L101 72L98 87L82 101L65 104L51 101L38 103L24 85L28 72L21 59Z" fill="url(#hole)" stroke-width="4"/>
+    <path d="M35 44L46 32L58 31L66 35L81 31L94 43L91 52L83 49L79 42L67 44L57 39L47 44L39 54Z" fill="#302B50" stroke-width="2"/>
+    <path d="M33 68L40 72L44 86L55 89L62 96L49 96L36 89L28 78ZM87 67L97 63L96 78L86 91L74 96L77 87L84 82Z" fill="#302B50" stroke-width="2"/>
+    <path d="M13 43L24 39L34 46L33 56L26 55L28 63L19 66L15 59L22 52ZM115 51L104 44L95 48L94 57L100 62L92 68L96 78L106 75L104 66L111 60Z" fill="#48436D" stroke-width="3"/>
+    <path d="M17 44L24 43L30 48L29 53L22 50M98 50L104 48L110 52M97 70L103 68" fill="none" stroke="#77749D" stroke-width="2"/>
+    <path d="M43 16L50 24L45 32M84 17L78 29L86 35M34 96L46 91L52 102L48 111M89 108L84 97L93 90" fill="none" stroke="#17152B" stroke-width="3"/>
+    <path d="M43 58L53 51L59 57L53 65L44 64ZM70 73L77 66L83 73L78 80L69 79Z" fill="#211E3D" stroke="none"/>
+    <g fill="#5D587F" stroke-width="2">
+      <circle cx="32" cy="28" r="3.5"/>
+      <circle cx="96" cy="28" r="3.5"/>
+      <circle cx="30" cy="96" r="3.5"/>
+      <circle cx="98" cy="96" r="3.5"/>
+    </g>
+  </g>
+</svg>

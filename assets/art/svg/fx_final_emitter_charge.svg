@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="socket" x2=".7" y2="1">
+      <stop stop-color="#77749D"/>
+      <stop offset=".4" stop-color="#48436D"/>
+      <stop offset="1" stop-color="#211E3D"/>
+    </linearGradient>
+    <radialGradient id="charge">
+      <stop stop-color="#FFFDF2"/>
+      <stop offset=".32" stop-color="#FFF8D7"/>
+      <stop offset=".55" stop-color="#FFE171"/>
+      <stop offset=".8" stop-color="#FF942B"/>
+      <stop offset="1" stop-color="#B84920"/>
+    </radialGradient>
+    <radialGradient id="spill">
+      <stop stop-color="#FFE171" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#FF942B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#17152B" stroke-linejoin="round">
+    <path d="M28 26L49 15H79L102 29L113 49V79L100 101L79 113H48L26 99L15 77V49Z" fill="#211E3D" stroke-width="5"/>
+    <path d="M32 29L51 20H78L98 32L108 51V77L97 96L78 108H49L30 96L20 76V51Z" fill="url(#socket)" stroke-width="3"/>
+    <path d="M24 50L34 33L52 24H76L89 31L73 29H53L37 39L28 57Z" fill="#AAA9CC" stroke="none"/>
+    <circle cx="64" cy="64" r="35" fill="#241C31" stroke-width="4"/>
+    <circle cx="64" cy="64" r="29" fill="#392A35" stroke="#594052" stroke-width="3"/>
+    <path d="M18 55L28 47L40 51V77L28 82L18 74ZM110 55L100 47L88 51V77L100 82L110 74Z" fill="#48436D" stroke-width="3"/>
+    <path d="M25 56H33V72H25ZM95 56H103V72H95Z" fill="#211E3D" stroke-width="2"/>
+    <path d="M27 58H31V69H27ZM97 58H101V69H97Z" fill="#8065D9" stroke="none"/>
+  </g>
+  <circle cx="64" cy="64" r="43" fill="url(#spill)"/>
+  <path d="M41 65Q39 48 56 42L72 40Q87 46 89 62Q92 80 74 87Q58 95 45 78Z" fill="#D96028" stroke="#8B341E" stroke-width="3"/>
+  <circle cx="64" cy="64" r="21" fill="url(#charge)"/>
+  <path d="M45 63Q47 46 65 45Q54 49 52 59L51 72ZM60 84Q81 79 83 62Q89 81 70 86Z" fill="#FFE171"/>
+  <path d="M56 55Q64 48 73 57L76 67L67 76L57 73L52 64Z" fill="#FFFDF2"/>
+  <path d="M43 48L50 51L47 57ZM81 42L78 51L85 55ZM82 79L92 82L85 75ZM43 85L49 75L45 76Z" fill="#FFC443"/>
+</svg>

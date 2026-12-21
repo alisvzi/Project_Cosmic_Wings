@@ -203,6 +203,94 @@ incubator and lattice (chassis, ring, core and damage are centred). Signature co
 manifest: structural violet `#51406C` (chassis), shell violet `#B06CFF` (shells, bays, lattice)
 and manufacturing green `#43B87E` (hatchery ring, incubator, core, damage arcs).
 
+Phase 6d-2 boss art — The Stellar Heart, Aurevex (Document #3 §14.8; SVGs in `assets/art/svg/`,
+manifest entries and `ASYMMETRIC` exemption in `tools/review_sprite.py`). The 512² assembly
+layers are registered on the same canvas (pivot 256,256); the locks and the emitter charge are
+standalone 128² canvases, `fx_final_beam_aperture` and `fx_final_plasma_leak` are standalone 256²
+canvases:
+
+| File | Canvas | Role / concept | Key colours |
+| --- | --- | --- | --- |
+| `boss_final.svg` | 512 ↓ | Primary structural chassis and intact reference composition: layered alloy containment ring with 7 purple-lit clamps, 6 rotated anchor assemblies (`<g id="anchorA/B/C">` ×2 each), gold stellar heart (`star`) with inner `heart` core, three crescent shells, lower directed aperture and two rear plasma prominences (upper-left, lower-right) | alloy `#211E3D` `#48436D` `#77749D` `#AAA9CC`, conduit `#8065D9` `#D5C5FF`, gold `#FFC443` `#FF942B` `#FFE171` `#FFF8D7` `#8B341E` |
+| `boss_final_inner_frame.svg` | 512 (layer) | Inner containment structure: ring of eight chamfered clamps with purple energy slots on a dark segmented band (bbox 114,113–394,393), built from `<g id="clamp">` + 7 `<use>` | `#17152B` `#211E3D` `#48436D` `#5D587F` `#77749D` `#AAA9CC` + `#8065D9` |
+| `boss_final_stellar_body.svg` | 512 (layer) | Main stellar plasma mass: round convective disc (bbox 150,149–364,361) with swirling bright upper-left arc, deep-orange lower-right band and dark limb | `#FFE171` `#FFC443` `#FF942B` `#E96B25` `#B84920` `#8B341E` |
+| `boss_final_core.svg` | 512 (layer) | Contained central energy cavity: dark iron ring, radial `heart` glow from white to `#D96028`, white-hot centre highlight (bbox 199,198–312,310) | `#FFFDF2` `#FFF1A1` `#FFC443` `#D96028` `#8B341E` |
+| `boss_final_core_exposed.svg` | 512 (layer) | Fully exposed vulnerable core: larger white-hot radial `plasma` burst with rotating petals, broken dark iron petals opening outward and `rim` gradient (bbox 190,194–319,315) | `#FFFDF2` `#FFF8CF` `#FFE98C` `#FFB73E` `#D96028` `#241C31` |
+| `boss_final_core_critical.svg` | 512 (layer) | Critically unstable core: spiky star-shaped white core (`critical`, `pulse`) with radiating orange cracks and dark iron fragments (`iron`) (bbox 191,191–320,320) | `#FFFBE5` `#FFDA59` `#F9792D` `#B94B29` `#77749D` |
+| `boss_final_shell_a.svg` | 512 (layer) | First major containment crescent — the upper arc: layered alloy band from 9 o'clock over the top to 3 o'clock with purple conduit channel, panel seams and bolted plates (bbox 85,68–411,205) | `#17152B` `#211E3D` `#48436D` `#77749D` `#AAA9CC` + `#8065D9` |
+| `boss_final_shell_b.svg` | 512 (layer) | Second containment crescent — lower-right arc (bbox 300,185–444,415): stepped outer plates and conduit strip | same alloy palette |
+| `boss_final_shell_c.svg` | 512 (layer) | Third containment crescent — lower-left arc (bbox 66,195–216,416), same language as `shell_b` | same alloy palette |
+| `boss_final_anchor_a.svg` | 512 (layer) | Heavy primary anchor assembly, authored at the top position (bbox 212,34–298,121; instantiated six times rotated in `boss_final`): hexagonal steel housing, recessed dark eye with lilac slot, alloy lower block with purple conduit, side lugs | steel + alloy + `#D3D5EA` `#8065D9` |
+| `boss_final_anchor_b.svg` | 512 (layer) | Secondary anchor assembly (smaller, bbox 219,41–287,121): rounder housing, `#AB91FF` slot, single side lug | steel + alloy + `#AB91FF` |
+| `boss_final_anchor_c.svg` | 512 (layer) | Reinforced lower anchor assembly (largest, bbox 204,32–302,126): broader octagonal housing, double side lugs, alloy lower block, `#AB91FF` slot with `#EEE6FF` highlight | steel + alloy + `#AB91FF` `#EEE6FF` |
+| `boss_final_lower_aperture.svg` | 512 (layer) | Directed attack aperture at the bottom (bbox 187,352–324,432): dark frame, two steel side jaws, central downward gold nozzle with `#FFF8D7` throat | `#17152B` `#211E3D` `#77749D` `#FF942B` `#FFE171` `#FFF8D7` |
+| `boss_final_inner_lock.svg` | 512 (layer) | Final internal containment assembly: heavier lock ring (bbox 112,111–395,396) built from `<g id="lock">` + `<g id="joint">` — eight large hexagonal locks with lilac cores, eight small joints, purple segments, 14 `<use>` | `#17152B` `#211E3D` `#48436D` `#77749D` `#AAA9CC` + `#8065D9` |
+| `boss_final_lock_closed.svg` | 128 | Protected lock: armoured octagonal cover with rivets, two vertical plates and a dark central slot with a small lilac light | alloy + `#8065D9` |
+| `boss_final_lock_open.svg` | 128 | Active vulnerable lock: cover opened to reveal a bright radial `energy` gold core between two steel side rails with lilac slots | alloy + `#FFF8CF` `#FFE98C` `#D96028` |
+| `boss_final_lock_damaged.svg` | 128 | Damaged vulnerable lock: open gold core crossed by orange fracture cracks, chipped plates | alloy + `#FFE98C` `#D96028` + `#F9792D` |
+| `boss_final_lock_broken.svg` | 128 | Destroyed lock cavity: hollow dark recessed hole (`hole`) with jagged rim and debris fragments, no glow | `#17152B` `#302B50` `#5D587F` |
+| `boss_final_socket_burned.svg` | 128 | Permanent heated attachment damage: charred dark socket (`char`, `hole`) with a glowing orange rim and scorch marks | `#241C31` `#392B39` `#594052` `#B94B29` `#F9792D` |
+| `fx_final_shell_cracks_a.svg` | 512 (overlay) | First shell fracture pattern: glowing orange crack web across the upper shell (bbox 106,78–392,185), built from `<use>` segments | `#F9792D` `#B94B29` `#241C31` |
+| `fx_final_shell_cracks_b.svg` | 512 (overlay) | Second fracture pattern over the lower-right shell (bbox 322,203–434,400) | same |
+| `fx_final_shell_cracks_c.svg` | 512 (overlay) | Third fracture pattern over the lower-left shell (bbox 76,212–201,402) | same |
+| `fx_final_inner_frame_damage.svg` | 512 (overlay) | Exposed structural damage on the inner frame: broken clamp pieces, orange fracture lines and dark gaps around the ring (bbox 124,119–389,390) | `#F9792D` `#B94B29` `#241C31` `#594052` |
+| `fx_final_conduit_failure.svg` | 512 (overlay) | Disconnected containment energy: snapped violet conduit lines and dim purple fragments along the ring (bbox 104,105–409,391) | `#AB91FF` `#8065D9` `#302D55` |
+| `fx_final_molten_edges.svg` | 512 (overlay) | Heated remaining attachment edges: glowing orange/amber linework along the clamp and anchor seat edges (bbox 117,114–395,386) | `#F9792D` `#FFDA59` `#B94B29` `#5B302E` |
+| `fx_final_plasma_ribbon_a.svg` | 512 (overlay) | Broad internal plasma stream: S-curved gold ribbon (bbox 158,155–352,342) with `stream` gradient, bright core and dark rim | `#FFE171` `#FFC443` `#FF942B` `#E96B25` `#8B341E` |
+| `fx_final_plasma_ribbon_b.svg` | 512 (overlay) | Secondary curved plasma stream: crescent arc (bbox 168,156–350,347) | same |
+| `fx_final_plasma_prominence_a.svg` | 512 (overlay) | Major external energy extension — upper-left plume (bbox 45,39–201,166) that extends the baked upper-left prominence of `boss_final` | gold gradient `plume` |
+| `fx_final_plasma_prominence_b.svg` | 512 (overlay) | Secondary external energy extension — lower-right plume (bbox 325,324–469,449), matches the lower-right tail | gold gradient `plume` |
+| `fx_final_plasma_leak.svg` | 256 | Localized energy leakage: flame-like jet rising from a broken dark socket (bbox 55,30–208,223) | `#FF942B` `#FFC443` `#FFE171` `#8B341E` |
+| `fx_final_energy_ring.svg` | 512 (overlay) | Expanding destruction energy ring: full-canvas concentric ring (bbox 25,30–485,484) with bright radial `wave` gradient and outer shard sparks | `#FFE171` `#FFF8D7` `#FF942B` `#FFFDF2` |
+| `fx_final_emitter_charge.svg` | 128 | Localized firing-source charge: glowing radial `charge` node in a steel ring mount with two lilac side sockets and `spill` glow | alloy + `#FFE171` `#FF942B` `#FFFDF2` |
+| `fx_final_beam_aperture.svg` | 256 | Major directed beam preparation: downward aperture housing (steel arch with lilac inner channel) emitting a gold cone with white throat (`frame`, `beam`, `flare`) | alloy + `#FFF8D7` `#FFE171` `#FF942B` |
+| `fx_final_radial_charge.svg` | 512 (overlay) | Radial attack preparation: concentric thin gold rings and radial ticks spreading from the centre (bbox 56,55–456,456) with a soft radial `field` glow | `#FF942B` `#FFC443` `#FFE171` `#FFF1A1` |
+
+Stellar Heart-art notes: Batch 6 delivered **34 of the 44 assets of §14.8 — all 21 P0 files plus
+13 P1 files** (`boss_final_core_critical`, `boss_final_inner_lock`, `boss_final_lock_damaged`,
+`boss_final_socket_burned`, `fx_final_shell_cracks_a/b/c`, `fx_final_inner_frame_damage`,
+`fx_final_conduit_failure`, `fx_final_molten_edges`, `fx_final_plasma_prominence_a/b`,
+`fx_final_plasma_leak`); the canvas split is 512² × 26, 256² × 2 (`fx_final_beam_aperture`,
+`fx_final_plasma_leak`), 128² × 6 (five locks + `fx_final_emitter_charge`), exactly as tabulated in
+§14.8. `boss_final.svg` is the flattened intact reference composition (it already bakes the ring,
+7 clamps, 6 rotated anchors, heart, shells, lower aperture and both rear prominences); the modular
+layers rebuild the same assembly. Stack (back to front, following §14.8 "Recommended rendering
+order"): `boss_final_stellar_body` → `fx_final_plasma_ribbon_a/b` → `boss_final_core` (or
+`boss_final_core_exposed` / `boss_final_core_critical`) → `boss_final_inner_frame` (or
+`boss_final_inner_lock`) → `boss_final_shell_a` + `boss_final_shell_b` + `boss_final_shell_c`
+→ `boss_final_anchor_a/b/c` (the three designs are authored at the same top position and are
+rotated into six placements, as in `boss_final`) → `boss_final_lower_aperture` → damage overlays
+(`fx_final_shell_cracks_a/b/c` on the matching shells, `fx_final_molten_edges`,
+`fx_final_conduit_failure`, `fx_final_inner_frame_damage`) → front effects
+(`fx_final_plasma_prominence_a/b`, `fx_final_plasma_leak`) → telegraphs (`fx_final_radial_charge`,
+`fx_final_beam_aperture`, `fx_final_emitter_charge`) → `fx_final_energy_ring`. Composite checks in
+`build-mingw/artcheck/`: `combo_boss_final_assembly.png` (modular rebuild with `anchor_a`,
+`core`, `inner_frame`, three shells, lower aperture; `_64_up`), `combo_boss_final_open.png`
+(`core_exposed`, shells and anchors removed; `_64_up`), `combo_boss_final_critical.png`
+(`core_critical` + `fx_final_inner_frame_damage`), `combo_boss_final_damage.png`
+(`boss_final` + three crack overlays + molten edges + conduit failure + inner frame damage;
+`_64_up`), `combo_boss_final_charge.png` (`boss_final` + prominence a/b + `fx_final_radial_charge`),
+`combo_boss_final_ring.png` (`stellar_body` + `core_critical` + `fx_final_energy_ring`) and
+`combo_boss_final_locks.png` (five 128² lock states side by side). Registration checks: each
+crack overlay lands on its matching shell (a → upper shell, b → lower-right shell, c → lower-left
+shell), the two prominences extend the baked tails of `boss_final`, the radial-charge rings are
+concentric on the pivot, and the lock states are all distinct at 128 px (armoured slot → glowing
+gold core → cracked core → hollow dark cavity → charred socket with orange rim). 64 px: the
+assembled boss still reads as a gold heart in a dark alloy ring with a white core dot; the open
+state makes the exposed core pop; the full damage stack is the busiest state at 64 px (orange
+crack speckle around the ring) — acceptable because shell cracks / molten edges are P1 overlays
+and the reduced-effects mode of §14.7 can drop them. Registered-layer centre-offset warnings are
+expected for `shell_a/b/c` (−119 / +116.5 / −114.5 px), `anchor_a/b/c` (≈ −176 px),
+`lower_aperture` (+136.5 px), `fx_final_shell_cracks_a/b/c`, `fx_final_plasma_prominence_a/b`
+(±130–150 px); the locks, emitter charge, beam aperture, radial charge and energy ring are
+centred and warning-free. All 34 names are exempt from the symmetry check (`ASYMMETRIC`).
+Signature colours in the manifest: containment alloy `#77749D` (structure, shells, anchors,
+inner frame/lock, closed/broken lock, beam aperture), gold `#FFC443` (stellar body, core, energy
+ring, prominences), hot orange `#FF942B` (exposed/critical core, open/damaged lock, ribbons,
+plasma leak, emitter and radial charge), crack glow `#F9792D` (shell cracks, inner frame damage,
+molten edges), conduit `#8065D9` (conduit failure) and burnt orange `#B94B29`
+(`boss_final_socket_burned`).
+
 ## 3. SVG production rules (for the authoring model)
 
 These constraints were sent to the design model and worked; reuse them for every
@@ -350,6 +438,40 @@ Engine constraints to keep in mind when integrating:
 | `boss_hive_lattice.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 22 shapes, 2 gradients (`emitter`, `relay`), 0 `<use>`, 3,274 bytes; coverage 4.2%; bbox (34,95)–(477,235); margins 34/95/34/276 px; symmetry 99.8% (exempt); centre offset (0.0, −90.5) px → WARN (layer, upper band); signature `#B06CFF` 3.2% | Energy beam machinery: paired lateral lattice emitters (left/right) and a central diagonal green-channel emitter in violet/steel frames. |
 | `boss_hive_core.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 22 shapes, 3 gradients (`manufacturingField` radial, `coreBracket`, `spindleMetal`), 0 `<use>`, 4,079 bytes; coverage 4.6%; bbox (194,191)–(317,311); margins 194/191/194/200 px; symmetry 100.0%; centre offset (0.0, −4.5) px; signature `#43B87E` 8.8% | Exposed manufacturing core at 256,251: rounded polygonal green energy enclosure with bright rim, four violet retaining brackets, dark spindle, nested green channels. Reads as a machine core, not a pickup; obvious green weak point at 64 px in the open composite. |
 | `boss_hive_damage.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 56 shapes, 0 gradients, 0 `<use>`, 4,579 bytes; coverage 5.7%; bbox (42,69)–(464,404); margins 42/69/47/107 px; symmetry 92.0% (exempt); centre offset (−2.5, −19.0) px; signature `#43B87E` 4.0% | Angular fractures on the violet plates, green light escaping through damaged seams, dark inactive hatchery spots over the ring apertures, burnt edges; no smoke. Reads naturally in the damage composite. |
+| `boss_final.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 103 shapes, 4 gradients (`alloy`, `metal`, `star`, `heart`), 13 `<use>` (`clamp` ×7, `anchorA/B/C` ×2 each), 14,117 bytes; coverage 46.4%; bbox (41,51)–(468,440); margins 41/51/43/71 px; symmetry 94.2% (exempt — two asymmetric rear prominences); centre offset (−1.0, −10.0) px; signature alloy `#77749D` 7.4% | Batch 6 (6d-2 boss art, Stellar Heart). Intact reference composition: alloy containment ring with 7 purple-lit clamps, 6 rotated anchor assemblies, gold convective heart with white-hot centre, three crescent shells, lower gold aperture and two rear prominences (upper-left, lower-right). Reads as a contained stellar heart, not a pickup or a coin, at 64 px; clean on the bright background. |
+| `boss_final_inner_frame.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 11 shapes, 1 gradient (`metal`), 7 `<use>` (`clamp`), 1,884 bytes; coverage 12.0%; bbox (114,113)–(394,393); margins 114/113/117/118 px; symmetry 99.5%; centre offset (−1.5, −2.5) px; signature `#77749D` 13.6% | Inner containment structure: eight chamfered clamps with purple energy slots on a dark segmented band. Sits between core and shells in the assembly composite without covering the core. |
+| `boss_final_stellar_body.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 10 shapes, 1 gradient (`star`), 0 `<use>`, 1,572 bytes; coverage 13.7%; bbox (150,149)–(364,361); margins 150/149/147/150 px; symmetry 99.4%; centre offset (+1.5, −0.5) px; signature gold `#FFC443` 62.3% | Main stellar plasma mass: round convective disc with bright upper-left swirl, deep-orange lower-right band and dark limb. Centred on the pivot; matches the heart baked into `boss_final`. |
+| `boss_final_core.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 7 shapes, 1 gradient (`heart`), 0 `<use>`, 1,256 bytes; coverage 3.8%; bbox (199,198)–(312,310); margins 199/198/199/201 px; symmetry 99.8%; centre offset (0.0, −1.5) px; signature `#FFC443` 29.5% | Contained central cavity: dark iron ring, radial white-to-orange glow, white-hot highlight. Same position and size as the core inside `boss_final`. |
+| `boss_final_core_exposed.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 12 shapes, 2 gradients (`plasma` radial, `rim`), 0 `<use>`, 2,438 bytes; coverage 4.9%; bbox (190,194)–(319,315); margins 190/194/192/196 px; symmetry 99.6%; centre offset (−1.0, −1.0) px; signature `#FF942B` 12.4% | Fully exposed core: larger white-hot burst with rotating petals and broken dark iron petals opening outward. In the open composite it reads clearly as the vulnerable centre once shells and anchors are removed. |
+| `boss_final_core_critical.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 14 shapes, 3 gradients (`critical`, `pulse`, `iron`), 0 `<use>`, 2,999 bytes; coverage 5.1%; bbox (191,191)–(320,320); margins 191 px all sides; symmetry 99.9%; centre offset (0.0, 0.0) px; signature `#FF942B` 20.2% | Critically unstable core: spiky white star core with radiating orange cracks and dark iron fragments. Clearly distinct from `core` / `core_exposed` in the critical composite (white-hot spikes + crack rays). |
+| `boss_final_shell_a.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 9 shapes, 1 gradient (`alloy`), 0 `<use>`, 1,765 bytes; coverage 7.6%; bbox (85,68)–(411,205); margins 85/68/100/306 px; symmetry 98.5% (exempt); centre offset (−7.5, −119.0) px → WARN (layer, upper arc); signature `#77749D` 11.1% | First containment crescent: layered alloy band from 9 o'clock over the top to 3 o'clock with purple conduit channel, seams and bolts. Closes the upper arc in the assembly composite. |
+| `boss_final_shell_b.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 7 shapes, 1 gradient (`alloy`), 0 `<use>`, 1,438 bytes; coverage 5.1%; bbox (300,185)–(444,415); margins 300/185/67/96 px; symmetry 89.9% (exempt); centre offset (+116.5, +44.5) px → WARN (layer, lower-right arc); signature `#77749D` 10.3% | Second crescent: lower-right arc, stepped outer plates, conduit strip. Meets shell_a at the right shoulder and shell_c at the bottom. |
+| `boss_final_shell_c.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 8 shapes, 1 gradient (`alloy`), 0 `<use>`, 1,578 bytes; coverage 5.2%; bbox (66,195)–(216,416); margins 66/195/295/95 px; symmetry 89.5% (exempt); centre offset (−114.5, +50.0) px → WARN (layer, lower-left arc); signature `#77749D` 16.7% | Third crescent: lower-left arc, same design language as shell_b. With shells a + b the ring is complete except the bottom aperture gap. |
+| `boss_final_anchor_a.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 12 shapes, 2 gradients (`alloy`, `metal`), 0 `<use>`, 1,627 bytes; coverage 2.3%; bbox (212,34)–(298,121); margins 212/34/213/390 px; symmetry 99.9% (exempt); centre offset (−0.5, −178.0) px → WARN (layer, top position); signature `#77749D` 6.5% | Heavy primary anchor assembly authored at the top position (instantiated six times rotated in `boss_final`): hexagonal steel housing, recessed dark eye with lilac slot, alloy lower block, side lugs. Sits on the ring at the top in the assembly composite. |
+| `boss_final_anchor_b.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 9 shapes, 1 gradient (`metal`), 0 `<use>`, 1,160 bytes; coverage 1.6%; bbox (219,41)–(287,121); margins 219/41/224/390 px; symmetry 99.7% (exempt); centre offset (−2.5, −174.5) px → WARN (layer, top position); signature `#77749D` 8.6% | Secondary anchor: rounder housing, `#AB91FF` slot, single side lug. Clearly smaller than anchor_a and anchor_c. |
+| `boss_final_anchor_c.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 12 shapes, 2 gradients (`alloy`, `metal`), 0 `<use>`, 1,770 bytes; coverage 2.7%; bbox (204,32)–(302,126); margins 204/32/209/385 px; symmetry 99.7% (exempt); centre offset (−2.5, −176.5) px → WARN (layer, top position); signature `#77749D` 6.2% | Reinforced lower anchor: largest housing, double side lugs, alloy lower block, `#AB91FF` slot with `#EEE6FF` highlight. |
+| `boss_final_lower_aperture.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 10 shapes, 2 gradients (`alloy`, `metal`), 0 `<use>`, 1,780 bytes; coverage 3.0%; bbox (187,352)–(324,432); margins 187/352/187/79 px; symmetry 100.0% (exempt); centre offset (0.0, +136.5) px → WARN (layer, bottom centre); signature `#77749D` 12.1% | Directed attack aperture: dark frame, two steel side jaws, central downward gold nozzle with white throat. Sits in the bottom gap of the ring in the assembly composite, matching `boss_final`. |
+| `boss_final_inner_lock.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 20 shapes, 1 gradient (`steel`), 14 `<use>` (`lock`, `joint`), 3,381 bytes; coverage 12.3%; bbox (112,111)–(395,396); margins 112/111/116/115 px; symmetry 98.8% (exempt); centre offset (−2.0, −2.0) px; signature `#77749D` 8.0% | Final internal containment assembly: eight large hexagonal locks with lilac cores, eight small joints and purple segments — a heavier ring than `inner_frame`, same radius band. |
+| `boss_final_lock_closed.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 19 shapes, 2 gradients (`metal`, `plate`), 0 `<use>`, 2,356 bytes; coverage 70.1%; bbox (5,5)–(122,122); margins 5 px all sides; symmetry 99.5% (exempt); centre offset (0.0, 0.0) px; signature `#77749D` 14.5% | Protected lock (128²): armoured octagonal cover with rivets, two vertical plates and a dark central slot with a small lilac light. |
+| `boss_final_lock_open.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 19 shapes, 2 gradients (`metal`, `energy` radial), 0 `<use>`, 2,750 bytes; coverage 70.1%; bbox (5,5)–(122,122); margins 5 px all sides; symmetry 99.5% (exempt); centre offset (0.0, 0.0) px; signature `#FF942B` 5.1% | Active vulnerable lock: cover opened to reveal a bright gold radial core between two steel side rails with lilac slots. Reads as "shoot here" in the lock sheet. |
+| `boss_final_lock_damaged.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 23 shapes, 2 gradients (`metal`, `energy` radial), 0 `<use>`, 3,401 bytes; coverage 70.1%; bbox (5,5)–(122,122); margins 5 px all sides; symmetry 99.5% (exempt); centre offset (0.0, 0.0) px; signature `#FF942B` 7.4% | Damaged lock: open gold core crossed by orange fracture cracks, chipped plates. Clearly distinct from `lock_open` in the sheet. |
+| `boss_final_lock_broken.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 14 shapes, 2 gradients (`burned`, `hole` radial), 0 `<use>`, 2,223 bytes; coverage 67.8%; bbox (6,5)–(121,122); margins 6/5/6/5 px; symmetry 98.2% (exempt); centre offset (0.0, 0.0) px; signature `#77749D` 3.8% | Destroyed lock cavity: hollow dark recessed hole with jagged rim and debris fragments, no glow. Distinct "spent" state. |
+| `boss_final_socket_burned.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 11 shapes, 2 gradients (`char`, `hole` radial), 0 `<use>`, 2,242 bytes; coverage 67.8%; bbox (6,5)–(121,122); margins 6/5/6/5 px; symmetry 98.2% (exempt); centre offset (0.0, 0.0) px; signature burnt orange `#B94B29` 6.0% | Permanent heated attachment damage: charred socket with a glowing orange rim and scorch marks. Reads as a burnt ring around the cavity, distinct from the plain broken lock. |
+| `fx_final_shell_cracks_a.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 3 shapes, 0 gradients, 5 `<use>`, 1,452 bytes; coverage 1.6%; bbox (106,78)–(392,185); margins 106/78/119/326 px; symmetry 98.2% (exempt); centre offset (−6.5, −124.0) px → WARN (overlay, upper shell); signature crack glow `#F9792D` 22.6% | First shell fracture web; composited over `boss_final` every crack lies on the upper shell (matches `shell_a` bbox) and none floats in empty space. |
+| `fx_final_shell_cracks_b.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 3 shapes, 0 gradients, 5 `<use>`, 1,382 bytes; coverage 1.4%; bbox (322,203)–(434,400); margins 322/203/77/111 px; symmetry 97.2% (exempt); centre offset (+122.5, +46.0) px → WARN (overlay, lower-right shell); signature `#F9792D` 23.4% | Second fracture web on the lower-right shell (`shell_b` region). |
+| `fx_final_shell_cracks_c.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 3 shapes, 0 gradients, 5 `<use>`, 1,403 bytes; coverage 1.6%; bbox (76,212)–(201,402); margins 76/212/310/109 px; symmetry 96.8% (exempt); centre offset (−117.0, +51.5) px → WARN (overlay, lower-left shell); signature `#F9792D` 22.9% | Third fracture web on the lower-left shell (`shell_c` region). |
+| `fx_final_inner_frame_damage.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 23 shapes, 1 gradient (`broken`), 0 `<use>`, 2,920 bytes; coverage 3.2%; bbox (124,119)–(389,390); margins 124/119/122/121 px; symmetry 98.0% (exempt); centre offset (+1.0, −1.0) px; signature `#F9792D` 3.9% | Exposed structural damage on the inner frame: broken clamp pieces, orange fracture lines and dark gaps around the ring. Reads as cracked inner containment in the critical composite. |
+| `fx_final_conduit_failure.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 8 shapes, 0 gradients, 0 `<use>`, 2,146 bytes; coverage 4.2%; bbox (104,105)–(409,391); margins 104/105/102/120 px; symmetry 99.3% (exempt); centre offset (+1.0, −7.5) px; signature conduit `#8065D9` 11.5% | Disconnected containment energy: snapped violet conduit lines and dim purple fragments along the ring. Subtle under the damage stack, visible as purple breaks in the ring. |
+| `fx_final_molten_edges.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 5 shapes, 0 gradients, 3 `<use>`, 2,222 bytes; coverage 3.1%; bbox (117,114)–(395,386); margins 117/114/116/125 px; symmetry 99.0% (exempt); centre offset (+0.5, −5.5) px; signature `#F9792D` 30.7% | Heated remaining attachment edges: orange/amber linework along the clamp and anchor seat edges. In the damage composite it traces the ring seams and makes the boss read as overheating. |
+| `fx_final_plasma_ribbon_a.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 7 shapes, 1 gradient (`stream`), 0 `<use>`, 1,472 bytes; coverage 5.9%; bbox (158,155)–(352,342); margins 158/155/159/169 px; symmetry 95.0% (exempt); centre offset (−0.5, −7.0) px; signature `#FF942B` 51.1% | Broad internal plasma stream: S-curved gold ribbon confined to the central region (sits inside the stellar body, behind the core). |
+| `fx_final_plasma_ribbon_b.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 7 shapes, 1 gradient (`stream`), 0 `<use>`, 1,333 bytes; coverage 4.3%; bbox (168,156)–(350,347); margins 168/156/161/164 px; symmetry 92.8% (exempt); centre offset (+3.5, −4.0) px; signature `#FF942B` 52.5% | Secondary curved plasma stream: crescent arc in the same central region, reads as a counter-swirl next to ribbon_a. |
+| `fx_final_plasma_prominence_a.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 11 shapes, 1 gradient (`plume`), 0 `<use>`, 1,511 bytes; coverage 3.0%; bbox (45,39)–(201,166); margins 45/39/310/345 px; symmetry 94.0% (exempt); centre offset (−132.5, −153.0) px → WARN (overlay, upper-left plume); signature gold `#FFC443` 39.3% | Major external energy extension: upper-left plume. Composited over `boss_final` it extends the baked upper-left prominence along the same axis with no misalignment. |
+| `fx_final_plasma_prominence_b.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 12 shapes, 1 gradient (`plume`), 0 `<use>`, 1,580 bytes; coverage 2.7%; bbox (325,324)–(469,449); margins 325/324/42/62 px; symmetry 94.6% (exempt); centre offset (+141.5, +131.0) px → WARN (overlay, lower-right plume); signature `#FFC443` 40.9% | Secondary external energy extension: lower-right plume, matches the lower-right tail of `boss_final`. |
+| `fx_final_plasma_leak.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 13 shapes, 1 gradient (`leak`), 0 `<use>`, 1,788 bytes; coverage 20.8%; bbox (55,30)–(208,223); margins 55/30/47/32 px; symmetry 80.4% (exempt); centre offset (+4.0, −1.0) px; signature `#FF942B` 59.6% | Localized energy leakage (256²): flame-like jet rising from a broken dark socket. Reads as escaping plasma with no clipping; asymmetric by design. |
+| `fx_final_energy_ring.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 12 shapes, 1 gradient (`wave` radial), 0 `<use>`, 2,307 bytes; coverage 21.5%; bbox (25,30)–(485,484); margins 25/30/26/27 px; symmetry 98.8% (exempt); centre offset (−0.5, +1.5) px; signature `#FFC443` 26.8% | Expanding destruction ring: full-canvas concentric ring with bright wave gradient and outer shard sparks. In the ring composite it reads as a shockwave around the critical core. |
+| `fx_final_emitter_charge.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 14 shapes, 3 gradients (`socket`, `charge` radial, `spill` radial), 0 `<use>`, 2,091 bytes; coverage 54.3%; bbox (12,12)–(115,115); margins 12 px all sides; symmetry 99.4% (exempt); centre offset (0.0, 0.0) px; signature `#FF942B` 6.0% | Localized firing-source charge (128²): glowing radial node in a steel ring mount with two lilac side sockets. Reads as a charged emitter at 64 px. |
+| `fx_final_beam_aperture.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 23 shapes, 3 gradients (`frame`, `beam`, `flare` radial), 0 `<use>`, 3,708 bytes; coverage 57.4%; bbox (20,13)–(234,240); margins 20/13/21/15 px; symmetry 99.5% (exempt); centre offset (−0.5, −1.0) px; signature `#77749D` 9.2% | Major directed beam preparation (256²): downward aperture housing (steel arch, lilac inner channel) emitting a gold cone with white throat. Reads as a charged beam aperture pointing DOWN. |
+| `fx_final_radial_charge.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 13 shapes, 1 gradient (`field` radial), 0 `<use>`, 2,197 bytes; coverage 25.3%; bbox (56,55)–(456,456); margins 56/55/55/55 px; symmetry 98.0% (exempt); centre offset (+0.5, 0.0) px; signature `#FF942B` 12.6% | Radial attack preparation: concentric thin gold rings and radial ticks spreading from the centre. Composited over `boss_final` the rings are concentric on the pivot and read as a radial-attack telegraph. |
 
 ## 6. Lessons and next steps
 
@@ -450,13 +572,34 @@ Engine constraints to keep in mind when integrating:
   exempted them from the symmetry check. All eleven pass; shells, bays, incubator and lattice
   show the expected centre-offset warning. Assembled composites verified (rev 1, rev 3, rev 4,
   open chamber, damage, full stack; 64 px enlargements). Not wired into `GameScene` yet.
-- Remaining art batches (prompts issued 2026-12-21): Batch 6–10 = `boss_final*` / `fx_final_*`
-  (44); Batch 11 = ten 256² `map_*.svg` chapter nodes. The Warden addendum
-  (`boss_warden_armor_siege.svg`) is delivered. Only the 16 hazard names, the 11 Warden names
-  and the 11 Hive names are in `tools/review_sprite.py` `MANIFEST` so far — Stellar Heart and
-  map names must be added when those batches arrive. Boss parts are registered overlays on a
-  shared 512² canvas and will need a composite/overlay review mode for the final assembly
-  (currently only centre-offset warnings, with symmetry skipped via `ASYMMETRIC`).
+- **Phase 6d-2 boss art — Batch 6 (Stellar Heart, part 1) accepted 2026-12-21:** 34 of the 44
+  Stellar Heart SVGs of §14.8 delivered and stored in `assets/art/svg/` — all 21 P0 files plus 13
+  P1 files (`boss_final_core_critical`, `boss_final_inner_lock`, `boss_final_lock_damaged`,
+  `boss_final_socket_burned`, `fx_final_shell_cracks_a/b/c`, `fx_final_inner_frame_damage`,
+  `fx_final_conduit_failure`, `fx_final_molten_edges`, `fx_final_plasma_prominence_a/b`,
+  `fx_final_plasma_leak`); canvases 512² × 26, 256² × 2, 128² × 6 as in §14.8, no name deviation.
+  `tools/review_sprite.py` gained MANIFEST entries for all 34 names (alloy `#77749D`, gold
+  `#FFC443`, hot orange `#FF942B`, crack glow `#F9792D`, conduit `#8065D9`, burnt `#B94B29`) and
+  exempted them from the symmetry check. All 34 pass; the shells, anchors, lower aperture, three
+  crack overlays and two prominences show the expected centre-offset warning. `boss_final.svg` is
+  the flattened intact reference; the modular layers rebuild it in
+  `combo_boss_final_assembly.png`. Composites verified: assembly (`_64_up`), open core
+  (`_64_up`), critical core + inner-frame damage, full damage stack (`_64_up`), charge telegraph
+  (prominences + radial charge), release ring, and the five-state lock sheet. The full damage
+  stack is the busiest state at 64 px (acceptable; reduced-effects mode can drop the P1 crack
+  overlays). Not wired into `GameScene` yet.
+- **Stellar Heart remaining (10 of 44):** P1 `fx_final_compression` (512), `fx_final_anchor_charge`
+  (128), `fx_final_attack_origin` (128), `fx_final_debris_large_a/b` (256), `fx_final_stellar_point`
+  (128); P2 `fx_final_debris_small_a/b` (128), `fx_final_release_secondary` (512),
+  `fx_final_residual_energy` (256). These 10 names are not yet in `MANIFEST`.
+- Remaining art batches (prompts issued 2026-12-21): Batch 7 = the 10 remaining Stellar Heart
+  files; Batch 11 = ten 256² `map_*.svg` chapter nodes. The Warden addendum
+  (`boss_warden_armor_siege.svg`) is delivered. The 16 hazard names, the 11 Warden names, the 11
+  Hive names and 34 Stellar Heart names are in `tools/review_sprite.py` `MANIFEST` — the 10
+  remaining Stellar Heart names and the map names must be added when those batches arrive. Boss
+  parts are registered overlays on a shared 512² canvas and currently rely on centre-offset
+  warnings with symmetry skipped via `ASYMMETRIC` plus manual composite checks; a composite /
+  overlay review mode in the tool is still an optional follow-up for the final assembly.
 - **Phase 6a pickup briefs (§2 rows `pickup_*`)** are the current art request:
   six 128 px sprites (`pickup_star_core.svg` + five `pickup_beacon_<weapon>.svg`).
   `tools/review_sprite.py` already lists them in `MANIFEST` (canvas 128,

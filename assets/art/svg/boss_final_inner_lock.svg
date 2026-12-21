@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="steel" x2=".65" y2="1">
+      <stop stop-color="#AAA9CC"/>
+      <stop offset=".24" stop-color="#77749D"/>
+      <stop offset=".58" stop-color="#48436D"/>
+      <stop offset="1" stop-color="#211E3D"/>
+    </linearGradient>
+    <g id="lock" stroke="#17152B" stroke-linejoin="round">
+      <path d="M227 133L235 119L246 114H267L281 124L286 141L277 155L265 163H247L232 154Z" fill="#211E3D" stroke-width="5"/>
+      <path d="M232 133L240 121H266L278 130L281 141L271 154H242L233 145Z" fill="url(#steel)" stroke-width="3"/>
+      <path d="M235 132L242 124H264L272 129H244L238 138Z" fill="#AAA9CC" stroke="none"/>
+      <path d="M244 129H268L274 138L268 150H244L238 138Z" fill="#17152B" stroke-width="2"/>
+      <path d="M247 133H264L268 138L264 145H247L243 138Z" fill="#4A3C81" stroke="#302D55" stroke-width="2"/>
+      <path d="M248 135H263L261 141H250Z" fill="#AB91FF" stroke="none"/>
+      <path d="M248 135H262" stroke="#EEE6FF" stroke-width="2"/>
+      <path d="M238 149L246 155H266L274 148L271 157L264 163H247L240 157Z" fill="#302B50" stroke-width="2"/>
+      <path d="M243 153L248 157H263L269 153" fill="none" stroke="#77749D" stroke-width="2"/>
+    </g>
+    <g id="joint" stroke="#17152B" stroke-width="3">
+      <path d="M245 123L251 117H264L270 126L267 144L260 151H250L243 144Z" fill="#48436D"/>
+      <path d="M249 126H263V141H249Z" fill="#211E3D"/>
+      <path d="M252 129H260V138H252Z" fill="#77749D" stroke="none"/>
+    </g>
+  </defs>
+  <g xmlns:xlink="http://www.w3.org/1999/xlink">
+    <g fill="none">
+      <circle cx="256" cy="256" r="119" stroke="#17152B" stroke-width="35" stroke-dasharray="121 5 49 7 85 6"/>
+      <circle cx="256" cy="256" r="129" stroke="#48436D" stroke-width="12" stroke-dasharray="102 13 59 10"/>
+      <circle cx="256" cy="256" r="133" stroke="#77749D" stroke-width="3" stroke-dasharray="97 17 55 15"/>
+      <circle cx="256" cy="256" r="118" stroke="#302D55" stroke-width="11"/>
+      <circle cx="256" cy="256" r="118" stroke="#8065D9" stroke-width="5" stroke-dasharray="74 24 46 15"/>
+      <circle cx="256" cy="256" r="116" stroke="#D5C5FF" stroke-width="1.5" stroke-dasharray="55 41 27 36"/>
+      <circle cx="256" cy="256" r="106" stroke="#48436D" stroke-width="7" stroke-dasharray="76 13 31 8"/>
+      <path d="M129 237Q139 167 205 135M225 126Q282 111 330 144M135 284Q147 332 187 362" stroke="#AAA9CC" stroke-width="2.5"/>
+    </g>
+    <use xlink:href="#joint" transform="rotate(18 256 256)"/>
+    <use xlink:href="#joint" transform="rotate(78 256 256)"/>
+    <use xlink:href="#joint" transform="rotate(136 256 256)"/>
+    <use xlink:href="#joint" transform="rotate(185 256 256)"/>
+    <use xlink:href="#joint" transform="rotate(235 256 256)"/>
+    <use xlink:href="#joint" transform="rotate(282 256 256)"/>
+    <use xlink:href="#joint" transform="rotate(333 256 256)"/>
+    <use xlink:href="#lock" transform="rotate(-8 256 256)"/>
+    <use xlink:href="#lock" transform="rotate(51 256 256)"/>
+    <use xlink:href="#lock" transform="rotate(109 256 256)"/>
+    <use xlink:href="#lock" transform="rotate(153 256 256)"/>
+    <use xlink:href="#lock" transform="rotate(208 256 256)"/>
+    <use xlink:href="#lock" transform="rotate(257 256 256)"/>
+    <use xlink:href="#lock" transform="rotate(307 256 256)"/>
+  </g>
+</svg>
