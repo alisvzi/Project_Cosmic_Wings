@@ -145,6 +145,31 @@ MANIFEST = {
     "map_elaris_scar.svg": (256, "#702F71"),
     "map_caelith_gate.svg": (256, "#73502B"),
     "map_aurevex.svg": (256, "#A84D21"),
+    # Presentation and UI art pack (parallax background layers and menu key
+    # art on 1024x576 canvases; HUD / loadout icons on 128x128 canvases).
+    "bg_space_far.svg": ((1024, 576), "#050816"),
+    "bg_space_mid.svg": ((1024, 576), "#124A5A"),
+    "bg_space_near.svg": ((1024, 576), "#B8D4FF"),
+    "menu_keyart.svg": ((1024, 576), "#FF942B"),
+    "ui_icon_pulse_repeater.svg": (128, "#42BBEE"),
+    "ui_icon_nova_scatter.svg": (128, "#FFD24A"),
+    "ui_icon_prism_lance.svg": (128, "#FF6BD6"),
+    "ui_icon_cinder_mortar.svg": (128, "#FF6A4A"),
+    "ui_icon_arc_coil.svg": (128, "#5CF2C8"),
+    "ui_icon_star_core.svg": (128, "#96E1FF"),
+    "ui_icon_life.svg": (128, "#96E1FF"),
+    "ui_icon_heat.svg": (128, "#FF942B"),
+    "ui_icon_boss.svg": (128, "#FFC443"),
+    "ui_icon_supplies.svg": (128, "#FF609D"),
+}
+
+# Full-bleed canvases are full-screen artwork or parallax layers whose content
+# is meant to reach (or run past) the canvas edge: the edge-margin and
+# centre-offset checks do not apply to them.
+FULL_BLEED = {
+    "bg_space_far.svg",   # opaque gradient backdrop, covers every pixel
+    "bg_space_near.svg",  # parallax overscan layer: glints and asteroids run off-canvas
+    "menu_keyart.svg",    # opaque full-screen key illustration
 }
 
 # Assets that are deliberately asymmetric or are registered overlays: the
@@ -242,6 +267,21 @@ ASYMMETRIC = {
     "map_elaris_scar.svg",
     "map_caelith_gate.svg",
     "map_aurevex.svg",
+    # Presentation / UI art pack.
+    "bg_space_far.svg",
+    "bg_space_mid.svg",
+    "bg_space_near.svg",
+    "menu_keyart.svg",
+    "ui_icon_pulse_repeater.svg",
+    "ui_icon_nova_scatter.svg",
+    "ui_icon_prism_lance.svg",
+    "ui_icon_cinder_mortar.svg",
+    "ui_icon_arc_coil.svg",
+    "ui_icon_star_core.svg",
+    "ui_icon_life.svg",
+    "ui_icon_heat.svg",
+    "ui_icon_boss.svg",
+    "ui_icon_supplies.svg",
 }
 
 FORBIDDEN_TAGS = {"text", "tspan", "image", "script", "foreignObject", "iframe"}
@@ -267,6 +307,17 @@ def parse_hex(color: str) -> tuple[int, int, int]:
     return int(color[0:2], 16), int(color[2:4], 16), int(color[4:6], 16)
 
 
+def manifest_dims(name: str) -> tuple[tuple[int, int] | None, str | None]:
+    """Return ((width, height), signature) for a manifest entry."""
+    entry = MANIFEST.get(name)
+    if entry is None:
+        return None, None
+    canvas, signature = entry
+    if isinstance(canvas, tuple):
+        return canvas, signature
+    return (canvas, canvas), signature
+
+
 def check_svg(path: Path, errors: list[str], warnings: list[str]) -> dict:
     info: dict = {}
     try:
@@ -280,17 +331,18 @@ def check_svg(path: Path, errors: list[str], warnings: list[str]) -> dict:
         return info
 
     name = path.name
-    expected_size, _ = MANIFEST.get(name, (None, None))
+    expected_dims, _ = manifest_dims(name)
     view_box = root.get("viewBox", "")
     width = root.get("width", "")
     height = root.get("height", "")
     info["viewBox"] = view_box
-    if expected_size is not None:
-        want = f"0 0 {expected_size} {expected_size}"
+    if expected_dims is not None:
+        want_w, want_h = expected_dims
+        want = f"0 0 {want_w} {want_h}"
         if view_box.strip() != want:
             errors.append(f"viewBox is '{view_box}', expected '{want}'")
-        if width != str(expected_size) or height != str(expected_size):
-            errors.append(f"width/height are {width}x{height}, expected {expected_size}")
+        if width != str(want_w) or height != str(want_h):
+            errors.append(f"width/height are {width}x{height}, expected {want_w}x{want_h}")
     else:
         warnings.append(f"{name} is not in the manifest; canvas checks skipped")
 
@@ -334,34 +386,38 @@ def run(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, check=False, capture_output=True, **kwargs)
 
 
-def rasterize(svg: Path, out_dir: Path, sizes: list[int], rsvg: str, errors: list[str]) -> dict[int, Path]:
-    outputs: dict[int, Path] = {}
+def rasterize(svg: Path, out_dir: Path, specs: list[tuple[int, int]], rsvg: str,
+              errors: list[str]) -> dict[tuple[int, int], Path]:
+    outputs: dict[tuple[int, int], Path] = {}
     stem = svg.stem
-    for size in sizes:
-        out = out_dir / f"{stem}_{size}.png"
-        result = run([rsvg, "-w", str(size), "-h", str(size), "-o", str(out), str(svg)])
+    for w, h in specs:
+        suffix = f"{w}" if w == h else f"{w}x{h}"
+        out = out_dir / f"{stem}_{suffix}.png"
+        result = run([rsvg, "-w", str(w), "-h", str(h), "-o", str(out), str(svg)])
         if result.returncode != 0 or not out.exists():
-            errors.append(f"rsvg-convert failed at {size}px: {result.stderr.decode(errors='replace').strip()}")
+            errors.append(f"rsvg-convert failed at {w}x{h}: {result.stderr.decode(errors='replace').strip()}")
             continue
-        outputs[size] = out
+        outputs[(w, h)] = out
     return outputs
 
 
-def load_rgba(png: Path, ffmpeg: str) -> tuple[int, int, bytes] | None:
+def load_rgba(png: Path, ffmpeg: str, width: int, height: int) -> tuple[int, int, bytes] | None:
     probe = run([ffmpeg, "-v", "error", "-i", str(png), "-f", "rawvideo", "-pix_fmt", "rgba", "-"])
     if probe.returncode != 0:
         return None
-    # Review renders are square; infer the side from the byte count.
-    side = int((len(probe.stdout) / 4) ** 0.5)
-    if side * side * 4 != len(probe.stdout):
+    if len(probe.stdout) != width * height * 4:
         return None
-    return side, side, probe.stdout
+    return width, height, probe.stdout
 
 
 def analyse(png: Path, ffmpeg: str, signature: str | None, errors: list[str], warnings: list[str],
-            expect_symmetry: bool = True) -> dict:
+            expect_symmetry: bool = True, full_bleed: bool = False,
+            width: int = 0, height: int = 0) -> dict:
     result: dict = {}
-    loaded = load_rgba(png, ffmpeg)
+    if width <= 0 or height <= 0:
+        warnings.append("pixel analysis skipped (render size not supplied)")
+        return result
+    loaded = load_rgba(png, ffmpeg, width, height)
     if loaded is None:
         warnings.append("pixel analysis skipped (ffmpeg unavailable or unexpected image size)")
         return result
@@ -419,14 +475,15 @@ def analyse(png: Path, ffmpeg: str, signature: str | None, errors: list[str], wa
         result["signature_share"] = signature_hits / opaque * 100.0
     result["top_colors"] = sorted(buckets.items(), key=lambda kv: kv[1], reverse=True)[:6]
 
-    if min_x <= 1 or min_y <= 1 or max_x >= width - 2 or max_y >= height - 2:
-        errors.append("sprite touches the canvas edge (clipped or no margin)")
     cx = (min_x + max_x) / 2.0
     cy = (min_y + max_y) / 2.0
     result["center_offset"] = (cx - (width - 1) / 2.0, cy - (height - 1) / 2.0)
-    if abs(result["center_offset"][0]) > width * 0.05 or abs(result["center_offset"][1]) > height * 0.05:
-        warnings.append(f"visual centre offset from canvas centre by ({result['center_offset'][0]:+.1f}, "
-                        f"{result['center_offset'][1]:+.1f}) px")
+    if not full_bleed:
+        if min_x <= 1 or min_y <= 1 or max_x >= width - 2 or max_y >= height - 2:
+            errors.append("sprite touches the canvas edge (clipped or no margin)")
+        if abs(result["center_offset"][0]) > width * 0.05 or abs(result["center_offset"][1]) > height * 0.05:
+            warnings.append(f"visual centre offset from canvas centre by ({result['center_offset'][0]:+.1f}, "
+                            f"{result['center_offset'][1]:+.1f}) px")
     if expect_symmetry and result["symmetry"] < 97.0:
         warnings.append(f"left/right alpha symmetry is {result['symmetry']:.1f}% (expected near 100% for ships)")
     if signature is not None and result["signature_share"] < 2.0:
@@ -434,23 +491,42 @@ def analyse(png: Path, ffmpeg: str, signature: str | None, errors: list[str], wa
     return result
 
 
-def make_previews(renders: dict[int, Path], out_dir: Path, stem: str, ffmpeg: str, errors: list[str]) -> list[Path]:
+def overlay_preview(render: Path, out: Path, bg: str, w: int, h: int, ffmpeg: str,
+                    upscale: bool = False) -> None:
+    filt = "[0][1]overlay=format=auto"
+    if upscale:
+        filt += f",scale={w * 8}:{h * 8}:flags=neighbor"
+    run([ffmpeg, "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"color=c={bg}:s={w}x{h}",
+         "-i", str(render), "-filter_complex", filt, "-frames:v", "1", str(out)])
+
+
+def make_previews(renders: dict[tuple[int, int], Path], out_dir: Path, stem: str, ffmpeg: str,
+                  errors: list[str], canvas: tuple[int, int]) -> list[Path]:
     previews: list[Path] = []
-    if 512 in renders:
+    cw, ch = canvas
+    square = cw == ch
+    if square and cw == 512 and (512, 512) in renders:
         dark = out_dir / f"{stem}_preview_dark.png"
-        run([ffmpeg, "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=0x0b1020:s=512x512",
-             "-i", str(renders[512]), "-filter_complex", "[0][1]overlay=format=auto", "-frames:v", "1", str(dark)])
+        overlay_preview(renders[(512, 512)], dark, "0x0b1020", 512, 512, ffmpeg)
         previews.append(dark)
-    if 256 in renders:
+    if not square and canvas in renders:
+        # Non-square canvases (background layers, key art): show the full
+        # canvas on the dark game background and at half size on bright.
+        dark = out_dir / f"{stem}_preview_dark.png"
+        overlay_preview(renders[canvas], dark, "0x0b1020", cw, ch, ffmpeg)
+        previews.append(dark)
+        half = (512, max(1, round(512 * ch / cw)))
+        if half in renders:
+            bright = out_dir / f"{stem}_preview_bright.png"
+            overlay_preview(renders[half], bright, "0x6a4a8a", half[0], half[1], ffmpeg)
+            previews.append(bright)
+    if square and (256, 256) in renders:
         bright = out_dir / f"{stem}_preview_bright.png"
-        run([ffmpeg, "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=0x6a4a8a:s=256x256",
-             "-i", str(renders[256]), "-filter_complex", "[0][1]overlay=format=auto", "-frames:v", "1", str(bright)])
+        overlay_preview(renders[(256, 256)], bright, "0x6a4a8a", 256, 256, ffmpeg)
         previews.append(bright)
-    if 64 in renders:
+    if square and (64, 64) in renders:
         small = out_dir / f"{stem}_preview_64_up.png"
-        run([ffmpeg, "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=0x0b1020:s=64x64",
-             "-i", str(renders[64]), "-filter_complex", "[0][1]overlay=format=auto,scale=512:512:flags=neighbor",
-             "-frames:v", "1", str(small)])
+        overlay_preview(renders[(64, 64)], small, "0x0b1020", 64, 64, ffmpeg, upscale=True)
         previews.append(small)
     if not previews:
         errors.append("could not create any preview image")
@@ -480,20 +556,28 @@ def main() -> int:
     if ffmpeg is None:
         warnings.append("ffmpeg not found; previews and pixel analysis skipped")
 
-    expected_size, signature = MANIFEST.get(svg.name, (None, None))
-    canvas = expected_size or 512
-    print(f"Reviewing {svg}  (expected canvas {canvas}px, signature {signature or 'n/a'})")
+    dims, signature = manifest_dims(svg.name)
+    canvas_w, canvas_h = dims or (512, 512)
+    canvas_label = f"{canvas_w}x{canvas_h}" if canvas_w != canvas_h else f"{canvas_w}"
+    print(f"Reviewing {svg}  (expected canvas {canvas_label}, signature {signature or 'n/a'})")
 
     info = check_svg(svg, errors, warnings)
     if info:
         print(f"  svg: viewBox='{info.get('viewBox')}', shapes={info.get('shapes')}, "
               f"gradients={info.get('gradients')}, uses={info.get('uses')}, {info.get('bytes')} bytes")
 
-    sizes = [canvas, 256, 128, 64] if canvas == 512 else sorted({canvas, 64}, reverse=True)
-    renders = rasterize(svg, out_dir, sizes, rsvg, errors)
-    if canvas in renders and ffmpeg is not None:
-        stats = analyse(renders[canvas], ffmpeg, signature, errors, warnings,
-                        expect_symmetry=svg.name not in ASYMMETRIC)
+    if canvas_w != canvas_h:
+        half_h = max(1, round(512 * canvas_h / canvas_w))
+        specs = [(canvas_w, canvas_h), (512, half_h)]
+    elif canvas_w == 512:
+        specs = [(512, 512), (256, 256), (128, 128), (64, 64)]
+    else:
+        specs = sorted({(canvas_w, canvas_w), (64, 64)}, reverse=True)
+    renders = rasterize(svg, out_dir, specs, rsvg, errors)
+    if (canvas_w, canvas_h) in renders and ffmpeg is not None:
+        stats = analyse(renders[(canvas_w, canvas_h)], ffmpeg, signature, errors, warnings,
+                        expect_symmetry=svg.name not in ASYMMETRIC,
+                        full_bleed=svg.name in FULL_BLEED, width=canvas_w, height=canvas_h)
         if stats:
             bx0, by0, bx1, by1 = stats["bbox"]
             print(f"  coverage: {stats['coverage']:.1f}% of canvas, bbox=({bx0},{by0})-({bx1},{by1}), "
@@ -505,7 +589,7 @@ def main() -> int:
             top = ", ".join(f"#{r:02X}{g:02X}{b:02X}" for (r, g, b), _ in stats["top_colors"])
             print(f"  dominant colours: {top}")
     if ffmpeg is not None:
-        previews = make_previews(renders, out_dir, svg.stem, ffmpeg, errors)
+        previews = make_previews(renders, out_dir, svg.stem, ffmpeg, errors, (canvas_w, canvas_h))
         for preview in previews:
             print(f"  preview: {preview}")
 

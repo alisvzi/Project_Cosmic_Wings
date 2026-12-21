@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="pearl" cx=".34" cy=".26" r=".76">
+      <stop stop-color="#FFFDF2"/>
+      <stop offset=".52" stop-color="#E3FAFF"/>
+      <stop offset="1" stop-color="#96E1FF"/>
+    </radialGradient>
+  </defs>
+  <path d="M64 19L87 25L103 42L109 64L103 86L87 103L64 109L41 103L25 86L19 64L25 42L41 25Z M64 35L49 39L39 49L35 64L39 79L49 89L64 93L79 89L89 79L93 64L89 49L79 39Z" fill="#1979B5" fill-rule="evenodd" stroke="#071D35" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M64 22L86 28L100 43L106 64L100 85L86 100L64 106L42 100L28 85L22 64L28 43L42 28Z M64 32L48 36L36 48L32 64L36 80L48 92L64 96L80 92L92 80L96 64L92 48L80 36Z" fill="#42BBEE" fill-rule="evenodd"/>
+  <path d="M64 22L86 28L80 36L64 32ZM42 28L64 22L64 32L48 36ZM28 43L42 28L48 36L36 48ZM22 64L28 43L36 48L32 64Z" fill="#96E1FF"/>
+  <path d="M106 64L100 85L92 80L96 64ZM100 85L86 100L80 92L92 80ZM86 100L64 106L64 96L80 92Z" fill="#1979B5"/>
+  <path d="M42 28L48 36M64 22V32M86 28L80 36M100 43L92 48M106 64H96M100 85L92 80M86 100L80 92M64 106V96M42 100L48 92M28 85L36 80M22 64H32M28 43L36 48" fill="none" stroke="#071D35" stroke-width="1.8" opacity=".58"/>
+  <circle cx="64" cy="64" r="23" fill="#1979B5" stroke="#071D35" stroke-width="4"/>
+  <circle cx="64" cy="63" r="19" fill="url(#pearl)"/>
+  <path d="M49 61Q52 46 67 47Q55 51 54 64Z" fill="#FFFDF2"/>
+  <g stroke="#071D35" stroke-width="3">
+    <circle cx="98" cy="17" r="6.5" fill="#96E1FF"/>
+    <circle cx="15" cy="81" r="5.5" fill="#42BBEE"/>
+    <circle cx="95" cy="111" r="6" fill="#96E1FF"/>
+  </g>
+</svg>

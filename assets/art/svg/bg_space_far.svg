@@ -1,0 +1,285 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="576" viewBox="0 0 1024 576">
+  <defs>
+    <linearGradient id="space" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#0B1230"/>
+      <stop offset=".25" stop-color="#050816"/>
+      <stop offset=".55" stop-color="#050816"/>
+      <stop offset=".82" stop-color="#0B1230"/>
+      <stop offset="1" stop-color="#050816"/>
+    </linearGradient>
+    <radialGradient id="indigo">
+      <stop stop-color="#1A1640" stop-opacity=".66"/>
+      <stop offset=".35" stop-color="#1A1640" stop-opacity=".43"/>
+      <stop offset=".7" stop-color="#0B1230" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#0B1230" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violet">
+      <stop stop-color="#1A1640" stop-opacity=".62"/>
+      <stop offset=".4" stop-color="#1A1640" stop-opacity=".38"/>
+      <stop offset=".78" stop-color="#1A1640" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#1A1640" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="teal">
+      <stop stop-color="#124A5A" stop-opacity=".24"/>
+      <stop offset=".4" stop-color="#124A5A" stop-opacity=".14"/>
+      <stop offset=".75" stop-color="#124A5A" stop-opacity=".045"/>
+      <stop offset="1" stop-color="#124A5A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="amber">
+      <stop stop-color="#5A3418" stop-opacity=".21"/>
+      <stop offset=".43" stop-color="#5A3418" stop-opacity=".12"/>
+      <stop offset=".76" stop-color="#5A3418" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#5A3418" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="dark">
+      <stop stop-color="#050816" stop-opacity=".8"/>
+      <stop offset=".54" stop-color="#050816" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#050816" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx=".5" cy=".49" r=".71">
+      <stop offset="0" stop-color="#050816" stop-opacity="0"/>
+      <stop offset=".48" stop-color="#050816" stop-opacity="0"/>
+      <stop offset=".72" stop-color="#050816" stop-opacity=".18"/>
+      <stop offset=".9" stop-color="#050816" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#050816" stop-opacity=".78"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1024" height="576" fill="url(#space)"/>
+
+  <ellipse cx="127" cy="107" rx="383" ry="211" fill="url(#indigo)" transform="rotate(-19 127 107)"/>
+  <ellipse cx="83" cy="198" rx="279" ry="134" fill="url(#violet)" transform="rotate(-36 83 198)"/>
+  <ellipse cx="223" cy="39" rx="278" ry="91" fill="url(#teal)" transform="rotate(-14 223 39)"/>
+  <ellipse cx="37" cy="122" rx="179" ry="82" fill="url(#teal)" transform="rotate(-37 37 122)"/>
+  <ellipse cx="243" cy="108" rx="178" ry="73" fill="url(#dark)" transform="rotate(-23 243 108)"/>
+  <ellipse cx="91" cy="47" rx="136" ry="52" fill="url(#violet)" transform="rotate(-10 91 47)"/>
+
+  <ellipse cx="900" cy="111" rx="342" ry="153" fill="url(#indigo)" transform="rotate(23 900 111)"/>
+  <ellipse cx="1010" cy="192" rx="240" ry="106" fill="url(#teal)" transform="rotate(47 1010 192)"/>
+  <ellipse cx="901" cy="47" rx="212" ry="73" fill="url(#violet)" transform="rotate(18 901 47)"/>
+  <ellipse cx="934" cy="123" rx="148" ry="58" fill="url(#dark)" transform="rotate(33 934 123)"/>
+
+  <ellipse cx="854" cy="507" rx="392" ry="186" fill="url(#indigo)" transform="rotate(-19 854 507)"/>
+  <ellipse cx="959" cy="462" rx="274" ry="111" fill="url(#violet)" transform="rotate(-35 959 462)"/>
+  <ellipse cx="868" cy="537" rx="248" ry="93" fill="url(#amber)" transform="rotate(-17 868 537)"/>
+  <ellipse cx="1001" cy="399" rx="153" ry="69" fill="url(#amber)" transform="rotate(-48 1001 399)"/>
+  <ellipse cx="841" cy="459" rx="162" ry="49" fill="url(#dark)" transform="rotate(-25 841 459)"/>
+
+  <ellipse cx="112" cy="492" rx="305" ry="129" fill="url(#indigo)" transform="rotate(23 112 492)"/>
+  <ellipse cx="84" cy="538" rx="235" ry="93" fill="url(#teal)" transform="rotate(19 84 538)"/>
+  <ellipse cx="19" cy="426" rx="154" ry="65" fill="url(#violet)" transform="rotate(37 19 426)"/>
+  <ellipse cx="281" cy="563" rx="230" ry="66" fill="url(#violet)" transform="rotate(8 281 563)"/>
+
+  <ellipse cx="510" cy="282" rx="432" ry="204" fill="url(#dark)"/>
+  <ellipse cx="540" cy="239" rx="319" ry="113" fill="url(#dark)" opacity=".5"/>
+
+  <g fill="#B8D4FF" opacity=".24">
+    <circle cx="21" cy="37" r=".65"/>
+    <circle cx="49" cy="115" r=".7"/>
+    <circle cx="81" cy="52" r=".55"/>
+    <circle cx="109" cy="27" r=".75"/>
+    <circle cx="137" cy="91" r=".55"/>
+    <circle cx="172" cy="62" r=".7"/>
+    <circle cx="196" cy="18" r=".55"/>
+    <circle cx="214" cy="119" r=".6"/>
+    <circle cx="249" cy="74" r=".65"/>
+    <circle cx="270" cy="30" r=".8"/>
+    <circle cx="303" cy="104" r=".6"/>
+    <circle cx="337" cy="46" r=".65"/>
+    <circle cx="364" cy="82" r=".55"/>
+    <circle cx="403" cy="21" r=".75"/>
+    <circle cx="436" cy="117" r=".55"/>
+    <circle cx="472" cy="64" r=".65"/>
+    <circle cx="511" cy="36" r=".55"/>
+    <circle cx="548" cy="99" r=".65"/>
+    <circle cx="583" cy="25" r=".7"/>
+    <circle cx="617" cy="77" r=".55"/>
+    <circle cx="648" cy="42" r=".65"/>
+    <circle cx="684" cy="113" r=".7"/>
+    <circle cx="723" cy="59" r=".55"/>
+    <circle cx="749" cy="19" r=".65"/>
+    <circle cx="782" cy="92" r=".7"/>
+    <circle cx="814" cy="44" r=".55"/>
+    <circle cx="843" cy="108" r=".6"/>
+    <circle cx="875" cy="71" r=".75"/>
+    <circle cx="906" cy="29" r=".65"/>
+    <circle cx="937" cy="93" r=".55"/>
+    <circle cx="962" cy="56" r=".65"/>
+    <circle cx="1004" cy="18" r=".7"/>
+    <circle cx="15" cy="177" r=".55"/>
+    <circle cx="61" cy="214" r=".65"/>
+    <circle cx="88" cy="148" r=".7"/>
+    <circle cx="118" cy="253" r=".55"/>
+    <circle cx="157" cy="184" r=".75"/>
+    <circle cx="189" cy="223" r=".55"/>
+    <circle cx="229" cy="161" r=".65"/>
+    <circle cx="263" cy="249" r=".55"/>
+    <circle cx="294" cy="191" r=".65"/>
+    <circle cx="335" cy="143" r=".55"/>
+    <circle cx="387" cy="231" r=".6"/>
+    <circle cx="419" cy="163" r=".55"/>
+    <circle cx="456" cy="266" r=".65"/>
+    <circle cx="502" cy="198" r=".55"/>
+    <circle cx="561" cy="149" r=".6"/>
+    <circle cx="604" cy="239" r=".55"/>
+    <circle cx="653" cy="181" r=".6"/>
+    <circle cx="704" cy="267" r=".55"/>
+    <circle cx="735" cy="157" r=".65"/>
+    <circle cx="776" cy="216" r=".55"/>
+    <circle cx="825" cy="173" r=".7"/>
+    <circle cx="859" cy="249" r=".65"/>
+    <circle cx="891" cy="133" r=".55"/>
+    <circle cx="921" cy="207" r=".75"/>
+    <circle cx="964" cy="165" r=".55"/>
+    <circle cx="993" cy="245" r=".65"/>
+    <circle cx="32" cy="302" r=".65"/>
+    <circle cx="67" cy="369" r=".55"/>
+    <circle cx="104" cy="313" r=".75"/>
+    <circle cx="146" cy="396" r=".55"/>
+    <circle cx="176" cy="289" r=".65"/>
+    <circle cx="219" cy="346" r=".55"/>
+    <circle cx="258" cy="391" r=".65"/>
+    <circle cx="304" cy="307" r=".55"/>
+    <circle cx="347" cy="372" r=".6"/>
+    <circle cx="403" cy="325" r=".55"/>
+    <circle cx="449" cy="399" r=".65"/>
+    <circle cx="517" cy="351" r=".55"/>
+    <circle cx="578" cy="298" r=".6"/>
+    <circle cx="621" cy="375" r=".55"/>
+    <circle cx="672" cy="315" r=".65"/>
+    <circle cx="713" cy="399" r=".55"/>
+    <circle cx="759" cy="344" r=".65"/>
+    <circle cx="807" cy="286" r=".55"/>
+    <circle cx="843" cy="382" r=".75"/>
+    <circle cx="876" cy="328" r=".55"/>
+    <circle cx="917" cy="402" r=".65"/>
+    <circle cx="953" cy="295" r=".55"/>
+    <circle cx="996" cy="361" r=".7"/>
+    <circle cx="12" cy="479" r=".55"/>
+    <circle cx="41" cy="549" r=".7"/>
+    <circle cx="79" cy="439" r=".65"/>
+    <circle cx="108" cy="506" r=".55"/>
+    <circle cx="141" cy="462" r=".75"/>
+    <circle cx="180" cy="551" r=".65"/>
+    <circle cx="205" cy="419" r=".55"/>
+    <circle cx="239" cy="498" r=".65"/>
+    <circle cx="278" cy="450" r=".55"/>
+    <circle cx="313" cy="538" r=".7"/>
+    <circle cx="348" cy="480" r=".65"/>
+    <circle cx="381" cy="430" r=".55"/>
+    <circle cx="420" cy="516" r=".75"/>
+    <circle cx="452" cy="560" r=".55"/>
+    <circle cx="489" cy="459" r=".65"/>
+    <circle cx="526" cy="528" r=".55"/>
+    <circle cx="563" cy="423" r=".7"/>
+    <circle cx="601" cy="479" r=".55"/>
+    <circle cx="642" cy="554" r=".65"/>
+    <circle cx="681" cy="447" r=".75"/>
+    <circle cx="709" cy="510" r=".55"/>
+    <circle cx="751" cy="465" r=".65"/>
+    <circle cx="788" cy="546" r=".55"/>
+    <circle cx="824" cy="431" r=".7"/>
+    <circle cx="862" cy="492" r=".65"/>
+    <circle cx="898" cy="563" r=".55"/>
+    <circle cx="929" cy="452" r=".75"/>
+    <circle cx="965" cy="524" r=".55"/>
+    <circle cx="1006" cy="476" r=".65"/>
+  </g>
+
+  <g fill="#B8D4FF" opacity=".43">
+    <circle cx="36" cy="74" r=".9"/>
+    <circle cx="119" cy="128" r=".85"/>
+    <circle cx="183" cy="47" r="1"/>
+    <circle cx="236" cy="96" r=".8"/>
+    <circle cx="319" cy="24" r=".9"/>
+    <circle cx="391" cy="89" r=".8"/>
+    <circle cx="528" cy="56" r=".9"/>
+    <circle cx="663" cy="22" r=".85"/>
+    <circle cx="748" cy="102" r=".9"/>
+    <circle cx="829" cy="64" r="1"/>
+    <circle cx="916" cy="115" r=".8"/>
+    <circle cx="984" cy="41" r=".9"/>
+    <circle cx="43" cy="250" r=".9"/>
+    <circle cx="131" cy="198" r=".8"/>
+    <circle cx="247" cy="213" r=".85"/>
+    <circle cx="357" cy="179" r=".8"/>
+    <circle cx="464" cy="139" r=".8"/>
+    <circle cx="592" cy="207" r=".8"/>
+    <circle cx="689" cy="154" r=".85"/>
+    <circle cx="799" cy="241" r=".9"/>
+    <circle cx="849" cy="193" r=".8"/>
+    <circle cx="941" cy="228" r="1"/>
+    <circle cx="1003" cy="144" r=".85"/>
+    <circle cx="19" cy="341" r=".85"/>
+    <circle cx="94" cy="384" r=".9"/>
+    <circle cx="171" cy="332" r=".8"/>
+    <circle cx="283" cy="364" r=".8"/>
+    <circle cx="475" cy="321" r=".75"/>
+    <circle cx="655" cy="349" r=".8"/>
+    <circle cx="739" cy="304" r=".8"/>
+    <circle cx="816" cy="360" r=".85"/>
+    <circle cx="904" cy="347" r=".9"/>
+    <circle cx="976" cy="389" r=".85"/>
+    <circle cx="58" cy="487" r="1"/>
+    <circle cx="124" cy="534" r=".85"/>
+    <circle cx="192" cy="468" r=".9"/>
+    <circle cx="265" cy="552" r=".8"/>
+    <circle cx="329" cy="425" r=".9"/>
+    <circle cx="395" cy="481" r=".8"/>
+    <circle cx="478" cy="536" r=".85"/>
+    <circle cx="552" cy="466" r=".8"/>
+    <circle cx="625" cy="513" r=".9"/>
+    <circle cx="718" cy="559" r=".85"/>
+    <circle cx="779" cy="414" r=".9"/>
+    <circle cx="847" cy="527" r="1"/>
+    <circle cx="915" cy="482" r=".85"/>
+    <circle cx="989" cy="548" r=".9"/>
+  </g>
+
+  <g fill="#FFE2B0" opacity=".34">
+    <circle cx="69" cy="21" r=".85"/>
+    <circle cx="153" cy="145" r=".7"/>
+    <circle cx="287" cy="59" r=".8"/>
+    <circle cx="448" cy="39" r=".7"/>
+    <circle cx="606" cy="106" r=".8"/>
+    <circle cx="779" cy="36" r=".75"/>
+    <circle cx="893" cy="87" r=".9"/>
+    <circle cx="971" cy="125" r=".7"/>
+    <circle cx="74" cy="284" r=".8"/>
+    <circle cx="204" cy="194" r=".75"/>
+    <circle cx="325" cy="271" r=".7"/>
+    <circle cx="551" cy="223" r=".65"/>
+    <circle cx="723" cy="207" r=".75"/>
+    <circle cx="872" cy="276" r=".8"/>
+    <circle cx="982" cy="324" r=".85"/>
+    <circle cx="46" cy="416" r=".8"/>
+    <circle cx="153" cy="503" r=".9"/>
+    <circle cx="231" cy="446" r=".7"/>
+    <circle cx="367" cy="549" r=".8"/>
+    <circle cx="503" cy="415" r=".7"/>
+    <circle cx="590" cy="560" r=".75"/>
+    <circle cx="745" cy="485" r=".85"/>
+    <circle cx="804" cy="506" r=".7"/>
+    <circle cx="885" cy="423" r=".9"/>
+    <circle cx="953" cy="559" r=".75"/>
+    <circle cx="1011" cy="417" r=".8"/>
+  </g>
+
+  <g fill="#B8D4FF" opacity=".54">
+    <circle cx="98" cy="83" r="1"/>
+    <circle cx="255" cy="137" r=".95"/>
+    <circle cx="425" cy="68" r="1"/>
+    <circle cx="706" cy="85" r=".95"/>
+    <circle cx="960" cy="78" r="1"/>
+    <circle cx="30" cy="202" r=".95"/>
+    <circle cx="978" cy="271" r="1"/>
+    <circle cx="117" cy="355" r=".95"/>
+    <circle cx="886" cy="374" r="1"/>
+    <circle cx="84" cy="521" r="1"/>
+    <circle cx="302" cy="484" r=".95"/>
+    <circle cx="670" cy="528" r=".95"/>
+    <circle cx="939" cy="508" r="1"/>
+  </g>
+
+  <rect width="1024" height="576" fill="url(#vignette)"/>
+</svg>

@@ -350,6 +350,56 @@ lunar crescent, teal machine plates, charcoal lava cracks, magenta ion slash, go
 gate, golden corona star — none reads as a UI button, a Star Core pickup or a flat sun icon
 (`map_aurevex` has asymmetric layered flares and a dense core); all ten still read at 64 px.
 
+Phase 6d-3 presentation and UI art — parallax background layers, title key art and HUD/loadout
+icons (SVGs in `assets/art/svg/`, manifest entries and `ASYMMETRIC` exemption in
+`tools/review_sprite.py`; the three background layers and the key art are registered as
+`FULL_BLEED` because they are full-screen artwork / overscan layers):
+
+| File | Canvas | Role / concept | Key colours |
+| --- | --- | --- | --- |
+| `bg_space_far.svg` | 1024×576 | Parallax layer 0 (farthest): opaque full-bleed deep-space backdrop — navy-to-violet vertical gradient, teal nebula glow upper-left, warm nebula glow lower-right, layered soft nebula ellipses, ~190 star dots and a vignette | `#050816` `#0B1230` `#1A1640` `#124A5A` `#5A3418` `#B8D4FF` `#FFE2B0` |
+| `bg_space_mid.svg` | 1024×576 | Parallax layer 1 (mid): transparent — ringed gas giant in the upper-left (centre ≈ 169,135) with a tilted teal ring, soft nebula veils (upper-right and lower-right) and scattered stars | planet `#050816` `#0B1230` `#124A5A`, ring `#1A1640` `#B8D4FF`, nebula `#124A5A` `#5A3418` |
+| `bg_space_near.svg` | 1024×576 | Parallax layer 2 (nearest): transparent overscan layer — bright star glints, dust motes and dark asteroid silhouettes deliberately running off the top-right, bottom-left and right edges (tiles/scrolls past the screen edge) | glints `#B8D4FF` `#FFE2B0`, rock `#0B1230` `#050816` `#1A1640` |
+| `menu_keyart.svg` | 1024×576 | Title-screen key illustration: the golden Stellar Heart boss (containment ring, six rotated anchors, three shells, prominences, drifting debris) on the right, the cyan Raptor banking toward it from centre-left with jet trails, planet horizon along the bottom, star glints and left/top shade gradients; the dark left third stays clear for menu text; opaque full-bleed | boss `#FF942B` `#FFC443` `#FFF8D7` `#48436D` `#17152B`, ship `#42BBEE` `#96E1FF` `#1979B5`, space `#050816` `#071426` |
+| `ui_icon_pulse_repeater.svg` | 128 | Weapon icon — Pulse Repeater: three stacked cyan chevrons with dark contour and highlight | `#42BBEE` `#96E1FF` `#1979B5` `#071D35` |
+| `ui_icon_nova_scatter.svg` | 128 | Weapon icon — Nova Scatter: fan of five amber shards bursting upward from a small core | `#FFD24A` `#F0A24E` `#8A5A1E` `#382313` |
+| `ui_icon_prism_lance.svg` | 128 | Weapon icon — Prism Lance: tall magenta crystal lance flanked by two smaller shards | `#FF6BD6` `#D14FB0` `#6E2458` `#30142E` |
+| `ui_icon_cinder_mortar.svg` | 128 | Weapon icon — Cinder Mortar: coral mortar shell with a curved fuse arc and spark burst | `#FF6A4A` `#D14A32` `#6E2418` `#351614` |
+| `ui_icon_arc_coil.svg` | 128 | Weapon icon — Arc Coil: two teal coil stacks with a lightning arc jumping between them | `#5CF2C8` `#2FB89A` `#145E4E` `#092E2C` |
+| `ui_icon_star_core.svg` | 128 | Currency / pickup icon — Star Core: segmented cyan ring with a white pearl sphere and three orbiting motes (same language as `pickup_star_core.svg`) | `#96E1FF` `#42BBEE` `#1979B5` `#FFFDF2` |
+| `ui_icon_life.svg` | 128 | HUD icon — lives: top-down cyan Raptor silhouette | `#96E1FF` `#42BBEE` `#1979B5` `#071D35` |
+| `ui_icon_heat.svg` | 128 | HUD icon — weapon heat: three rising bars (orange to red) with a flame on the tallest | `#FF942B` `#FF6A4A` `#FFC443` `#D14A32` |
+| `ui_icon_boss.svg` | 128 | HUD / map icon — boss encounter: four broken dark ring segments around a glowing gold core | `#FFC443` `#FF942B` `#FFE171` `#241C31` |
+| `ui_icon_supplies.svg` | 128 | HUD / map icon — supplies: pink crate with a star emblem plate and lid latches | `#FF609D` `#C43E74` `#762747` `#35152F` |
+
+Presentation / UI art notes: `tools/review_sprite.py` was extended for this pack — `MANIFEST`
+entries may now be `((width, height), signature)` for non-square canvases (the 1024×576 layers and
+key art) and a `FULL_BLEED` set exempts full-screen artwork and overscan layers from the
+edge-margin and centre-offset checks. Review results: `bg_space_far` (219 shapes, 7 gradients,
+12,281 bytes) opaque 100% coverage, margins 0/0/0/0, signature `#050816` 100% → PASS;
+`bg_space_mid` (105 shapes, 12 gradients, 12,339 bytes) coverage 34.6%, bbox (28,21)–(1001,549),
+margins 28/21/22/26, centre (+3.0, −2.5) px, signature `#124A5A` 13.8% → PASS;
+`bg_space_near` (149 shapes, 12 gradients, 15,419 bytes) coverage 7.2%, bbox (11,1)–(1022,574),
+margins 11/1/1/1 (overscan by design), signature `#B8D4FF` 0.4% → WARN (the layer is mostly faint
+dust with a few bright glints; accepted by eye on the bright preview) → PASS (with warnings);
+`menu_keyart` (249 shapes, 24 gradients, 6 `<use>` for the rotated anchors, 30,111 bytes) opaque
+100% coverage, signature `#FF942B` 2.0% → PASS. Icons (all 128², no gradients except
+`ui_icon_star_core`'s `pearl` radial): coverage 29.9–64.6%, margins ≥ 7 px, centre offsets
+≤ 4 px, signature share 11.9–48.8% — all ten PASS; the non-symmetric icons
+(`ui_icon_cinder_mortar` 80.5%, `ui_icon_heat` 72.2%, `ui_icon_star_core` 92.9%,
+`ui_icon_arc_coil` 95.0%, `ui_icon_boss` 96.3%) are asymmetric by design (fuse arc, flame,
+motes, lightning, broken ring) and exempt via `ASYMMETRIC`. Composite checks in
+`build-mingw/artcheck/`: `combo_bg_stack.png` (far + mid + near at 1024×576) — ringed planet
+upper-left, nebula veils, glints and asteroid silhouettes at the top-right, bottom-left and right
+edge; the centre stays dark and empty for the playfield and there are no visible seams; the bright
+previews of `bg_space_mid` and `bg_space_near` show clean transparency (no opaque boxes);
+`menu_keyart_1024x576.png` — golden Stellar Heart boss right, cyan Raptor centre-left, planet
+horizon at the bottom, left third dark and empty for menu text; `combo_ui_icons_128.png` (5×2
+sheet), `combo_ui_icons_64.png` and `combo_ui_icons_32_4x.png` (32 px, nearest-neighbour ×4) — all
+ten icons are distinct at 128 px, stay readable at 64 px and remain identifiable at 32 px
+(`ui_icon_life` is the thinnest silhouette and the first to lose interior detail; the crate,
+flame-bars, broken ring, pearl ring and five weapon glyphs all survive).
+
 ## 3. SVG production rules (for the authoring model)
 
 These constraints were sent to the design model and worked; reuse them for every
@@ -551,6 +601,20 @@ Engine constraints to keep in mind when integrating:
 | `map_elaris_scar.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 18 shapes, 3 gradients (`world`, `shade`, `scar`), 0 `<use>`, 3,627 bytes; coverage 54.9%; bbox (22,22)–(233,233); margins 22 px all sides; symmetry 97.8% (exempt); centre offset (0.0, 0.0) px; signature `#702F71` 44.3% | Magenta ion fracture: dark magenta world cut diagonally by a bright ionised fracture with branching cracks, a glowing core line and drifting embers. |
 | `map_caelith_gate.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 35 shapes, 3 gradients (`gold`, `armor`, `interior` radial), 0 `<use>`, 4,524 bytes; coverage 55.4%; bbox (17,19)–(237,237); margins 17/19/18/18 px; symmetry 99.3% (exempt); centre offset (−0.5, +0.5) px; signature `#73502B` 28.7% | Gold-lit fortified orbit: concentric station/gate — eight radial armour blocks around a segmented gold ring, dark inner core with an octagonal aperture and four port slots. Reads as a fortified gate, not a planet. |
 | `map_aurevex.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 28 shapes, 4 gradients (`corona`, `star`, `flare`, `heart`), 0 `<use>`, 4,960 bytes; coverage 63.7%; bbox (15,15)–(240,240); margins 15 px all sides; symmetry 96.1% (exempt); centre offset (0.0, 0.0) px; signature `#A84D21` 24.5% | Golden stellar disc with a layered corona: bright inner heart, swirling convection bands, asymmetric layered corona flares and a soft radial glow. Distinct from a flat sun icon and from the boss heart; strongest node at 64 px. |
+| `bg_space_far.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 219 shapes, 7 gradients, 0 `<use>`, 12,281 bytes (1024×576); opaque coverage 100%, margins 0/0/0/0; signature `#050816` 100% | Batch 9 (presentation pack). Opaque full-bleed deep-space backdrop: navy-to-violet vertical gradient, teal nebula upper-left, warm nebula lower-right, soft nebula ellipses, ~190 star dots, vignette. Registered as `FULL_BLEED` in `tools/review_sprite.py` (no edge-margin/centre check). No `<text>`, no filters. |
+| `bg_space_mid.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 105 shapes, 12 gradients, 0 `<use>`, 12,339 bytes (1024×576); coverage 34.6%; bbox (28,21)–(1001,549); margins 28/21/22/26 px; centre (+3.0, −2.5) px; signature `#124A5A` 13.8% | Transparent mid parallax layer: ringed gas giant upper-left (≈169,135) with tilted teal ring, soft nebula veils upper-right and lower-right, scattered stars. Bright preview shows clean transparency. |
+| `bg_space_near.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warning) — 149 shapes, 12 gradients, 0 `<use>`, 15,419 bytes (1024×576); coverage 7.2%; bbox (11,1)–(1022,574); margins 11/1/1/1 px (overscan); symmetry 85.7% (exempt); signature `#B8D4FF` 0.4% → WARN (mostly faint dust, few bright glints; accepted by eye) | Transparent near parallax layer: star glints, dust motes, dark asteroid silhouettes running off the top-right, bottom-left and right edges (registered `FULL_BLEED` — the overscan is intended). |
+| `menu_keyart.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 249 shapes, 24 gradients, 6 `<use>` (`anchorA/B/C` ×2), 30,111 bytes (1024×576); opaque coverage 100%; margins 0/0/0/0; signature `#FF942B` 2.0% | Title-screen key illustration: golden Stellar Heart boss right, cyan Raptor banking in from centre-left with jet trails, planet horizon bottom, star glints, left/top shade gradients; left third dark for menu text. Registered `FULL_BLEED`. |
+| `ui_icon_pulse_repeater.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 9 shapes, 0 gradients, 717 bytes; coverage 40.3%; margins 22/8/22/9 px; symmetry 100.0% (exempt); centre (0, −0.5) px; signature `#42BBEE` 24.3% | Weapon icon: three stacked cyan chevrons. |
+| `ui_icon_nova_scatter.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 17 shapes, 0 gradients, 1,087 bytes; coverage 37.5%; margins 8/8/8/9 px; symmetry 100.0% (exempt); centre (0, −0.5) px; signature `#FFD24A` 25.9% | Weapon icon: fan of five amber shards bursting upward from a small core. |
+| `ui_icon_prism_lance.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 10 shapes, 0 gradients, 960 bytes; coverage 29.9%; margins 21/7/21/7 px; symmetry 100.0% (exempt); centre (0, 0) px; signature `#FF6BD6` 20.5% | Weapon icon: tall magenta crystal lance flanked by two smaller shards. |
+| `ui_icon_cinder_mortar.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 11 shapes, 0 gradients, 1,287 bytes; coverage 43.2%; margins 9/14/14/8 px; symmetry 80.5% (exempt); centre (−2.5, +3.0) px; signature `#FF6A4A` 13.1% | Weapon icon: coral mortar shell with curved fuse arc and spark burst. |
+| `ui_icon_arc_coil.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 14 shapes, 0 gradients, 1,272 bytes; coverage 37.3%; margins 8/8/8/11 px; symmetry 95.0% (exempt); centre (0, −1.5) px; signature `#5CF2C8` 13.3% | Weapon icon: two teal coil stacks with a lightning arc jumping between them. |
+| `ui_icon_star_core.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 11 shapes, 1 gradient (`pearl` radial), 1,647 bytes; coverage 45.6%; margins 8/9/16/9 px; symmetry 92.9% (exempt); centre (−4.0, 0) px; signature `#96E1FF` 16.1% | Currency / pickup icon: segmented cyan ring with white pearl sphere and three orbiting motes — same language as `pickup_star_core.svg`. |
+| `ui_icon_life.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 10 shapes, 0 gradients, 1,159 bytes; coverage 33.9%; margins 8/7/8/10 px; symmetry 100.0% (exempt); centre (0, −1.5) px; signature `#96E1FF` 11.9% | HUD icon: top-down cyan Raptor silhouette. Thinnest icon of the set — still identifiable at 32 px. |
+| `ui_icon_heat.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 11 shapes, 0 gradients, 1,122 bytes; coverage 44.5%; margins 11/7/8/11 px; symmetry 72.2% (exempt); centre (+1.5, −2.0) px; signature `#FF942B` 41.3% | HUD icon: three rising bars (orange to red) with a flame on the tallest. |
+| `ui_icon_boss.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 9 shapes, 0 gradients, 1,210 bytes; coverage 46.3%; margins 13/14/14/15 px; symmetry 96.3% (exempt); centre (−0.5, −0.5) px; signature `#FFC443` 48.8% | HUD / map icon: four broken dark ring segments around a glowing gold core. |
+| `ui_icon_supplies.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 16 shapes, 0 gradients, 1,634 bytes; coverage 64.6%; margins 8/12/8/13 px; symmetry 100.0% (exempt); centre (0, −0.5) px; signature `#FF609D` 21.3% | HUD / map icon: pink crate with a star emblem plate and lid latches. |
 
 ## 6. Lessons and next steps
 
@@ -692,9 +756,26 @@ Engine constraints to keep in mind when integrating:
   `combo_map_nodes_64_up.png` (same grid at 64 px) — every node is distinct at a glance and at
   64 px, none reads as a button/pickup/flat sun icon. Not wired into the UI yet (campaign map
   screen does not exist).
-- **Art delivery is complete:** all planned SVGs are now in `assets/art/svg/` (108 files):
-  16 hazards + 11 Warden + 11 Hive + 44 Stellar Heart + 10 map nodes + the 16 base sprites
-  (2 player ships, 3 enemies, 3 eggs, 2 bolts, 6 pickups) = 108; every name is in
+- **Presentation and UI art — Batch 9 (14 files) accepted 2026-12-21:** the optional pack requested
+  for the 2.5D-modern presentation pass is stored in `assets/art/svg/`:
+  `bg_space_far`, `bg_space_mid`, `bg_space_near` and `menu_keyart` (1024×576) plus ten 128² icons
+  `ui_icon_pulse_repeater`, `ui_icon_nova_scatter`, `ui_icon_prism_lance`,
+  `ui_icon_cinder_mortar`, `ui_icon_arc_coil`, `ui_icon_star_core`, `ui_icon_life`,
+  `ui_icon_heat`, `ui_icon_boss`, `ui_icon_supplies` — no name deviation. `tools/review_sprite.py`
+  gained `((width, height), signature)` manifest support for non-square canvases, a `FULL_BLEED`
+  exemption set (edge-margin / centre-offset checks skipped for full-screen art and overscan
+  layers) and 14 MANIFEST + `ASYMMETRIC` entries. All 14 pass; `bg_space_near` shows the expected
+  signature warning (0.4% vs 2% gate; faint dust + a few glints). Composite checks:
+  `combo_bg_stack.png` (three layers stacked — planet upper-left, nebula, glints, asteroid
+  silhouettes at the edges, playfield centre dark, no seams), `menu_keyart_1024x576.png` (boss
+  right, ship centre-left, dark left third for menu text), `combo_ui_icons_128.png` /
+  `_64.png` / `_32_4x.png` (all ten distinct at 128 px, readable at 64 px, identifiable at 32 px).
+  Not wired into the runtime yet — they belong to the presentation pass (sprite shader, bloom,
+  parallax background, title screen, HUD icons).
+- **Art delivery is complete:** all planned SVGs are now in `assets/art/svg/` (122 files):
+  16 hazards + 11 Warden + 11 Hive + 44 Stellar Heart + 10 map nodes + 14 presentation/UI
+  (3 parallax background layers, title key art, 10 icons) + the 16 base sprites
+  (2 player ships, 3 enemies, 3 eggs, 2 bolts, 6 pickups) = 122; every name is in
   `tools/review_sprite.py` `MANIFEST`. What remains is integration, not art: rasterize runtime PNGs
   and wire the art into `GameScene` / the campaign map screen when the corresponding 6d-2 gameplay
   slices exist (procedural fallbacks stay the runtime path until then). Boss parts are registered
