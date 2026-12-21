@@ -245,7 +245,9 @@ Full details and acceptance criteria: [docs/ROADMAP.md](docs/ROADMAP.md).
 | --- | --- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, dependency direction, tick/event flow, audio pipeline, rendering conventions |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phase-by-phase plan, acceptance criteria and verification status |
-| [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md) | Decision register (TD-001 … TD-015) with rationale, defects and verification logs |
+| [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md) | Decision register (TD-001 … TD-017) with rationale, defects and verification logs |
+| [docs/WEAPONS_POWERUPS_DESIGN.md](docs/WEAPONS_POWERUPS_DESIGN.md) | Phase 6 weapons, power-ups and progression design (weapons, heat, pickups, 6b/6c plan) |
+| [docs/CAMPAIGN_DESIGN.md](docs/CAMPAIGN_DESIGN.md) | Phase 6d-1 campaign design — 10 chapters, 100 waves, boss slots, difficulty tiers, named bonuses, Endless (design accepted, not implemented) |
 | [docs/MULTIPLAYER_DESIGN.md](docs/MULTIPLAYER_DESIGN.md) | Local co-op rules and adopted defaults |
 | [docs/LOCALIZATION_DESIGN.md](docs/LOCALIZATION_DESIGN.md) | Localization requirements, shaping pipeline and RTL notes |
 | [docs/ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md) | Asset sources, shader compilation, glTF pipeline |
