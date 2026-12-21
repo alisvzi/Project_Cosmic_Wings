@@ -115,16 +115,25 @@ Phase 6d-2 hazard art (Document #2 §7; SVGs in `assets/art/svg/`, manifest entr
 | `enemy_sentinel.svg` | 512 | ↓ | Armoured hovering Sentinel: broad symmetric hull, two large cyan energy pods flanking a central glowing core, layered bevelled plates, vent ridge at the top and a chin block with three cyan lights at the bottom (front) | `#001830` `#183048` `#306078` `#607890` `#A8C0C0` `#1890A8` `#30C0D8` `#90F0F0` |
 | `enemy_sentinel_armor.svg` | 512 | — (overlay) | Detachable armour plate registered to `enemy_sentinel.svg`: a 110° arc across the bottom (front) of the 512² canvas, three riveted segments with a bright cyan lower lip, pivot at 256,256 | same hull palette + `#30C0D8` `#90F0F0` |
 | `bolt_sentinel.svg` | 64 | ↓ | Sentinel shot: short tapered cyan energy bolt with a faceted head and a long pointed tail | `#186078` `#30D8D8` `#48D8D8` `#C0F0F0` |
+| `fx_sentinel_exposed.svg` | 512 | — (state overlay) | Exposed-vent state overlay registered to `enemy_sentinel.svg`: two dimmed teal plates over the side pods, central mechanical housing opened with three bright vertical inner vents (the weak point), small top shutter tab | `#176779` `#14283D` `#102C3B` `#29465D` `#42637A` `#678BA1` `#AAC7D2` `#38D6E8` `#A4F5FA` `#E6FCFF` |
+| `fx_courier_hull_left.svg` | 512 | — (debris piece) | Left curved hull half of the courier for the destruction presentation: crescent arm + upper pod with jagged inner break edge, lit pink outer face | `#371F43` `#49254F` `#8D3467` `#D94C87` `#FF609D` `#FFAFCA` `#7187A0` |
+| `fx_courier_hull_right.svg` | 512 | — (debris piece) | Right curved hull half: crescent arm + lower pod/nozzle with jagged inner break edge; complements the left piece (not an exact mirror — matches the courier's asymmetric pods) | same courier palette |
+| `fx_courier_cradle.svg` | 512 | — (debris piece) | Released cargo cradle: grey-blue octagonal housing with side clamps and six spark slivers, glowing cyan hexagonal cargo core with white highlight | `#234B62` `#7187A0` `#5BE5F2` `#C5F8FF` |
 
 Hazard-art notes: asteroids, overlays and the courier are intentionally asymmetric, so the
 left/right alpha-symmetry expectation is skipped for them (`ASYMMETRIC` in the review tool);
-`fx_asteroid_heat_*`, `fx_asteroid_cracks_big` and `enemy_sentinel_armor` are registered overlays
-drawn on the same 512² canvas as their base sprite (composite check: fissures/cracks stay inside
-the rock silhouette, coverage 5–12 %; the armour arc sits on the sentinel's lower edge and its
-ends wrap just past the hull tips). Because overlays are off-centre by design
-(`fx_asteroid_heat_fragment` on the upper-left edge, `enemy_sentinel_armor` on the bottom arc)
-the review tool reports a centre-offset **warning** for them — accepted by eye, not a failure.
-Ember/solar temperature variants reuse the same geometry via palette substitution + these
+`fx_asteroid_heat_*`, `fx_asteroid_cracks_big`, `fx_sentinel_exposed` and `enemy_sentinel_armor`
+are registered overlays drawn on the same 512² canvas as their base sprite (composite check:
+fissures/cracks stay inside the rock silhouette, coverage 5–12 %; the armour arc sits on the
+sentinel's lower edge and its ends wrap just past the hull tips; the exposed-vent overlay lands
+on the pods and the central core). Because overlays are off-centre by design
+(`fx_asteroid_heat_fragment` on the upper-left edge, `enemy_sentinel_armor` on the bottom arc,
+`fx_sentinel_exposed` in the upper-middle band) the review tool reports a centre-offset
+**warning** for them — accepted by eye, not a failure. The courier separation pieces
+(`fx_courier_hull_left/right`, `fx_courier_cradle`) are **standalone debris**, not overlays:
+the two hull halves are registered on the courier canvas (they cover the courier's arms and pods
+in the composite) and slide apart outward, the cradle is a small centred piece drawn between
+them. Ember/solar temperature variants reuse the same geometry via palette substitution + these
 overlays (Document #2 §7.4), so no separate heated rock silhouettes are drawn.
 
 ## 3. SVG production rules (for the authoring model)
@@ -247,6 +256,11 @@ Engine constraints to keep in mind when integrating:
 | `enemy_sentinel.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 148 shapes, 2 gradients, 0 `<use>`, 14,555 bytes; coverage 52.7%; bbox (26,39)–(485,467); margins 26/39/26/44 px; symmetry 100.0%; centre offset (0.0, −2.5) px; signature cyan `#38D6E8` 3.3% | Broad symmetric armoured hover unit: two glowing cyan pods flanking a bright central core, layered bevel plates, top vent ridge and a bottom chin block with three cyan lights (front, facing DOWN). Reads clearly at 64 px and is clean on the bright background. Blocky silhouette distinct from Drone/Weaver/Lancer. |
 | `enemy_sentinel_armor.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 53 shapes, 0 gradients, 0 `<use>`, 6,151 bytes; coverage 11.6%; bbox (64,344)–(447,489); margins 64/344/64/22 px; symmetry 100.0%; centre offset (0.0, +161.0) px → WARN (registered overlay, bottom 110° arc, pivot 256,256); signature cyan `#38D6E8` 6.2% | Three riveted armour segments with a bright cyan lower lip. Composited over `enemy_sentinel.svg` the arc hugs the lower hull edge with no gap; its two ends wrap just past the side-pod tips (reads as added frontal armour, accepted). |
 | `bolt_sentinel.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 8 shapes, 0 gradients, 0 `<use>`, 732 bytes (64² canvas); coverage 29.5%; bbox (19,4)–(44,60); margins 19/4/19/3 px; symmetry 100.0%; centre offset (0, +0.5) px; signature `#42DBE6` 23.1% | Tapered cyan bolt pointing down: faceted bright head, long pointed tail, dark teal sheath. Distinct from the round eggs and from the pink courier pellet at 64 px. |
+| `fx_sentinel_exposed.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 58 shapes, 0 gradients, 0 `<use>`, 4,976 bytes; coverage 13.0%; bbox (53,143)–(458,314); margins 53/143/53/197 px; symmetry 100.0%; centre offset (0.0, −27.0) px → WARN (registered overlay, upper-middle band); signature `#A4F5FA` 1.8% → WARN (just under the 2% gate; dark teal vent housing `#176779` dominates by design) | Batch 3 (6d-2 hazards P2). Two dimmed teal plates over the side pods + central mechanical housing opened with three bright vertical vents (the weak point) and a small top shutter tab. Composited over `enemy_sentinel.svg` it lands on the pods and the core; at 64 px the bright vent slot still reads at the centre. Mechanical vent geometry, not a colour swap — matches §7.6. |
+| `fx_courier_hull_left.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 39 shapes, 1 gradient (`leftDebrisHull`), 0 `<use>`, 4,665 bytes; coverage 17.2%; bbox (35,95)–(225,455); margins 35/95/286/56 px; symmetry 65.7% (exempt debris piece); centre offset (−125.5, +19.5) px → WARN (debris piece sits on the left half); signature `#FF609D` 35.0% | Left curved hull half: crescent arm + upper pod with a jagged inner break edge. Registered on the courier canvas — composited over `enemy_courier.svg` it covers the left arm and pod. |
+| `fx_courier_hull_right.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 41 shapes, 1 gradient (`rightDebrisHull`), 0 `<use>`, 4,820 bytes; coverage 14.6%; bbox (287,101)–(471,449); margins 287/101/40/62 px; symmetry 70.9% (exempt); centre offset (+123.5, +19.5) px → WARN (right half); signature `#FF609D` 29.4% | Right curved hull half: crescent arm + lower pod/nozzle with jagged break edge. Covers the right arm and pod when composited. Together with the left piece + cradle it reads at 64 px as two pink hull halves parting around a cyan centre. |
+| `fx_courier_cradle.svg` (v1 — superseded) | 2026-12-21 | **Superseded** (excellent, kept as history) | PASS — 49 shapes, 1 gradient (`releasedCargo`), 0 `<use>`, 4,757 bytes; coverage 8.8%; bbox (150,159)–(362,341); margins 150/159/149/170 px; symmetry 99.6% (exempt); centre offset (+0.5, −5.5) px; signature `#5BE5F2` 14.8% | First of two blocks headed `fx_courier_cradle.svg` in the Batch 3 reply (the model delivered the file twice). Same geometry as v2 plus three extra shapes: a small cyan wedge over the inner core highlight and two extra white spark slivers beside the clamps. |
+| `fx_courier_cradle.svg` (v2 — current) | 2026-12-21 | **Accepted** (excellent) | PASS — 46 shapes, 1 gradient (`cradleEnergy`), 0 `<use>`, 4,541 bytes; coverage 8.8%; bbox (150,159)–(362,341); margins 150/159/149/170 px; symmetry 99.6% (exempt); centre offset (+0.5, −5.5) px; signature `#5BE5F2` 14.7% | Last delivery taken as current. Octagonal grey-blue cradle housing with side clamps, six cyan spark slivers and a glowing hexagonal cyan cargo core. Composited between the two hull halves it reads clearly at 64 px; clean on the bright background. |
 
 ## 6. Lessons and next steps
 
@@ -311,8 +325,19 @@ Engine constraints to keep in mind when integrating:
   composite check (`combo_fx_asteroid_heat_fragment.png`,
   `combo_fx_asteroid_cracks_big.png`, `combo_enemy_sentinel_armor.png` in
   `build-mingw/artcheck/`). Not wired into `GameScene` yet.
-- Remaining art batches (prompts issued 2026-12-21): Batch 3 = hazard P2 (4: `fx_sentinel_exposed`,
-  `fx_courier_hull_left/right`, `fx_courier_cradle`); Batch 4–5 = `boss_warden*` (10) and
+- **Phase 6d-2 hazard art — Batch 3 (P2) accepted 2026-12-21:** the four P2 hazard SVGs
+  (`fx_sentinel_exposed`, `fx_courier_hull_left`, `fx_courier_hull_right`, `fx_courier_cradle`)
+  are stored in `assets/art/svg/` and pass `review_sprite.py`. `fx_courier_cradle.svg` was
+  delivered twice in the same reply; the second (last, 46 shapes) version is stored. The
+  off-centre warnings are expected (state overlay / debris pieces registered on the base canvas)
+  and the signature warning on `fx_sentinel_exposed` (1.8% vs 2% gate) is accepted: the overlay
+  is a dark mechanical housing with small bright vents. Composite checks:
+  `combo_fx_sentinel_exposed.png`, `combo_fx_courier_hull_parts.png`,
+  `combo_fx_courier_debris.png` and their `_64_up` versions in `build-mingw/artcheck/`.
+- **Hazard art set complete:** all 16 hazard SVGs of Document #2 §7.8 are delivered and accepted
+  (6 P0 + 6 P1 + 4 P2). None is wired into `GameScene` yet — Phase 6d-2 gameplay does not exist
+  (procedural fallbacks stay the runtime path).
+- Remaining art batches (prompts issued 2026-12-21): Batch 4–5 = `boss_warden*` (10) and
   `boss_hive*` (11); Batch 6–10 = `boss_final*` / `fx_final_*` (44); Batch 11 = ten 256²
   `map_*.svg` chapter nodes. Only the 16 hazard names are in `tools/review_sprite.py` `MANIFEST`
   so far — boss and map names must be added when those batches arrive. Boss parts are
