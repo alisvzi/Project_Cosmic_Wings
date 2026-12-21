@@ -3,7 +3,9 @@
 #include "core/Log.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <unordered_map>
 #include <utility>
 
@@ -14,15 +16,21 @@ constexpr const char* kLogCategory = "text";
 
 int nextPowerOfTwoAtLeast(int value) {
     int result = 256;
-    while (result < value && result < 2048) {
+    while (result < value && result < 4096) {
         result *= 2;
     }
-    return std::min(result, 2048);
+    return std::min(result, 4096);
 }
 
 std::uint64_t glyphKey(int fontIndex, std::uint32_t glyphId) {
     return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(fontIndex)) << 32) |
            static_cast<std::uint64_t>(glyphId);
+}
+
+std::string formatOneDecimal(float value) {
+    char buffer[32];
+    std::snprintf(buffer, sizeof(buffer), "%.1f", static_cast<double>(value));
+    return buffer;
 }
 
 }  // namespace
@@ -39,6 +47,7 @@ struct GlyphEntry {
 
 struct TextRendererImpl {
     localization::TextShaper shaper;
+    std::vector<std::filesystem::path> fontFiles;
     Texture atlas;
     std::vector<std::uint8_t> pixels;
     int atlasWidth = 0;
@@ -49,8 +58,10 @@ struct TextRendererImpl {
     bool dirty = false;
     bool atlasUploaded = false;
     bool atlasFullWarned = false;
+    bool hasRaster = false;
     std::unordered_map<std::uint64_t, GlyphEntry> glyphs;
-    float pixelSize = 0.0f;
+    float designPixelSize = 0.0f;  // authored for the 1080p reference density
+    float pixelSize = 0.0f;        // current raster pixel size (= shaper pixel size)
     float ascent = 0.0f;
     float descent = 0.0f;
     float lineHeight = 0.0f;
@@ -137,6 +148,42 @@ const GlyphEntry* findGlyph(const TextRendererImpl& impl, int fontIndex, std::ui
     return &found->second;
 }
 
+/// (Re)initializes the shaper and clears the atlas for a new raster pixel
+/// size. The GPU texture is destroyed (bgfx defers destruction to the end of
+/// the frame) and recreated on the next draw upload, so draws already
+/// submitted this frame keep sampling a valid handle.
+bool rebuildAtlas(TextRendererImpl& impl, int rasterSize, std::string* errorOut) {
+    std::string error;
+    if (!impl.shaper.initialize(impl.fontFiles, static_cast<float>(rasterSize), &error)) {
+        if (errorOut != nullptr) {
+            *errorOut = error;
+        }
+        impl.hasRaster = false;
+        return false;
+    }
+    impl.pixelSize = impl.shaper.pixelSize();
+    impl.ascent = impl.shaper.ascent();
+    impl.descent = impl.shaper.descent();
+    impl.lineHeight = impl.shaper.lineHeight();
+    // Larger raster sizes need more atlas room; the shelf packer scales with
+    // the pixel size (up to 4096^2 for 4K / supersampled targets).
+    impl.atlasWidth = nextPowerOfTwoAtLeast(static_cast<int>(impl.pixelSize * 16.0f));
+    impl.atlasHeight = impl.atlasWidth;
+    impl.pixels.assign(static_cast<std::size_t>(impl.atlasWidth) *
+                           static_cast<std::size_t>(impl.atlasHeight) * 4u,
+                       0);
+    impl.penX = 0;
+    impl.penY = 0;
+    impl.shelfHeight = 0;
+    impl.dirty = false;
+    impl.atlasUploaded = false;
+    impl.atlasFullWarned = false;
+    impl.glyphs.clear();
+    impl.atlas.destroy();
+    impl.hasRaster = true;
+    return true;
+}
+
 }  // namespace
 
 TextRenderer::TextRenderer() : impl_(std::make_unique<TextRendererImpl>()) {}
@@ -145,32 +192,48 @@ TextRenderer::~TextRenderer() {
     shutdown();
 }
 
+int TextRenderer::rasterPixelSizeFor(float designPixelSize, float pixelsPerWorldUnit) noexcept {
+    const float design = designPixelSize > 0.0f ? designPixelSize : 0.0f;
+    const float density =
+        pixelsPerWorldUnit > 0.0f ? pixelsPerWorldUnit : kDesignPixelsPerWorldUnit;
+    const float scaled = design * (density / kDesignPixelsPerWorldUnit);
+    const int rounded = static_cast<int>(std::lround(scaled));
+    return std::clamp(rounded, kMinRasterPixelSize, kMaxRasterPixelSize);
+}
+
 bool TextRenderer::initialize(const std::vector<std::filesystem::path>& fontFiles, float pixelSize,
                               std::string* errorOut) {
     shutdown();
-    std::string error;
-    if (!impl_->shaper.initialize(fontFiles, pixelSize, &error)) {
+    if (fontFiles.empty()) {
         if (errorOut != nullptr) {
-            *errorOut = error;
+            *errorOut = "no font files supplied";
         }
         return false;
     }
-    impl_->pixelSize = impl_->shaper.pixelSize();
-    impl_->ascent = impl_->shaper.ascent();
-    impl_->descent = impl_->shaper.descent();
-    impl_->lineHeight = impl_->shaper.lineHeight();
-    impl_->atlasWidth = nextPowerOfTwoAtLeast(static_cast<int>(impl_->pixelSize * 16.0f));
-    impl_->atlasHeight = impl_->atlasWidth;
-    impl_->pixels.assign(static_cast<std::size_t>(impl_->atlasWidth) *
-                             static_cast<std::size_t>(impl_->atlasHeight) * 4u,
-                         0);
-    impl_->penX = 0;
-    impl_->penY = 0;
-    impl_->shelfHeight = 0;
-    impl_->dirty = false;
-    impl_->atlasUploaded = false;
-    impl_->atlasFullWarned = false;
-    impl_->glyphs.clear();
+    if (!(pixelSize >= 1.0f)) {
+        if (errorOut != nullptr) {
+            *errorOut = "pixel size must be at least 1";
+        }
+        return false;
+    }
+    impl_->fontFiles = fontFiles;
+    impl_->designPixelSize = pixelSize;
+    std::string error;
+    if (!rebuildAtlas(*impl_, rasterPixelSizeFor(pixelSize, kDesignPixelsPerWorldUnit), &error)) {
+        if (errorOut != nullptr) {
+            *errorOut = error;
+        }
+        impl_->fontFiles.clear();
+        impl_->designPixelSize = 0.0f;
+        return false;
+    }
+    core::Log::info(kLogCategory,
+                    "glyph atlas: design " + formatOneDecimal(impl_->designPixelSize) +
+                        " px, raster " +
+                        std::to_string(static_cast<int>(std::lround(impl_->pixelSize))) +
+                        " px @ " + formatOneDecimal(kDesignPixelsPerWorldUnit) +
+                        " px/world, atlas " + std::to_string(impl_->atlasWidth) + "x" +
+                        std::to_string(impl_->atlasHeight));
     ready_ = true;
     return true;
 }
@@ -182,6 +245,7 @@ void TextRenderer::shutdown() noexcept {
     impl_->atlas.destroy();
     impl_->pixels.clear();
     impl_->glyphs.clear();
+    impl_->fontFiles.clear();
     impl_->shaper.shutdown();
     impl_->atlasWidth = 0;
     impl_->atlasHeight = 0;
@@ -190,12 +254,45 @@ void TextRenderer::shutdown() noexcept {
     impl_->shelfHeight = 0;
     impl_->dirty = false;
     impl_->atlasUploaded = false;
+    impl_->hasRaster = false;
+    impl_->designPixelSize = 0.0f;
+    impl_->pixelSize = 0.0f;
+    impl_->ascent = 0.0f;
+    impl_->descent = 0.0f;
+    impl_->lineHeight = 0.0f;
     ready_ = false;
+}
+
+void TextRenderer::setPixelsPerWorldUnit(float pixelsPerWorldUnit) {
+    if (!ready_ || !impl_->hasRaster) {
+        return;
+    }
+    TextRendererImpl& impl = *impl_;
+    const int desired = rasterPixelSizeFor(impl.designPixelSize, pixelsPerWorldUnit);
+    if (desired == static_cast<int>(std::lround(impl.pixelSize))) {
+        return;
+    }
+    std::string error;
+    if (!rebuildAtlas(impl, desired, &error)) {
+        core::Log::warn(kLogCategory, "glyph atlas re-rasterization failed (" +
+                                          std::to_string(desired) + " px): " + error);
+        return;
+    }
+    core::Log::info(kLogCategory,
+                    "glyph atlas re-rasterized: design " + formatOneDecimal(impl.designPixelSize) +
+                        " px -> " + std::to_string(desired) + " px @ " +
+                        formatOneDecimal(pixelsPerWorldUnit) + " px/world, atlas " +
+                        std::to_string(impl.atlasWidth) + "x" +
+                        std::to_string(impl.atlasHeight));
+}
+
+float TextRenderer::rasterPixelSize() const noexcept {
+    return impl_ ? impl_->pixelSize : 0.0f;
 }
 
 localization::ShapedText TextRenderer::layout(std::string_view utf8,
                                               localization::Direction direction) const {
-    if (!ready_) {
+    if (!ready_ || !impl_->hasRaster) {
         return {};
     }
     return impl_->shaper.shape(utf8, direction);
@@ -208,7 +305,13 @@ glm::vec2 TextRenderer::draw(SpriteBatch& batch, const ShaderHandles& shaders, s
     if (!ready_ || !text.valid || !(pixelsPerWorldUnit > 0.0f)) {
         return {0.0f, 0.0f};
     }
+    // Keep the atlas matched to the scene-target density even when the caller
+    // did not call setPixelsPerWorldUnit() explicitly (resize, tests).
+    setPixelsPerWorldUnit(pixelsPerWorldUnit);
     TextRendererImpl& impl = *impl_;
+    if (!impl.hasRaster) {
+        return {0.0f, 0.0f};
+    }
     const float worldPerPixel = scale / pixelsPerWorldUnit;
     const glm::vec2 blockSize{text.width * worldPerPixel, text.height * worldPerPixel};
 

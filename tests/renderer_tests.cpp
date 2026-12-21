@@ -4,8 +4,10 @@
 #include "renderer/MipChain.h"
 #include "renderer/ParticleSystem.h"
 #include "renderer/SpriteBatch.h"
+#include "renderer/TextRenderer.h"
 
 #include <cmath>
+#include <limits>
 #include <vector>
 
 using namespace cw::renderer;
@@ -244,4 +246,41 @@ TEST(MipChain, HandlesNonPowerOfTwoAndDegenerateSizes) {
     // Invalid arguments are rejected.
     EXPECT_FALSE(buildMipChainRGBA8(0, 4, strip.data(), chain));
     EXPECT_FALSE(buildMipChainRGBA8(4, 4, nullptr, chain));
+}
+
+TEST(TextRenderer, RasterPixelSizeTracksSceneDensity) {
+    // Design sizes are authored for 1080p (60 px per world unit): unchanged there.
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(26.0f, 60.0f), 26);
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(54.0f, 60.0f), 54);
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(30.0f, 60.0f), 30);
+
+    // 2560x1440 -> 80 px per world unit (x4/3): glyphs grow with the target.
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(26.0f, 80.0f), 35);  // 34.67 rounds up
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(54.0f, 80.0f), 72);
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(30.0f, 80.0f), 40);
+
+    // 3840x2160 -> 120 px per world unit (x2): exactly double.
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(26.0f, 120.0f), 52);
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(54.0f, 120.0f), 108);
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(30.0f, 120.0f), 60);
+
+    // Render scale changes the scene target, so the atlas follows it too:
+    // 0.75x at 1080p -> 45 px/world, 1.5x supersampling -> 90 px/world.
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(26.0f, 45.0f), 20);  // 19.5 -> 20
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(26.0f, 90.0f), 39);
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(54.0f, 90.0f), 81);
+}
+
+TEST(TextRenderer, RasterPixelSizeClampsAndHandlesInvalidDensity) {
+    // Very small densities clamp to the minimum legible glyph size.
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(26.0f, 1.0f), TextRenderer::kMinRasterPixelSize);
+    // Very large densities clamp instead of overflowing the atlas.
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(54.0f, 4000.0f), TextRenderer::kMaxRasterPixelSize);
+    // Invalid / non-positive / NaN densities fall back to the 1080p reference.
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(26.0f, 0.0f), 26);
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(26.0f, -60.0f), 26);
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(26.0f, std::numeric_limits<float>::quiet_NaN()), 26);
+    // Invalid design sizes clamp to the minimum instead of producing garbage.
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(0.0f, 60.0f), TextRenderer::kMinRasterPixelSize);
+    EXPECT_EQ(TextRenderer::rasterPixelSizeFor(-4.0f, 60.0f), TextRenderer::kMinRasterPixelSize);
 }

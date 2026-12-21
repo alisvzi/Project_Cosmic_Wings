@@ -473,6 +473,9 @@ void DemoScene::drawLocalizationSample(const renderer::ShaderHandles& shaders,
     const localization::Direction direction = loc.direction();
     const bool rtl = direction == localization::Direction::Rtl;
     const float pixelsPerWorldUnit = 1.0f / camera.worldPerPixel().x;
+    // Rasterize the menu glyphs at the scene target's density (TD-026) before
+    // reading the shaper metrics used for the line step.
+    menuText_.setPixelsPerWorldUnit(pixelsPerWorldUnit);
     const float lineStep = menuText_.shaper().lineHeight() / pixelsPerWorldUnit;
     // The menu block is anchored at the logical start edge: physical left for
     // LTR, physical right for RTL. Start alignment extends the text inward

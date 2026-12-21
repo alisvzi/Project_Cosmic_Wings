@@ -231,7 +231,9 @@ bool GameScene::initialize(const renderer::ShaderHandles& shaders, const gamepla
     }
 
     // Text is optional: when fonts or the shaping stack are unavailable the
-    // scene still runs, only without HUD text.
+    // scene still runs, only without HUD text. The pixel sizes are design
+    // sizes at the 1080p reference density; TextRenderer re-rasterizes the
+    // glyph atlas for the actual scene-target density (TD-026).
     const std::vector<std::filesystem::path> fonts = defaultFontFiles();
     if (fonts.empty()) {
         core::Log::warn(kLogCategory, "no font files found; HUD text disabled");
@@ -1419,6 +1421,11 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
     const localization::Direction direction = loc.direction();
     const bool rtl = direction == localization::Direction::Rtl;
     const float pixelsPerWorldUnit = 1.0f / camera.worldPerPixel().x;
+    // Resolution-aware glyph atlas: rasterize at the scene target's density
+    // before any layout math reads shaper().lineHeight(), so the HUD keeps its
+    // world-space size and stays sharp at 1080p, 2K, 4K and any render scale.
+    hudText_.setPixelsPerWorldUnit(pixelsPerWorldUnit);
+    titleText_.setPixelsPerWorldUnit(pixelsPerWorldUnit);
 
     // Corner anchors stay on the physical left/right edges, while the text
     // extends inward: Start/End are chosen per direction so RTL text never
