@@ -12,6 +12,7 @@ void GameSession::initialize(const GameplayConfig& config, int playerCount) {
     projectiles_.initialize(static_cast<std::uint32_t>(config_.tuning.projectilePoolCapacity));
     enemies_.initialize(static_cast<std::uint32_t>(config_.tuning.enemyPoolCapacity));
     enemyShots_.initialize(static_cast<std::uint32_t>(config_.tuning.enemyShotPoolCapacity));
+    pickups_.initialize(static_cast<std::uint32_t>(config_.pickups.pickupPoolCapacity));
     reset();
 }
 
@@ -23,6 +24,10 @@ void GameSession::reset() {
     projectiles_.clear();
     enemies_.clear();
     enemyShots_.clear();
+    pickups_.clear();
+    rngState_ = config_.pickups.rngSeed != 0 ? config_.pickups.rngSeed : 0x9E3779B9u;
+    maxPowerAwarded_.fill(false);
+    resetWaveDropBudget();
     for (FormationRuntime& formation : formations_) {
         formation = FormationRuntime{};
     }
@@ -44,6 +49,12 @@ void GameSession::reset() {
     }
 
     events_.push_back({GameEventType::WaveStarted, {0.0f, 0.0f}, -1, wave_, 0});
+    spawnCharityForWave();
+}
+
+void GameSession::resetWaveDropBudget() noexcept {
+    waveDropsRemaining_ = config_.pickups.maxDropsPerWave;
+    waveCoreDropped_ = false;
 }
 
 glm::vec2 GameSession::spawnFor(int index) const noexcept {
@@ -101,7 +112,12 @@ void GameSession::damagePlayer(int playerIndex, int amount) noexcept {
         return;
     }
 
-    // The ship was destroyed: consume one shared life.
+    // The ship was destroyed: firepower is penalised (weapon kept), then one
+    // shared life is consumed.
+    const WeaponDef& weaponDef = config_.weapons.forType(ship.weapon().type);
+    ship.applyDeathPenalty(weaponDef, config_.weapons.maxLevel,
+                           config_.pickups.deathPenaltyHighThreshold,
+                           config_.pickups.deathPenaltyHighLoss);
     if (lives_ > 0) {
         --lives_;
     }
@@ -141,17 +157,41 @@ void GameSession::updatePlayer(int index, const input::PlayerInput& intent, floa
     }
 
     if (intent.fire && ship.canFire()) {
-        ship.consumeFire();
+        const bool overheatedNow = ship.consumeFire();
+        firePlayerVolley(index, ship);
+        if (overheatedNow) {
+            events_.push_back({GameEventType::PlayerOverheated, ship.position(), index, 0, 0});
+        }
+    }
+}
 
+void GameSession::firePlayerVolley(int index, const Player& ship) {
+    const WeaponDef& def = config_.weapons.forType(ship.weapon().type);
+    const WeaponLevel& level = def.level(ship.weapon().level);
+    const glm::vec2 muzzleBase = ship.position();
+    for (const ShotSpec& spec : level.shots) {
+        const float angle = spec.angleDeg * 0.017453292519943295f;
+        const glm::vec2 direction{std::sin(angle), std::cos(angle)};
         Projectile shot;
-        shot.position = ship.position() + glm::vec2(0.0f, 0.85f);
-        shot.velocity = glm::vec2(0.0f, ship.weapon().projectileSpeed);
-        shot.radius = config_.tuning.projectileRadius;
-        shot.lifetime = config_.tuning.projectileLifetime;
-        shot.damage = static_cast<int>(std::lround(ship.currentDamage()));
+        shot.position = muzzleBase + glm::vec2(spec.offsetX, spec.offsetY);
+        shot.velocity = direction * (def.projectileSpeed * spec.speedScale);
+        shot.radius = def.projectileRadius * spec.radiusScale;
+        shot.lifetime = def.projectileLifetime;
+        shot.damage = std::max(1, static_cast<int>(std::lround(ship.currentDamage() *
+                                                               spec.damageScale)));
         shot.owner = index;
+        shot.pierce = std::max(1, spec.pierce);
+        shot.splashRadius = spec.splashRadius;
+        shot.splashDamageScale =
+            spec.splashDamageScale > 0.0f ? spec.splashDamageScale : def.splashDamageScale;
+        shot.chainCount = spec.chainCount;
+        shot.chainRange = spec.chainRange;
+        shot.chainDamageScale =
+            spec.chainDamageScale > 0.0f ? spec.chainDamageScale : def.chainDamageScale;
+        shot.visual = static_cast<int>(spec.visual);
         if (projectiles_.spawn(shot)) {
-            events_.push_back({GameEventType::PlayerShot, shot.position, index, shot.damage, 0});
+            events_.push_back(
+                {GameEventType::PlayerShot, shot.position, index, shot.damage, 0});
         }
     }
 }
@@ -177,7 +217,9 @@ void GameSession::updateWave(float dt) {
             waveTime_ = 0.0f;
             nextFormation_ = 0;
             waveState_ = WaveState::Spawning;
+            resetWaveDropBudget();
             events_.push_back({GameEventType::WaveStarted, {0.0f, 0.0f}, -1, wave_, 0});
+            spawnCharityForWave();
         }
     }
 }
@@ -379,15 +421,18 @@ void GameSession::updateEnemyShots(float dt) {
 // --- Collisions and destruction ----------------------------------------------
 
 void GameSession::resolveCollisions() {
-    // 1. Player projectiles vs enemies.
+    // 1. Player projectiles vs enemies (pierce / splash / chain aware).
     for (std::uint32_t p = 0; p < projectiles_.projectiles().size(); ++p) {
-        const Projectile& shot = projectiles_.projectiles()[p];
+        Projectile& shot = projectiles_.projectiles()[p];
         if (!shot.alive) {
             continue;
         }
         for (std::uint32_t e = 0; e < enemies_.enemies().size(); ++e) {
-            Enemy& enemy = enemies_.enemies()[e];
-            if (!enemy.alive) {
+            if (!shot.alive) {
+                break;
+            }
+            const Enemy& enemy = enemies_.enemies()[e];
+            if (!enemy.alive || isMarked(shot, e)) {
                 continue;
             }
             const float reach = shot.radius + enemy.radius;
@@ -398,25 +443,28 @@ void GameSession::resolveCollisions() {
 
             const int damage = shot.damage;
             const int owner = shot.owner;
-            projectiles_.retire(p);
-            enemy.health -= damage;
-            enemy.hitFlash = 0.12f;
-            if (owner >= 0 && owner < playerCount_) {
-                players_[static_cast<std::size_t>(owner)].addDamageDealt(damage);
-            }
-            events_.push_back({GameEventType::EnemyHit, enemy.position, owner, damage,
-                               static_cast<int>(enemy.archetype)});
+            const glm::vec2 impact = enemy.position;
+            markHit(shot, e);
+            applyEnemyDamage(e, damage, owner);
 
-            if (enemy.health <= 0) {
-                const glm::vec2 deathPosition = enemy.position;
-                const int scoreValue = enemy.scoreValue;
-                const int archetype = static_cast<int>(enemy.archetype);
-                removeEnemy(e);
-                awardScore(scoreValue, owner);
-                events_.push_back(
-                    {GameEventType::EnemyDestroyed, deathPosition, owner, scoreValue, archetype});
+            if (shot.splashRadius > 0.0f) {
+                const int splashDamage =
+                    std::max(1, static_cast<int>(std::lround(damage * shot.splashDamageScale)));
+                applySplash(impact, shot.splashRadius, splashDamage, owner, shot);
+                events_.push_back({GameEventType::ProjectileBurst, impact, owner,
+                                   static_cast<int>(std::lround(shot.splashRadius * 100.0f)),
+                                   shot.visual});
             }
-            break;  // a projectile hits at most one enemy
+            if (shot.chainCount > 0) {
+                const int chainDamage =
+                    std::max(1, static_cast<int>(std::lround(damage * shot.chainDamageScale)));
+                applyChain(impact, shot.chainCount, shot.chainRange, chainDamage, owner, shot);
+            }
+            if (shot.pierce <= 1) {
+                projectiles_.retire(p);
+                break;
+            }
+            --shot.pierce;
         }
     }
 
@@ -469,6 +517,246 @@ void GameSession::resolveCollisions() {
     }
 }
 
+// --- Phase 6: pickups, drops, shot traits ------------------------------------
+
+bool GameSession::isMarked(const Projectile& shot, std::uint32_t enemyIndex) const noexcept {
+    if (enemyIndex >= 128u) {
+        return false;
+    }
+    return (shot.hitMask[enemyIndex / 64u] & (std::uint64_t{1} << (enemyIndex % 64u))) != 0;
+}
+
+void GameSession::markHit(Projectile& shot, std::uint32_t enemyIndex) noexcept {
+    if (enemyIndex >= 128u) {
+        return;
+    }
+    shot.hitMask[enemyIndex / 64u] |= (std::uint64_t{1} << (enemyIndex % 64u));
+}
+
+void GameSession::applyEnemyDamage(std::uint32_t enemyIndex, int damage, int owner) {
+    if (enemyIndex >= enemies_.enemies().size()) {
+        return;
+    }
+    Enemy& enemy = enemies_.enemies()[enemyIndex];
+    if (!enemy.alive || damage <= 0) {
+        return;
+    }
+    enemy.health -= damage;
+    enemy.hitFlash = 0.12f;
+    if (owner >= 0 && owner < playerCount_) {
+        players_[static_cast<std::size_t>(owner)].addDamageDealt(damage);
+    }
+    events_.push_back({GameEventType::EnemyHit, enemy.position, owner, damage,
+                       static_cast<int>(enemy.archetype)});
+
+    if (enemy.health <= 0) {
+        const glm::vec2 deathPosition = enemy.position;
+        const int scoreValue = enemy.scoreValue;
+        const int archetype = static_cast<int>(enemy.archetype);
+        removeEnemy(enemyIndex);
+        awardScore(scoreValue, owner);
+        events_.push_back(
+            {GameEventType::EnemyDestroyed, deathPosition, owner, scoreValue, archetype});
+        tryDropPickup(deathPosition);
+    }
+}
+
+void GameSession::applySplash(const glm::vec2& center, float radius, int damage, int owner,
+                              Projectile& shot) {
+    for (std::uint32_t e = 0; e < enemies_.enemies().size(); ++e) {
+        const Enemy& enemy = enemies_.enemies()[e];
+        if (!enemy.alive || isMarked(shot, e)) {
+            continue;
+        }
+        const float reach = radius + enemy.radius;
+        const glm::vec2 delta = enemy.position - center;
+        if (glm::dot(delta, delta) > reach * reach) {
+            continue;
+        }
+        markHit(shot, e);
+        applyEnemyDamage(e, damage, owner);
+    }
+}
+
+void GameSession::applyChain(const glm::vec2& center, int count, float range, int damage,
+                             int owner, Projectile& shot) {
+    for (int n = 0; n < count; ++n) {
+        int best = -1;
+        float bestDistanceSq = range * range;
+        for (std::uint32_t e = 0; e < enemies_.enemies().size(); ++e) {
+            const Enemy& enemy = enemies_.enemies()[e];
+            if (!enemy.alive || isMarked(shot, e)) {
+                continue;
+            }
+            const glm::vec2 delta = enemy.position - center;
+            const float distanceSq = glm::dot(delta, delta);
+            if (distanceSq <= bestDistanceSq) {
+                bestDistanceSq = distanceSq;
+                best = static_cast<int>(e);
+            }
+        }
+        if (best < 0) {
+            break;
+        }
+        markHit(shot, static_cast<std::uint32_t>(best));
+        applyEnemyDamage(static_cast<std::uint32_t>(best), damage, owner);
+    }
+}
+
+float GameSession::nextRandom() noexcept {
+    // xorshift32: deterministic, allocation-free and seedable from the config.
+    rngState_ ^= rngState_ << 13;
+    rngState_ ^= rngState_ >> 17;
+    rngState_ ^= rngState_ << 5;
+    return static_cast<float>(rngState_ >> 8) * (1.0f / 16777216.0f);
+}
+
+WeaponType GameSession::randomWeapon() noexcept {
+    const int roll = static_cast<int>(nextRandom() * static_cast<float>(kWeaponCount));
+    return static_cast<WeaponType>(std::clamp(roll, 0, kWeaponCount - 1));
+}
+
+void GameSession::tryDropPickup(const glm::vec2& position) {
+    const PickupTuning& pt = config_.pickups;
+    if (waveDropsRemaining_ <= 0) {
+        return;
+    }
+    if (nextRandom() >= pt.dropChance) {
+        return;
+    }
+    Pickup pickup;
+    pickup.position = position;
+    pickup.radius = pt.pickupRadius;
+    pickup.lifetime = pt.lifetime;
+    pickup.fallSpeed = pt.fallSpeed;
+    pickup.swayAmplitude = pt.swayAmplitude;
+    pickup.swayFrequency = pt.swayFrequency;
+    pickup.phase = nextRandom() * 6.2831853f;
+    const bool coreAllowed = !waveCoreDropped_;
+    if (coreAllowed && nextRandom() < pt.coreChance) {
+        pickup.type = PickupType::StarCore;
+        waveCoreDropped_ = true;
+    } else {
+        pickup.type = PickupType::WeaponBeacon;
+        pickup.weapon = randomWeapon();
+    }
+    if (pickups_.spawn(pickup) >= 0) {
+        --waveDropsRemaining_;
+    }
+}
+
+void GameSession::spawnCharityForWave() {
+    const PickupTuning& pt = config_.pickups;
+    if (pt.charityBatch <= 0) {
+        return;
+    }
+    const int required = std::min(
+        config_.weapons.maxLevel, pt.charityBaseLevel + pt.charityPerWave * (wave_ - 1));
+    if (required <= 0) {
+        return;
+    }
+    for (int p = 0; p < playerCount_; ++p) {
+        Player& ship = players_[static_cast<std::size_t>(p)];
+        if (ship.state() == PlayerLifeState::Defeated) {
+            continue;
+        }
+        if (ship.weapon().level >= required) {
+            continue;
+        }
+        const int count = pt.charityBatch;
+        for (int i = 0; i < count; ++i) {
+            Pickup pickup;
+            pickup.type = PickupType::StarCore;
+            pickup.owner = p;
+            pickup.fromCharity = true;
+            pickup.radius = pt.pickupRadius;
+            pickup.lifetime = pt.lifetime;
+            pickup.fallSpeed = pt.charityFallSpeed;
+            pickup.swayAmplitude = pt.swayAmplitude * 0.5f;
+            pickup.swayFrequency = pt.swayFrequency;
+            pickup.phase = static_cast<float>(i) * 0.9f;
+            const float t = count > 1 ? static_cast<float>(i) / static_cast<float>(count - 1)
+                                      : 0.5f;
+            const float x = -pt.charitySpawnSpread * 0.5f + pt.charitySpawnSpread * t;
+            const float y =
+                pt.charityStartHeight + static_cast<float>(i / 2) * pt.charityRowSpacing;
+            pickup.position = {x, y};
+            pickups_.spawn(pickup);
+        }
+    }
+}
+
+void GameSession::updatePickups(float dt) {
+    pickups_.update(dt, config_.tuning.playfieldHalfExtents);
+    for (std::uint32_t i = 0; i < pickups_.pickups().size(); ++i) {
+        const Pickup pickup = pickups_.pickups()[i];
+        if (!pickup.alive) {
+            continue;
+        }
+        for (int p = 0; p < playerCount_; ++p) {
+            const Player& ship = players_[static_cast<std::size_t>(p)];
+            if (!ship.isAlive()) {
+                continue;
+            }
+            if (pickup.owner >= 0 && pickup.owner != p) {
+                continue;  // relief drop reserved for its owner
+            }
+            const float reach = pickup.radius + config_.tuning.playerRadius;
+            const glm::vec2 delta = ship.position() - pickup.position;
+            if (glm::dot(delta, delta) > reach * reach) {
+                continue;
+            }
+            pickups_.retire(i);
+            applyPickup(p, pickup);
+            break;
+        }
+    }
+}
+
+void GameSession::applyPickup(int playerIndex, const Pickup& pickup) {
+    Player& ship = players_[static_cast<std::size_t>(playerIndex)];
+    const PickupTuning& pt = config_.pickups;
+    const int maxLevel = config_.weapons.maxLevel;
+    int score = 0;
+    bool upgraded = false;
+
+    if (pickup.type == PickupType::StarCore) {
+        const WeaponDef& def = config_.weapons.forType(ship.weapon().type);
+        upgraded = ship.upgradeWeapon(def, maxLevel);
+        score = pt.coreScoreBase + pt.coreScorePerLevel * ship.weapon().level;
+    } else {
+        const WeaponDef& def = config_.weapons.forType(pickup.weapon);
+        if (ship.weapon().type == pickup.weapon) {
+            // Beacon of the equipped weapon: same effect as a Star Core.
+            upgraded = ship.upgradeWeapon(def, maxLevel);
+        } else {
+            ship.equipWeapon(def);
+            events_.push_back({GameEventType::WeaponChanged, pickup.position, playerIndex,
+                               static_cast<int>(pickup.weapon), ship.weapon().level});
+        }
+        score = def.giftScore > 0 ? def.giftScore : pt.giftScore;
+    }
+
+    ship.resetHeat();
+    ship.addPickup();
+    awardScore(score, playerIndex);
+    events_.push_back({GameEventType::PickupCollected, pickup.position, playerIndex, score,
+                       static_cast<int>(pickup.type)});
+    if (upgraded) {
+        events_.push_back({GameEventType::PowerUpgraded, pickup.position, playerIndex,
+                           ship.weapon().level, static_cast<int>(ship.weapon().type)});
+    }
+    const bool atMax = ship.weapon().level >= std::min(maxLevel, config_.weapons.forType(
+                                                                         ship.weapon().type)
+                                                                         .maxLevel());
+    if (atMax && !maxPowerAwarded_[static_cast<std::size_t>(playerIndex)]) {
+        maxPowerAwarded_[static_cast<std::size_t>(playerIndex)] = true;
+        awardScore(pt.maxPowerBonus, playerIndex);
+        events_.push_back({GameEventType::MaxPowerReached, pickup.position, playerIndex,
+                           pt.maxPowerBonus, static_cast<int>(ship.weapon().type)});
+    }
+}
+
 void GameSession::checkWaveCleared() {
     if (waveState_ != WaveState::Clearing || enemies_.activeCount() != 0) {
         return;
@@ -497,6 +785,7 @@ void GameSession::update(float dt, const std::array<input::PlayerInput, kMaxPlay
     updateWave(dt);
     updateEnemies(dt);
     updateEnemyShots(dt);
+    updatePickups(dt);
     resolveCollisions();
     checkWaveCleared();
 

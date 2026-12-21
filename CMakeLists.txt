@@ -168,6 +168,8 @@ add_library(cosmic_core STATIC
     src/input/ActionMap.cpp
     src/input/InputRouter.cpp
     src/gameplay/GameplayConfig.cpp
+    src/gameplay/Weapon.cpp
+    src/gameplay/Pickup.cpp
     src/gameplay/Enemy.cpp
     src/gameplay/Wave.cpp
     src/gameplay/Player.cpp
@@ -273,6 +275,7 @@ if(COSMIC_WINGS_BUILD_TESTS)
             tests/input_tests.cpp
             tests/gameplay_tests.cpp
             tests/enemy_tests.cpp
+            tests/weapon_tests.cpp
             tests/audio_tests.cpp
             tests/localization_tests.cpp
         )

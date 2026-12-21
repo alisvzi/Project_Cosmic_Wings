@@ -25,5 +25,18 @@
   "GAME_OVER": "پایان بازی",
   "SETTINGS_AUDIO": "صدا",
   "SETTINGS_GRAPHICS": "گرافیک",
-  "SETTINGS_CONTROLS": "کنترل‌ها"
+  "SETTINGS_CONTROLS": "کنترل‌ها",
+  "WEAPON_PULSE_REPEATER": "تکرارگر پالس",
+  "WEAPON_NOVA_SCATTER": "پاشندهٔ نووا",
+  "WEAPON_PRISM_LANCE": "نیزهٔ منشور",
+  "WEAPON_CINDER_MORTAR": "خمپاره‌انداز اخگر",
+  "WEAPON_ARC_COIL": "قوس‌پران",
+  "HUD_POWER": "قدرت {level}/{max}",
+  "HUD_OVERHEAT": "اضافه‌دما",
+  "PICKUP_STAR_CORE": "هستهٔ ستاره",
+  "PICKUP_WEAPON_BEACON": "بیکن سلاح",
+  "BONUS_FIREPOWER": "قدرت آتش",
+  "BONUS_WEAPON_SWITCH": "تغییر سلاح",
+  "BONUS_FULL_POWER": "حداکثر قدرت!",
+  "BONUS_RELIEF": "کمک‌رسانی"
 }

@@ -39,6 +39,12 @@ MANIFEST = {
     "projectile_egg_purple.svg": (128, "#B06CFF"),
     "player_bolt_cyan.svg": (64, "#96E1FF"),
     "player_bolt_amber.svg": (64, "#FFC882"),
+    "pickup_star_core.svg": (128, "#96E1FF"),
+    "pickup_beacon_pulse_repeater.svg": (128, "#96E1FF"),
+    "pickup_beacon_nova_scatter.svg": (128, "#FFD24A"),
+    "pickup_beacon_prism_lance.svg": (128, "#FF6BD6"),
+    "pickup_beacon_cinder_mortar.svg": (128, "#FF6A4A"),
+    "pickup_beacon_arc_coil.svg": (128, "#5CF2C8"),
 }
 
 FORBIDDEN_TAGS = {"text", "tspan", "image", "script", "foreignObject", "iframe"}

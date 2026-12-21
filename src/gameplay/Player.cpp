@@ -1,6 +1,7 @@
 #include "gameplay/Player.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace cw::gameplay {
 
@@ -17,11 +18,10 @@ void Player::reset(int playerIndex, const GameplayConfig& config, const glm::vec
     maxShield_ = t.playerMaxShield;
     shield_ = maxShield_;
 
-    weapon_ = WeaponState{};
-    weapon_.level = 1;
-    weapon_.damage = t.baseProjectileDamage;
-    weapon_.fireInterval = t.baseFireInterval;
-    weapon_.projectileSpeed = t.baseProjectileSpeed;
+    equipWeapon(config.weapons.starterDef());
+    heatCoolPerSecond_ = t.heatCoolPerSecond;
+    overheatDuration_ = t.overheatDuration;
+    resetHeat();
 
     special_ = SpecialState{};
     special_.cooldown = 0.0f;
@@ -61,6 +61,15 @@ void Player::tick(float dt) noexcept {
     if (special_.activeTime > 0.0f) {
         special_.activeTime = std::max(0.0f, special_.activeTime - dt);
     }
+    if (overheated_) {
+        overheatTimer_ = std::max(0.0f, overheatTimer_ - dt);
+        if (overheatTimer_ <= 0.0f) {
+            overheated_ = false;
+            heat_ = 0.0f;
+        }
+    } else if (heat_ > 0.0f) {
+        heat_ = std::max(0.0f, heat_ - heatCoolPerSecond_ * dt);
+    }
 
     if (state_ == PlayerLifeState::Active) {
         if (invulnerableTime_ > 0.0f) {
@@ -96,10 +105,54 @@ void Player::applyMovement(const glm::vec2& move, float dt,
     position_.y = std::clamp(position_.y, -limitY, limitY);
 }
 
-void Player::consumeFire() noexcept {
+bool Player::consumeFire() noexcept {
     fireCooldown_ = effectiveFireInterval();
     muzzleFlashTime_ = 0.07f;
     ++shotsFired_;
+    heat_ = std::min(1.0f, heat_ + heatPerShot_);
+    if (heat_ >= 1.0f && !overheated_) {
+        overheated_ = true;
+        overheatTimer_ = overheatDuration_;
+        return true;
+    }
+    return false;
+}
+
+void Player::refreshWeaponStats(const WeaponDef& def) noexcept {
+    weapon_.type = def.type;
+    weapon_.damage = def.baseDamage;
+    weapon_.fireInterval = def.fireInterval;
+    weapon_.projectileSpeed = def.projectileSpeed;
+    heatPerShot_ = def.heatPerShot;
+}
+
+void Player::equipWeapon(const WeaponDef& def) noexcept {
+    weapon_.type = def.type;
+    weapon_.level = 0;
+    refreshWeaponStats(def);
+}
+
+bool Player::upgradeWeapon(const WeaponDef& def, int maxLevel) noexcept {
+    const int cap = std::min(maxLevel, def.maxLevel());
+    const int level = std::clamp(weapon_.level, 0, cap);
+    const bool raised = level < cap;
+    weapon_.level = raised ? level + 1 : cap;
+    refreshWeaponStats(def);
+    return raised;
+}
+
+void Player::applyDeathPenalty(const WeaponDef& def, int maxLevel, float highThresholdFraction,
+                               int highLoss) noexcept {
+    const int cap = std::min(maxLevel, def.maxLevel());
+    const int level = std::clamp(weapon_.level, 0, cap);
+    const int threshold =
+        static_cast<int>(std::floor(static_cast<float>(cap) * highThresholdFraction));
+    if (level > threshold) {
+        weapon_.level = std::max(0, level - std::max(0, highLoss));
+    } else {
+        weapon_.level = level / 2;
+    }
+    refreshWeaponStats(def);
 }
 
 float Player::effectiveFireInterval() const noexcept {
@@ -157,6 +210,7 @@ void Player::beginRespawn(float delaySeconds) noexcept {
     fireCooldown_ = 0.0f;
     muzzleFlashTime_ = 0.0f;
     special_.activeTime = 0.0f;
+    resetHeat();
 }
 
 void Player::respawn(const glm::vec2& spawn, float invulnerabilitySeconds) noexcept {
@@ -171,6 +225,7 @@ void Player::respawn(const glm::vec2& spawn, float invulnerabilitySeconds) noexc
     muzzleFlashTime_ = 0.0f;
     special_.activeTime = 0.0f;
     special_.cooldown = 0.0f;
+    resetHeat();
 }
 
 void Player::markDefeated() noexcept {
@@ -183,6 +238,7 @@ void Player::markDefeated() noexcept {
     muzzleFlashTime_ = 0.0f;
     special_.activeTime = 0.0f;
     respawnTimer_ = 0.0f;
+    resetHeat();
 }
 
 }  // namespace cw::gameplay

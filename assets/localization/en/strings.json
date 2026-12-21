@@ -25,5 +25,18 @@
   "GAME_OVER": "Game Over",
   "SETTINGS_AUDIO": "Audio",
   "SETTINGS_GRAPHICS": "Graphics",
-  "SETTINGS_CONTROLS": "Controls"
+  "SETTINGS_CONTROLS": "Controls",
+  "WEAPON_PULSE_REPEATER": "Pulse Repeater",
+  "WEAPON_NOVA_SCATTER": "Nova Scatter",
+  "WEAPON_PRISM_LANCE": "Prism Lance",
+  "WEAPON_CINDER_MORTAR": "Cinder Mortar",
+  "WEAPON_ARC_COIL": "Arc Coil",
+  "HUD_POWER": "PWR {level}/{max}",
+  "HUD_OVERHEAT": "OVERHEAT",
+  "PICKUP_STAR_CORE": "Star Core",
+  "PICKUP_WEAPON_BEACON": "Weapon Beacon",
+  "BONUS_FIREPOWER": "Firepower",
+  "BONUS_WEAPON_SWITCH": "Weapon Switch",
+  "BONUS_FULL_POWER": "Full Power!",
+  "BONUS_RELIEF": "Relief Drop"
 }

@@ -19,6 +19,8 @@ enum class SoundEffect {
     WaveStart,
     WaveClear,
     GameOver,
+    Pickup,
+    Overheat,
     Count,
 };
 

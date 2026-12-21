@@ -2,6 +2,7 @@
 
 #include "gameplay/Enemy.h"
 #include "gameplay/GameplayConfig.h"
+#include "gameplay/Pickup.h"
 #include "gameplay/Player.h"
 #include "gameplay/ProjectilePool.h"
 #include "gameplay/Wave.h"
@@ -25,7 +26,7 @@ enum class WaveState {
     Intermission,  // wave cleared: bonus awarded, next wave starts after clearDelay
 };
 
-/// Simulation events consumed by the presentation/audio layer (Phase 5).
+/// Simulation events consumed by the presentation/audio layer.
 enum class GameEventType {
     PlayerShot,
     EnemyShot,
@@ -36,6 +37,13 @@ enum class GameEventType {
     WaveStarted,
     WaveCompleted,
     GameOver,
+    // Phase 6: weapons and pickups.
+    PickupCollected,   // value = score awarded, archetype = PickupType
+    WeaponChanged,     // value = WeaponType, archetype = new power level
+    PowerUpgraded,     // value = new power level, archetype = WeaponType
+    MaxPowerReached,   // value = bonus score, archetype = WeaponType
+    PlayerOverheated,  // playerIndex, position
+    ProjectileBurst,   // position, value = splash radius * 100, archetype = ShotVisual
 };
 
 /// One event emitted by the session. `value` carries the score for
@@ -110,6 +118,9 @@ public:
     const EnemyShotPool& enemyShots() const noexcept { return enemyShots_; }
     EnemyShotPool& enemyShots() noexcept { return enemyShots_; }
 
+    const PickupPool& pickups() const noexcept { return pickups_; }
+    PickupPool& pickups() noexcept { return pickups_; }
+
     /// Events emitted since the last clearEvents() call.
     const std::vector<GameEvent>& events() const noexcept { return events_; }
     void clearEvents() noexcept { events_.clear(); }
@@ -139,11 +150,29 @@ private:
     void fireEnemyWeapons(const Enemy& enemy, const EnemyTuning& tuning);
     int nearestActivePlayer(const glm::vec2& from) const noexcept;
 
+    // --- Phase 6: weapons, pickups, drops -----------------------------------
+    void firePlayerVolley(int index, const Player& ship);
+    void updatePickups(float dt);
+    void applyPickup(int playerIndex, const Pickup& pickup);
+    void spawnCharityForWave();
+    void resetWaveDropBudget() noexcept;
+    void tryDropPickup(const glm::vec2& position);
+    void applyEnemyDamage(std::uint32_t enemyIndex, int damage, int owner);
+    void applySplash(const glm::vec2& center, float radius, int damage, int owner,
+                     Projectile& shot);
+    void applyChain(const glm::vec2& center, int count, float range, int damage, int owner,
+                    Projectile& shot);
+    bool isMarked(const Projectile& shot, std::uint32_t enemyIndex) const noexcept;
+    void markHit(Projectile& shot, std::uint32_t enemyIndex) noexcept;
+    float nextRandom() noexcept;
+    WeaponType randomWeapon() noexcept;
+
     GameplayConfig config_{};
     std::array<Player, kMaxPlayers> players_{};
     ProjectilePool projectiles_{};
     EnemyPool enemies_{};
     EnemyShotPool enemyShots_{};
+    PickupPool pickups_{};
     std::array<FormationRuntime, kMaxFormations> formations_{};
     std::vector<GameEvent> events_;
 
@@ -158,6 +187,11 @@ private:
     std::size_t nextFormation_ = 0;
     WaveState waveState_ = WaveState::Spawning;
     float intermissionTimer_ = 0.0f;
+
+    std::uint32_t rngState_ = 0x9E3779B9u;
+    int waveDropsRemaining_ = 0;
+    bool waveCoreDropped_ = false;
+    std::array<bool, kMaxPlayers> maxPowerAwarded_{};
 };
 
 }  // namespace cw::gameplay

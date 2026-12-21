@@ -63,6 +63,10 @@ float enemyDrawSize(gameplay::EnemyArchetype archetype) {
     return 1.5f;
 }
 
+std::uint32_t rgbFrom(const std::array<std::uint8_t, 3>& c, std::uint8_t alpha = 255) {
+    return renderer::packRgba(c[0], c[1], c[2], alpha);
+}
+
 }  // namespace
 
 GameScene::~GameScene() {
@@ -148,6 +152,20 @@ bool GameScene::createTextures(std::string* errorOut) {
     if (!glowTexture_.createRGBA8(kGlowSize, kGlowSize, glow.data(), errorOut)) {
         return false;
     }
+    constexpr int kPickupSize = 64;
+    const std::vector<std::uint8_t> core = makePickupTexture(PickupShape::StarCore, kPickupSize);
+    if (!pickupCoreTexture_.createRGBA8(kPickupSize, kPickupSize, core.data(), errorOut)) {
+        return false;
+    }
+    const std::vector<std::uint8_t> box = makePickupTexture(PickupShape::BeaconBox, kPickupSize);
+    if (!pickupBeaconTexture_.createRGBA8(kPickupSize, kPickupSize, box.data(), errorOut)) {
+        return false;
+    }
+    const std::vector<std::uint8_t> ribbon =
+        makePickupTexture(PickupShape::BeaconRibbon, kPickupSize);
+    if (!pickupRibbonTexture_.createRGBA8(kPickupSize, kPickupSize, ribbon.data(), errorOut)) {
+        return false;
+    }
     return true;
 }
 
@@ -155,6 +173,9 @@ void GameScene::shutdown() noexcept {
     titleText_.shutdown();
     hudText_.shutdown();
     glowTexture_.destroy();
+    pickupRibbonTexture_.destroy();
+    pickupBeaconTexture_.destroy();
+    pickupCoreTexture_.destroy();
     enemyLancerTexture_.destroy();
     enemyWeaverTexture_.destroy();
     enemyDroneTexture_.destroy();
@@ -271,6 +292,69 @@ void GameScene::processSessionEvents() {
                     audio_->play(audio::SoundEffect::GameOver, 0.8f);
                 }
                 break;
+
+            case gameplay::GameEventType::PickupCollected: {
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::Pickup, 0.7f);
+                }
+                const auto kind = static_cast<gameplay::PickupType>(event.archetype);
+                const std::uint32_t rgb = kind == gameplay::PickupType::StarCore
+                                              ? renderer::packRgba(150, 225, 255, 255)
+                                              : renderer::packRgba(255, 240, 200, 255);
+                emitBurst(event.position, rgb, 14, 4.5f, 0.7f, 0.35f);
+                break;
+            }
+
+            case gameplay::GameEventType::WeaponChanged: {
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::Pickup, 0.85f);
+                }
+                const auto type = static_cast<gameplay::WeaponType>(event.value);
+                const gameplay::WeaponDef& def = session_.config().weapons.forType(type);
+                emitBurst(event.position, rgbFrom(def.accent), 26, 6.5f, 0.95f, 0.5f);
+                break;
+            }
+
+            case gameplay::GameEventType::PowerUpgraded: {
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::Pickup, 0.55f);
+                }
+                const auto type = static_cast<gameplay::WeaponType>(event.archetype);
+                const gameplay::WeaponDef& def = session_.config().weapons.forType(type);
+                emitBurst(event.position, rgbFrom(def.accent), 10, 3.5f, 0.6f, 0.3f);
+                break;
+            }
+
+            case gameplay::GameEventType::MaxPowerReached: {
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::WaveClear, 0.8f);
+                }
+                const auto type = static_cast<gameplay::WeaponType>(event.archetype);
+                const gameplay::WeaponDef& def = session_.config().weapons.forType(type);
+                emitBurst(event.position, rgbFrom(def.accent), 44, 9.0f, 1.3f, 0.7f);
+                break;
+            }
+
+            case gameplay::GameEventType::PlayerOverheated:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::Overheat, 0.7f);
+                }
+                emitBurst(event.position + glm::vec2(0.0f, 0.8f), renderer::packRgba(255, 106, 90, 255),
+                          10, 3.0f, 0.55f, 0.35f);
+                break;
+
+            case gameplay::GameEventType::ProjectileBurst: {
+                const float radius = static_cast<float>(event.value) / 100.0f;
+                const auto visual = static_cast<gameplay::ShotVisual>(event.archetype);
+                const std::uint32_t rgb = visual == gameplay::ShotVisual::Mortar
+                                              ? renderer::packRgba(255, 150, 90, 255)
+                                              : renderer::packRgba(255, 220, 170, 255);
+                const int count =
+                    static_cast<int>(std::clamp(radius * 10.0f, 8.0f, 40.0f));
+                emitBurst(event.position, rgb, count, 5.0f + radius * 1.5f, 0.6f + radius * 0.25f,
+                          0.35f);
+                break;
+            }
         }
     }
 }
@@ -501,6 +585,136 @@ void GameScene::drawEnemyShots() {
     }
 }
 
+void GameScene::drawPickups(const renderer::ShaderHandles& shaders, float timeSeconds) {
+    const auto& pickups = session_.pickups().pickups();
+    bool anyCore = false;
+    bool anyBeacon = false;
+    for (const gameplay::Pickup& pickup : pickups) {
+        if (!pickup.alive) {
+            continue;
+        }
+        if (pickup.type == gameplay::PickupType::StarCore) {
+            anyCore = true;
+        } else {
+            anyBeacon = true;
+        }
+    }
+
+    if (anyCore) {
+        batch_.begin(renderer::Renderer::kWorldView, shaders, pickupCoreTexture_,
+                     renderer::BlendMode::Alpha);
+        for (const gameplay::Pickup& pickup : pickups) {
+            if (!pickup.alive || pickup.type != gameplay::PickupType::StarCore) {
+                continue;
+            }
+            const float pulse = 0.88f + 0.12f * std::sin(timeSeconds * 6.0f + pickup.phase);
+            renderer::SpriteDraw sprite;
+            sprite.position = pickup.position;
+            sprite.size = glm::vec2(1.45f * pulse, 1.45f * pulse);
+            sprite.color = renderer::packRgba(225, 246, 255, 245);
+            sprite.depth = 0.03f;
+            batch_.draw(sprite);
+        }
+        batch_.end();
+    }
+
+    if (anyBeacon) {
+        const float spin = timeSeconds * 1.1f;
+        batch_.begin(renderer::Renderer::kWorldView, shaders, pickupBeaconTexture_,
+                     renderer::BlendMode::Alpha);
+        for (const gameplay::Pickup& pickup : pickups) {
+            if (!pickup.alive || pickup.type != gameplay::PickupType::WeaponBeacon) {
+                continue;
+            }
+            const gameplay::WeaponDef& def =
+                session_.config().weapons.forType(pickup.weapon);
+            renderer::SpriteDraw sprite;
+            sprite.position = pickup.position;
+            sprite.size = glm::vec2(1.6f, 1.6f);
+            sprite.rotation = spin + pickup.phase;
+            sprite.color = rgbFrom(def.box, 250);
+            sprite.depth = 0.03f;
+            batch_.draw(sprite);
+        }
+        batch_.end();
+
+        batch_.begin(renderer::Renderer::kWorldView, shaders, pickupRibbonTexture_,
+                     renderer::BlendMode::Alpha);
+        for (const gameplay::Pickup& pickup : pickups) {
+            if (!pickup.alive || pickup.type != gameplay::PickupType::WeaponBeacon) {
+                continue;
+            }
+            const gameplay::WeaponDef& def =
+                session_.config().weapons.forType(pickup.weapon);
+            renderer::SpriteDraw sprite;
+            sprite.position = pickup.position;
+            sprite.size = glm::vec2(1.6f, 1.6f);
+            sprite.rotation = spin + pickup.phase;
+            sprite.color = rgbFrom(def.ribbon, 250);
+            sprite.depth = 0.032f;
+            batch_.draw(sprite);
+        }
+        batch_.end();
+    }
+}
+
+void GameScene::drawPickupGlows(float timeSeconds) {
+    for (const gameplay::Pickup& pickup : session_.pickups().pickups()) {
+        if (!pickup.alive) {
+            continue;
+        }
+        const float pulse = 0.75f + 0.25f * std::sin(timeSeconds * 5.0f + pickup.phase);
+        if (pickup.type == gameplay::PickupType::StarCore) {
+            renderer::SpriteDraw glow;
+            glow.position = pickup.position;
+            glow.size = glm::vec2(2.7f * pulse, 2.7f * pulse);
+            glow.color = renderer::packRgba(150, 225, 255,
+                                            static_cast<std::uint8_t>(105.0f * pulse));
+            glow.depth = 0.02f;
+            batch_.draw(glow);
+
+            // Three orbiting motes (gold, cyan, white), 120 degrees apart.
+            const float baseAngle = timeSeconds * 2.4f + pickup.phase;
+            const std::uint32_t moteColors[3] = {
+                renderer::packRgba(255, 214, 110, 255), renderer::packRgba(150, 225, 255, 255),
+                renderer::packRgba(255, 255, 255, 255)};
+            for (int mote = 0; mote < 3; ++mote) {
+                const float angle =
+                    baseAngle + static_cast<float>(mote) * 2.0943951f;
+                renderer::SpriteDraw dot;
+                dot.position =
+                    pickup.position + glm::vec2(std::cos(angle), std::sin(angle)) * 0.64f;
+                dot.size = glm::vec2(0.48f, 0.48f);
+                dot.color = moteColors[mote];
+                dot.depth = 0.035f;
+                batch_.draw(dot);
+            }
+
+            if (pickup.owner >= 0) {
+                // Relief drops wear the owner's engine colour so ownership reads.
+                const PlayerVisuals visuals = visualsFor(pickup.owner);
+                renderer::SpriteDraw aura;
+                aura.position = pickup.position;
+                aura.size = glm::vec2(3.1f, 3.1f);
+                aura.color = renderer::packRgba(
+                    visuals.r, visuals.g, visuals.b,
+                    static_cast<std::uint8_t>(60.0f + 45.0f * pulse));
+                aura.depth = 0.015f;
+                batch_.draw(aura);
+            }
+        } else {
+            const gameplay::WeaponDef& def =
+                session_.config().weapons.forType(pickup.weapon);
+            renderer::SpriteDraw glow;
+            glow.position = pickup.position;
+            glow.size = glm::vec2(2.6f * pulse, 2.6f * pulse);
+            glow.color = rgbFrom(def.accent, static_cast<std::uint8_t>(100.0f * pulse));
+            glow.depth = 0.02f;
+            batch_.draw(glow);
+        }
+    }
+}
+
 void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::Camera2D& camera,
                        float timeSeconds) {
     if (!ready_) {
@@ -518,16 +732,20 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
     }
     batch_.end();
 
+    // Pickups (alpha blended, above ships and enemies).
+    drawPickups(shaders, timeSeconds);
+
     // Enemies, grouped per archetype texture.
     drawEnemies(shaders);
 
-    // Shield/overdrive halos, enemy hit flashes, projectiles and enemy shots
-    // (additive).
+    // Shield/overdrive halos, pickup glows, enemy hit flashes, projectiles and
+    // enemy shots (additive).
     batch_.begin(renderer::Renderer::kWorldView, shaders, glowTexture_,
                  renderer::BlendMode::Additive);
     for (int index = 0; index < session_.playerCount(); ++index) {
         drawAdditiveEffects(session_.player(index), timeSeconds);
     }
+    drawPickupGlows(timeSeconds);
     for (const gameplay::Enemy& enemy : session_.enemies().enemies()) {
         if (!enemy.alive || enemy.hitFlash <= 0.0f) {
             continue;
@@ -547,16 +765,43 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
             continue;
         }
         const PlayerVisuals visuals = visualsFor(projectile.owner);
+        glm::vec2 boltSize{0.6f, 1.35f};
+        glm::vec2 coreSize{0.28f, 0.7f};
+        switch (static_cast<gameplay::ShotVisual>(projectile.visual)) {
+            case gameplay::ShotVisual::Bolt:
+                break;
+            case gameplay::ShotVisual::Heavy:
+                boltSize = {1.15f, 1.9f};
+                coreSize = {0.55f, 1.0f};
+                break;
+            case gameplay::ShotVisual::Lance:
+                boltSize = {0.36f, 2.4f};
+                coreSize = {0.16f, 1.4f};
+                break;
+            case gameplay::ShotVisual::Mortar:
+                boltSize = {0.95f, 0.95f};
+                coreSize = {0.5f, 0.5f};
+                break;
+            case gameplay::ShotVisual::Arc:
+                boltSize = {0.5f, 0.95f};
+                coreSize = {0.24f, 0.5f};
+                break;
+        }
+        const float rotation =
+            std::atan2(projectile.velocity.y, projectile.velocity.x) - kPi * 0.5f;
+
         renderer::SpriteDraw bolt;
         bolt.position = projectile.position;
-        bolt.size = glm::vec2(0.6f, 1.35f);
+        bolt.size = boltSize;
+        bolt.rotation = rotation;
         bolt.color = renderer::packRgba(visuals.r, visuals.g, visuals.b, 235);
         bolt.depth = 0.05f;
         batch_.draw(bolt);
 
         renderer::SpriteDraw core;
         core.position = projectile.position;
-        core.size = glm::vec2(0.28f, 0.7f);
+        core.size = coreSize;
+        core.rotation = rotation;
         core.color = renderer::packRgba(255, 255, 255, 220);
         core.depth = 0.06f;
         batch_.draw(core);
@@ -631,6 +876,7 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
     // overdrive) under each player's side of the HUD.
     const float lineStep = hudText_.shaper().lineHeight() / pixelsPerWorldUnit;
     const float rowTwo = kTop - lineStep * 1.15f;
+    const float rowThree = rowTwo - lineStep * 1.05f;
     // Text anchors mark the top edge of a block, so the bottom row starts one
     // line height above the bottom margin to avoid clipping.
     const float bottomRow = kBottom + lineStep;
@@ -638,6 +884,7 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
         const gameplay::Player& player = session_.player(index);
         std::string label =
             std::string(loc.translate(index == 0 ? "HUD_PLAYER_ONE" : "HUD_PLAYER_TWO"));
+        std::string weaponLabel;
         if (player.state() == gameplay::PlayerLifeState::Defeated) {
             label += "  ";
             label += loc.translate("HUD_DEFEATED");
@@ -660,13 +907,32 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
                 label += " \xE2\x80\xA2 ";
                 label += loc.translate("HUD_OVERDRIVE");
             }
+            // Row 3: weapon name, power level and overheat state.
+            const gameplay::WeaponDef& def =
+                session_.config().weapons.forType(player.weapon().type);
+            weaponLabel = loc.translate(def.nameKey);
+            weaponLabel += "  ";
+            weaponLabel += loc.format("HUD_POWER", {{"level", std::to_string(player.weapon().level)},
+                                                   {"max", std::to_string(def.maxLevel())}});
+            if (player.isOverheated()) {
+                weaponLabel += " \xE2\x80\xA2 ";
+                weaponLabel += loc.translate("HUD_OVERHEAT");
+            }
         }
         const std::uint32_t color = index == 0 ? p1Color : p2Color;
         const bool onStartSide = (index == 0) != rtl;
         if (onStartSide) {
             drawText(hudText_, label, {kLeft, rowTwo}, alignLeft, color);
+            if (!weaponLabel.empty()) {
+                drawText(hudText_, weaponLabel, {kLeft, rowThree}, alignLeft,
+                         player.isOverheated() ? renderer::packRgba(255, 130, 110, 255) : dim);
+            }
         } else {
             drawText(hudText_, label, {kRight, rowTwo}, alignRight, color);
+            if (!weaponLabel.empty()) {
+                drawText(hudText_, weaponLabel, {kRight, rowThree}, alignRight,
+                         player.isOverheated() ? renderer::packRgba(255, 130, 110, 255) : dim);
+            }
         }
     }
 

@@ -377,8 +377,9 @@ TEST(GameSession, SinglePlayerDestroyedWithNoLivesEndsSession) {
 
 TEST(GameSession, ProjectilesExpireOrLeaveThePlayfield) {
     GameplayConfig config = GameplayConfig::defaults();
-    config.tuning.projectileLifetime = 0.2f;
-    config.tuning.baseFireInterval = 0.05f;
+    WeaponDef& starter = config.weapons.forType(WeaponType::PulseRepeater);
+    starter.projectileLifetime = 0.2f;
+    starter.fireInterval = 0.05f;
     GameSession session;
     session.initialize(config, 1);
 

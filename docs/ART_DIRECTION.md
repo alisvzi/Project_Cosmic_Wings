@@ -80,6 +80,19 @@ real-world military insignia.
 | `projectile_egg_orange.svg` | 128 | ↓ | Drone laser egg: a glowing **chicken-egg** silhouette (upright ovoid — broad rounded bottom leading, narrower rounded top trailing, both ends round, **no point, no flame wake, no trail**), white-hot core, orange plasma shell, dark contour | glow `#FF6024`, shell `#FF9A3C`, plasma `#FFD693`, core `#FFF9E9` |
 | `projectile_egg_green.svg` | 128 | ↓ | Weaver laser egg: same egg geometry, green family | glow `#28DB78`, shell `#7CF29A`, plasma `#BAFFCB`, core `#F1FFF5` |
 | `projectile_egg_purple.svg` | 128 | ↓ | Lancer laser egg: same egg geometry, purple family | glow `#803AFF`, shell `#B06CFF`, plasma `#DAB4FF`, core `#FCF4FF` |
+| `pickup_star_core.svg` | 128 | — | Star Core power-up: luminous white-cyan energy core — round pearl-white centre with a soft radial halo, enclosed by a thin faceted ring and **three small orbiting motes** (one gold, one cyan, one white) at 120° apart; no atom symbol, no text, no wings | core `#FFFFFF` `#E2FAFF`; halo/ring `#96E1FF`; motes gold `#FFD24A`, cyan `#96E1FF`, white `#FFFFFF` |
+| `pickup_beacon_pulse_repeater.svg` | 128 | — | Weapon Beacon (Pulse Repeater): spinning supply pod — chamfered square crate seen top-down with a diagonal ribbon cross and a small bow/loop at the centre; thin emissive seam in the accent colour between body and ribbon; identical geometry across all five beacons, only colours change | box `#1C4A66`; ribbon `#D6F4FF`; accent `#96E1FF` |
+| `pickup_beacon_nova_scatter.svg` | 128 | — | Weapon Beacon (Nova Scatter): same supply-pod geometry, warm amber palette | box `#6A4A12`; ribbon `#FFE9A8`; accent `#FFD24A` |
+| `pickup_beacon_prism_lance.svg` | 128 | — | Weapon Beacon (Prism Lance): same supply-pod geometry, magenta palette | box `#5C1E4C`; ribbon `#FFB3EC`; accent `#FF6BD6` |
+| `pickup_beacon_cinder_mortar.svg` | 128 | — | Weapon Beacon (Cinder Mortar): same supply-pod geometry, ember-orange palette | box `#5E1E14`; ribbon `#FFB39E`; accent `#FF6A4A` |
+| `pickup_beacon_arc_coil.svg` | 128 | — | Weapon Beacon (Arc Coil): same supply-pod geometry, teal palette | box `#125248`; ribbon `#B8FFEE`; accent `#5CF2C8` |
+
+Pickup notes (Phase 6a, `docs/WEAPONS_POWERUPS_DESIGN.md` §4): pickups are non-directional
+top-down icons on a 128 × 128 canvas, transparent, centred, no text, same upper-left key light and
+emissive language as the accepted sprites; both families must read at 32 px and must not be
+confusable with the round enemy laser eggs or the thin player bolts. Beacons are rasterised to
+64 px runtime PNGs and spin in `GameScene`; until the SVGs are delivered the scene draws procedural
+stand-ins (glowing orb + orbiting motes for cores, tinted crate + ribbon for beacons).
 
 Weapon readability rules: one obvious orange aperture on the Drone, a prominent
 green optic on the Weaver, three bright purple muzzles on the Lancer. Enemy eggs
@@ -237,3 +250,10 @@ Engine constraints to keep in mind when integrating:
 - After each accepted asset: rasterize the runtime PNG into `assets/art/png/`,
   wire it into `GameScene` with procedural fallback, rebuild, re-run
   `ctest --preset windows-mingw`, and refresh the README screenshots.
+- **Phase 6a pickup briefs (§2 rows `pickup_*`)** are the next art request: six
+  128 px sprites (`pickup_star_core.svg` + five `pickup_beacon_<weapon>.svg`).
+  `tools/review_sprite.py` already lists them in `MANIFEST` (canvas 128,
+  signature colour = Star Core cyan `#96E1FF` / the weapon accent). Same rules
+  as the eggs: transparent, centred, inline attributes only, nothing clipped,
+  no `<text>`/`<image>`/`<style>`/filters; beacons share one geometry and differ
+  only in box/ribbon/accent hexes.

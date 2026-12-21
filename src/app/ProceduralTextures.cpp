@@ -227,6 +227,51 @@ std::vector<std::uint8_t> bakeTexture(int width, int height, RegionFn regionFn, 
     return pixels;
 }
 
+/// Pickup silhouettes in normalised [-1, 1] space (y up).
+/// Returns 0 outside, 1 primary shape, 2 secondary detail.
+int pickupRegion(PickupShape shape, float x, float y) {
+    const float ax = std::fabs(x);
+    const float ay = std::fabs(y);
+    const float radius = std::sqrt(x * x + y * y);
+    switch (shape) {
+        case PickupShape::StarCore:
+            if (radius <= 0.44f) {
+                return 1;  // core orb
+            }
+            if (radius >= 0.60f && radius <= 0.68f) {
+                return 2;  // containment ring
+            }
+            return 0;
+        case PickupShape::BeaconBox:
+            // Chamfered square crate.
+            if (ax <= 0.74f && ay <= 0.74f && ax + ay <= 1.30f) {
+                return 1;
+            }
+            return 0;
+        case PickupShape::BeaconRibbon:
+            if (radius <= 0.24f) {
+                return 2;  // central knot
+            }
+            if (ax <= 0.14f && ay <= 0.80f) {
+                return 1;
+            }
+            if (ay <= 0.14f && ax <= 0.80f) {
+                return 1;
+            }
+            return 0;
+    }
+    return 0;
+}
+
+ColorRgba pickupColor(int region, float x, float y) {
+    if (region == 2) {
+        return {0.86f, 0.86f, 0.86f, 1.0f};
+    }
+    // Gentle top-left highlight so the tinted shape keeps some volume.
+    const float shade = std::clamp(0.86f - (x * 0.10f + y * 0.12f), 0.55f, 1.0f);
+    return {shade, shade, shade, 1.0f};
+}
+
 }  // namespace
 
 std::vector<std::uint8_t> makeShipTexture(int width, int height) {
@@ -240,6 +285,13 @@ std::vector<std::uint8_t> makeEnemyTexture(EnemyShape shape, int width, int heig
         width, height,
         [shape](float x, float y) { return enemyRegion(shape, x, y); },
         [shape](int region, float x, float y) { return enemyColor(shape, region, x, y); });
+}
+
+std::vector<std::uint8_t> makePickupTexture(PickupShape shape, int size) {
+    return bakeTexture(
+        size, size,
+        [shape](float x, float y) { return pickupRegion(shape, x, y); },
+        [](int region, float x, float y) { return pickupColor(region, x, y); });
 }
 
 std::vector<std::uint8_t> makeGlowTexture(int size) {

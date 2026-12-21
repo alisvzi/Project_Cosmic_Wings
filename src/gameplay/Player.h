@@ -16,8 +16,12 @@ enum class PlayerLifeState {
     Defeated,
 };
 
+/// Equipped weapon of one player: which weapon, its power level (0..maxLevel)
+/// and the derived stats for that level. The volley pattern itself comes from
+/// the WeaponCatalog definition for (type, level).
 struct WeaponState {
-    int level = 1;
+    WeaponType type = WeaponType::PulseRepeater;
+    int level = 0;
     float damage = 10.0f;
     float fireInterval = 0.16f;
     float projectileSpeed = 26.0f;
@@ -48,11 +52,37 @@ public:
     void applyMovement(const glm::vec2& move, float dt, const GameplayTuning& tuning) noexcept;
 
     // --- Weapon ------------------------------------------------------------
-    bool canFire() const noexcept { return isAlive() && fireCooldown_ <= 0.0f; }
-    /// Consumes a shot: applies the (overdrive-adjusted) cooldown and records
-    /// the shot. The session spawns the projectile using currentDamage().
-    void consumeFire() noexcept;
+    /// Alive, off fire cooldown and not overheated.
+    bool canFire() const noexcept {
+        return isAlive() && fireCooldown_ <= 0.0f && !overheated_;
+    }
+    /// Consumes a shot: applies the (overdrive-adjusted) cooldown, records the
+    /// shot and adds the weapon's heat. Returns true when this shot fills the
+    /// heat bar and locks the weapon (the shot itself still fires).
+    bool consumeFire() noexcept;
     float currentDamage() const noexcept;
+
+    /// Replaces the equipped weapon with `def` at power level 0 (beacon switch).
+    void equipWeapon(const WeaponDef& def) noexcept;
+    /// Raises the power level by one up to min(maxLevel, def.maxLevel()).
+    /// Returns true when the level increased; stats are refreshed either way.
+    bool upgradeWeapon(const WeaponDef& def, int maxLevel) noexcept;
+    /// Losing a ship: above `highThresholdFraction` of max level the player
+    /// loses `highLoss` levels, otherwise the level is halved (floor). The
+    /// weapon type is kept.
+    void applyDeathPenalty(const WeaponDef& def, int maxLevel, float highThresholdFraction,
+                           int highLoss) noexcept;
+
+    // --- Heat / overheat -----------------------------------------------------
+    float heat() const noexcept { return heat_; }
+    bool isOverheated() const noexcept { return overheated_; }
+    float overheatTimer() const noexcept { return overheatTimer_; }
+    /// Any pickup resets heat and cancels an overheat lockout.
+    void resetHeat() noexcept {
+        heat_ = 0.0f;
+        overheated_ = false;
+        overheatTimer_ = 0.0f;
+    }
 
     // --- Special ability (overdrive) ---------------------------------------
     bool canActivateSpecial() const noexcept;
@@ -117,6 +147,10 @@ public:
     }
 
 private:
+    /// Copies damage/fireInterval/projectileSpeed/heatPerShot from `def` into
+    /// the current WeaponState (level is left untouched).
+    void refreshWeaponStats(const WeaponDef& def) noexcept;
+
     int index_ = 0;
     glm::vec2 position_{0.0f, 0.0f};
     glm::vec2 velocity_{0.0f, 0.0f};
@@ -131,6 +165,13 @@ private:
     SpecialState special_{};
     float overdriveFireRateMultiplier_ = 2.0f;
     float overdriveDamageMultiplier_ = 1.5f;
+
+    float heat_ = 0.0f;
+    float heatPerShot_ = 0.035f;
+    float heatCoolPerSecond_ = 0.10f;
+    float overheatDuration_ = 3.0f;
+    float overheatTimer_ = 0.0f;
+    bool overheated_ = false;
 
     float fireCooldown_ = 0.0f;
     float invulnerableTime_ = 0.0f;

@@ -117,6 +117,10 @@ const char* soundEffectName(SoundEffect effect) noexcept {
             return "wave_clear";
         case SoundEffect::GameOver:
             return "game_over";
+        case SoundEffect::Pickup:
+            return "pickup";
+        case SoundEffect::Overheat:
+            return "overheat";
         case SoundEffect::Count:
             break;
     }
@@ -219,6 +223,27 @@ void SoundBank::generate(int sampleRate) {
         addTone(buffer, rate, 0.50f, 0.34f, 196.0f, 196.0f, 0.32f, Waveform::Saw, 0.9f);
         clampBuffer(buffer);
         buffers_[static_cast<std::size_t>(SoundEffect::GameOver)] = std::move(buffer);
+    }
+
+    // Pickup: bright rising two-note chime.
+    {
+        std::vector<float> buffer = bufferFor(0.26f);
+        addTone(buffer, rate, 0.00f, 0.12f, 880.0f, 1046.0f, 0.30f, Waveform::Triangle, 1.6f);
+        addTone(buffer, rate, 0.09f, 0.16f, 1318.0f, 1568.0f, 0.32f, Waveform::Triangle, 1.4f);
+        addTone(buffer, rate, 0.09f, 0.14f, 2637.0f, 3136.0f, 0.10f, Waveform::Sine, 2.2f);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::Pickup)] = std::move(buffer);
+    }
+
+    // Overheat: short descending buzz with a little noise grit.
+    {
+        NoiseSource noise;
+        std::vector<float> buffer = bufferFor(0.34f);
+        addTone(buffer, rate, 0.00f, 0.32f, 300.0f, 96.0f, 0.34f, Waveform::Square, 2.0f);
+        addTone(buffer, rate, 0.00f, 0.26f, 150.0f, 60.0f, 0.22f, Waveform::Saw, 2.4f);
+        addNoise(buffer, rate, 0.00f, 0.20f, 0.18f, 4.0f, noise);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::Overheat)] = std::move(buffer);
     }
 }
 

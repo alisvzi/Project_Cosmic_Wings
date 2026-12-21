@@ -1,9 +1,11 @@
 #include "gameplay/GameplayConfig.h"
 
 #include <algorithm>
+#include <array>
 #include <exception>
 #include <fstream>
 #include <sstream>
+#include <utility>
 
 #include <nlohmann/json.hpp>
 
@@ -69,6 +71,165 @@ bool readVec2(const nlohmann::json& node, const char* key, glm::vec2* out,
     }
     *out = {value[0].get<float>(), value[1].get<float>()};
     return true;
+}
+
+bool readColor(const nlohmann::json& node, const char* key, std::array<std::uint8_t, 3>* out,
+               std::string* errorOut) {
+    if (!node.contains(key)) {
+        return true;
+    }
+    const nlohmann::json& value = node.at(key);
+    if (!value.is_array() || value.size() != 3 || !value[0].is_number() ||
+        !value[1].is_number() || !value[2].is_number()) {
+        setError(errorOut, std::string("expected [r, g, b] for '") + key + "'");
+        return false;
+    }
+    *out = {static_cast<std::uint8_t>(std::clamp(value[0].get<int>(), 0, 255)),
+            static_cast<std::uint8_t>(std::clamp(value[1].get<int>(), 0, 255)),
+            static_cast<std::uint8_t>(std::clamp(value[2].get<int>(), 0, 255))};
+    return true;
+}
+
+bool readShotSpec(const nlohmann::json& node, ShotSpec* out, const std::string& prefix,
+                  std::string* errorOut) {
+    if (!node.is_object()) {
+        setError(errorOut, prefix + " must be an object");
+        return false;
+    }
+    ShotSpec shot = *out;
+    if (!readNumber(node, "x", &shot.offsetX, errorOut) ||
+        !readNumber(node, "y", &shot.offsetY, errorOut) ||
+        !readNumber(node, "angle", &shot.angleDeg, errorOut) ||
+        !readNumber(node, "speed", &shot.speedScale, errorOut) ||
+        !readNumber(node, "damage", &shot.damageScale, errorOut) ||
+        !readNumber(node, "radius", &shot.radiusScale, errorOut) ||
+        !readInt(node, "pierce", &shot.pierce, errorOut) ||
+        !readNumber(node, "splash", &shot.splashRadius, errorOut) ||
+        !readNumber(node, "splashDamage", &shot.splashDamageScale, errorOut) ||
+        !readInt(node, "chain", &shot.chainCount, errorOut) ||
+        !readNumber(node, "chainRange", &shot.chainRange, errorOut) ||
+        !readNumber(node, "chainDamage", &shot.chainDamageScale, errorOut)) {
+        return false;
+    }
+    if (node.contains("visual")) {
+        if (!node.at("visual").is_string() ||
+            !parseShotVisual(node.at("visual").get<std::string>(), &shot.visual)) {
+            setError(errorOut, prefix + ".visual must be one of bolt, heavy, lance, mortar, arc");
+            return false;
+        }
+    }
+    shot.speedScale = std::clamp(shot.speedScale, 0.05f, 5.0f);
+    shot.damageScale = std::clamp(shot.damageScale, 0.05f, 50.0f);
+    shot.radiusScale = std::clamp(shot.radiusScale, 0.1f, 10.0f);
+    shot.pierce = std::clamp(shot.pierce, 1, 32);
+    shot.splashRadius = std::max(0.0f, shot.splashRadius);
+    shot.splashDamageScale = std::max(0.0f, shot.splashDamageScale);
+    shot.chainCount = std::clamp(shot.chainCount, 0, 32);
+    shot.chainRange = std::max(0.0f, shot.chainRange);
+    shot.chainDamageScale = std::max(0.0f, shot.chainDamageScale);
+    *out = shot;
+    return true;
+}
+
+bool readWeaponLevel(const nlohmann::json& node, WeaponLevel* out, const std::string& prefix,
+                     std::string* errorOut) {
+    if (!node.is_object() || !node.contains("shots") || !node.at("shots").is_array()) {
+        setError(errorOut, prefix + " must be an object with a 'shots' array");
+        return false;
+    }
+    const nlohmann::json& list = node.at("shots");
+    if (list.empty() || list.size() > 32) {
+        setError(errorOut, prefix + ".shots must contain between 1 and 32 shots");
+        return false;
+    }
+    WeaponLevel level;
+    level.shots.reserve(list.size());
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        ShotSpec shot;
+        if (!readShotSpec(list[i], &shot, prefix + ".shots[" + std::to_string(i) + "]", errorOut)) {
+            return false;
+        }
+        level.shots.push_back(shot);
+    }
+    *out = std::move(level);
+    return true;
+}
+
+bool readWeaponDef(const nlohmann::json& node, WeaponDef* out, const std::string& prefix,
+                   std::string* errorOut) {
+    if (!node.is_object()) {
+        setError(errorOut, prefix + " must be an object");
+        return false;
+    }
+    WeaponDef def = *out;
+    if (node.contains("nameKey")) {
+        if (!node.at("nameKey").is_string()) {
+            setError(errorOut, prefix + ".nameKey must be a string");
+            return false;
+        }
+        def.nameKey = node.at("nameKey").get<std::string>();
+    }
+    if (!readColor(node, "accent", &def.accent, errorOut) ||
+        !readColor(node, "box", &def.box, errorOut) ||
+        !readColor(node, "ribbon", &def.ribbon, errorOut) ||
+        !readNumber(node, "damage", &def.baseDamage, errorOut) ||
+        !readNumber(node, "fireInterval", &def.fireInterval, errorOut) ||
+        !readNumber(node, "projectileSpeed", &def.projectileSpeed, errorOut) ||
+        !readNumber(node, "projectileRadius", &def.projectileRadius, errorOut) ||
+        !readNumber(node, "projectileLifetime", &def.projectileLifetime, errorOut) ||
+        !readNumber(node, "heatPerShot", &def.heatPerShot, errorOut) ||
+        !readInt(node, "giftScore", &def.giftScore, errorOut) ||
+        !readNumber(node, "splashDamage", &def.splashDamageScale, errorOut) ||
+        !readNumber(node, "chainDamage", &def.chainDamageScale, errorOut)) {
+        return false;
+    }
+    if (node.contains("levels")) {
+        const nlohmann::json& list = node.at("levels");
+        if (!list.is_array()) {
+            setError(errorOut, prefix + ".levels must be an array");
+            return false;
+        }
+        def.levels.clear();
+        for (std::size_t i = 0; i < list.size(); ++i) {
+            WeaponLevel level;
+            if (!readWeaponLevel(list[i], &level,
+                                 prefix + ".levels[" + std::to_string(i) + "]", errorOut)) {
+                return false;
+            }
+            def.levels.push_back(std::move(level));
+        }
+    }
+    def.baseDamage = std::max(0.1f, def.baseDamage);
+    def.fireInterval = std::clamp(def.fireInterval, 0.02f, 10.0f);
+    def.projectileSpeed = std::clamp(def.projectileSpeed, 0.5f, 200.0f);
+    def.projectileRadius = std::clamp(def.projectileRadius, 0.02f, 5.0f);
+    def.projectileLifetime = std::clamp(def.projectileLifetime, 0.1f, 20.0f);
+    def.heatPerShot = std::clamp(def.heatPerShot, 0.0f, 1.0f);
+    def.giftScore = std::max(0, def.giftScore);
+    def.splashDamageScale = std::clamp(def.splashDamageScale, 0.0f, 2.0f);
+    def.chainDamageScale = std::clamp(def.chainDamageScale, 0.0f, 2.0f);
+    *out = std::move(def);
+    return true;
+}
+
+/// Pads with the last level (or truncates) so every weapon has exactly
+/// maxLevel + 1 levels and at least one shot per level.
+void normaliseWeaponLevels(WeaponDef& def, int maxLevel) {
+    if (def.levels.empty()) {
+        def.levels.push_back(WeaponLevel{std::vector<ShotSpec>{ShotSpec{}}});
+    }
+    for (WeaponLevel& level : def.levels) {
+        if (level.shots.empty()) {
+            level.shots.push_back(ShotSpec{});
+        }
+    }
+    const std::size_t wanted = static_cast<std::size_t>(maxLevel + 1);
+    while (def.levels.size() < wanted) {
+        def.levels.push_back(def.levels.back());
+    }
+    if (def.levels.size() > wanted) {
+        def.levels.resize(wanted);
+    }
 }
 
 bool readEnemyTuning(const nlohmann::json& node, EnemyTuning* out, std::string* errorOut) {
@@ -172,6 +333,8 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
             !readNumber(node, "projectileRadius", &t.projectileRadius, errorOut) ||
             !readNumber(node, "projectileLifetime", &t.projectileLifetime, errorOut) ||
             !readInt(node, "projectilePoolCapacity", &t.projectilePoolCapacity, errorOut) ||
+            !readNumber(node, "heatCoolPerSecond", &t.heatCoolPerSecond, errorOut) ||
+            !readNumber(node, "overheatDuration", &t.overheatDuration, errorOut) ||
             !readNumber(node, "specialDuration", &t.specialDuration, errorOut) ||
             !readNumber(node, "specialCooldown", &t.specialCooldown, errorOut) ||
             !readNumber(node, "overdriveFireRateMultiplier", &t.overdriveFireRateMultiplier,
@@ -244,6 +407,93 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
         config.wave.healthScalePerWave = std::max(0.0f, config.wave.healthScalePerWave);
     }
 
+    if (root.contains("weapons")) {
+        const nlohmann::json& node = root.at("weapons");
+        if (!node.is_object()) {
+            setError(errorOut, "'weapons' must be an object");
+            return false;
+        }
+        WeaponCatalog catalog = defaultWeaponCatalog();
+        if (!readInt(node, "maxLevel", &catalog.maxLevel, errorOut)) {
+            return false;
+        }
+        catalog.maxLevel = std::clamp(catalog.maxLevel, 1, 20);
+        if (node.contains("starter")) {
+            if (!node.at("starter").is_string() ||
+                !parseWeaponType(node.at("starter").get<std::string>(), &catalog.starter)) {
+                setError(errorOut, "'weapons.starter' is not a known weapon id");
+                return false;
+            }
+        }
+        if (node.contains("defs")) {
+            const nlohmann::json& defs = node.at("defs");
+            if (!defs.is_object()) {
+                setError(errorOut, "'weapons.defs' must be an object");
+                return false;
+            }
+            for (auto it = defs.begin(); it != defs.end(); ++it) {
+                WeaponType type = WeaponType::PulseRepeater;
+                if (!parseWeaponType(it.key(), &type)) {
+                    setError(errorOut, "unknown weapon id in 'weapons.defs': " + it.key());
+                    return false;
+                }
+                WeaponDef def = defaultWeaponDef(type);
+                if (!readWeaponDef(it.value(), &def, "weapons.defs." + it.key(), errorOut)) {
+                    return false;
+                }
+                def.type = type;
+                def.id = it.key();
+                catalog.forType(type) = std::move(def);
+            }
+        }
+        for (int index = 0; index < kWeaponCount; ++index) {
+            normaliseWeaponLevels(catalog.defs[static_cast<std::size_t>(index)], catalog.maxLevel);
+        }
+        config.weapons = std::move(catalog);
+    }
+
+    if (root.contains("pickups")) {
+        const nlohmann::json& node = root.at("pickups");
+        if (!node.is_object()) {
+            setError(errorOut, "'pickups' must be an object");
+            return false;
+        }
+        PickupTuning& p = config.pickups;
+        if (!readNumber(node, "dropChance", &p.dropChance, errorOut) ||
+            !readInt(node, "maxDropsPerWave", &p.maxDropsPerWave, errorOut) ||
+            !readNumber(node, "coreChance", &p.coreChance, errorOut) ||
+            !readNumber(node, "fallSpeed", &p.fallSpeed, errorOut) ||
+            !readNumber(node, "swayAmplitude", &p.swayAmplitude, errorOut) ||
+            !readNumber(node, "swayFrequency", &p.swayFrequency, errorOut) ||
+            !readNumber(node, "pickupRadius", &p.pickupRadius, errorOut) ||
+            !readNumber(node, "lifetime", &p.lifetime, errorOut) ||
+            !readInt(node, "coreScoreBase", &p.coreScoreBase, errorOut) ||
+            !readInt(node, "coreScorePerLevel", &p.coreScorePerLevel, errorOut) ||
+            !readInt(node, "maxPowerBonus", &p.maxPowerBonus, errorOut) ||
+            !readInt(node, "giftScore", &p.giftScore, errorOut) ||
+            !readInt(node, "pickupPoolCapacity", &p.pickupPoolCapacity, errorOut) ||
+            !readNumber(node, "deathPenaltyHighThreshold", &p.deathPenaltyHighThreshold,
+                        errorOut) ||
+            !readInt(node, "deathPenaltyHighLoss", &p.deathPenaltyHighLoss, errorOut) ||
+            !readInt(node, "charityBaseLevel", &p.charityBaseLevel, errorOut) ||
+            !readInt(node, "charityPerWave", &p.charityPerWave, errorOut) ||
+            !readInt(node, "charityBatch", &p.charityBatch, errorOut) ||
+            !readNumber(node, "charityFallSpeed", &p.charityFallSpeed, errorOut) ||
+            !readNumber(node, "charitySpawnSpread", &p.charitySpawnSpread, errorOut) ||
+            !readNumber(node, "charityStartHeight", &p.charityStartHeight, errorOut) ||
+            !readNumber(node, "charityRowSpacing", &p.charityRowSpacing, errorOut)) {
+            return false;
+        }
+        if (node.contains("rngSeed")) {
+            const nlohmann::json& seed = node.at("rngSeed");
+            if (!seed.is_number_integer() && !seed.is_number_unsigned()) {
+                setError(errorOut, "expected an integer for 'rngSeed'");
+                return false;
+            }
+            p.rngSeed = seed.get<std::uint32_t>();
+        }
+    }
+
     // Sanity clamps so bad data cannot break the simulation.
     t.playerSpeed = std::max(0.0f, t.playerSpeed);
     t.playerRadius = std::max(0.05f, t.playerRadius);
@@ -251,6 +501,8 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
     t.playerMaxShield = std::max(0, t.playerMaxShield);
     t.baseFireInterval = std::max(0.01f, t.baseFireInterval);
     t.projectilePoolCapacity = std::max(1, t.projectilePoolCapacity);
+    t.heatCoolPerSecond = std::max(0.001f, t.heatCoolPerSecond);
+    t.overheatDuration = std::max(0.0f, t.overheatDuration);
     t.enemyPoolCapacity = std::max(1, t.enemyPoolCapacity);
     t.enemyShotPoolCapacity = std::max(1, t.enemyShotPoolCapacity);
     t.enemyCollisionDamage = std::max(0, t.enemyCollisionDamage);
@@ -262,6 +514,33 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
     r.respawnDelay = std::max(0.0f, r.respawnDelay);
     r.respawnInvulnerability = std::max(0.0f, r.respawnInvulnerability);
     r.initialInvulnerability = std::max(0.0f, r.initialInvulnerability);
+
+    PickupTuning& p = config.pickups;
+    p.dropChance = std::clamp(p.dropChance, 0.0f, 1.0f);
+    p.maxDropsPerWave = std::clamp(p.maxDropsPerWave, 0, 16);
+    p.coreChance = std::clamp(p.coreChance, 0.0f, 1.0f);
+    p.fallSpeed = std::clamp(p.fallSpeed, 0.1f, 20.0f);
+    p.swayAmplitude = std::clamp(p.swayAmplitude, 0.0f, 10.0f);
+    p.swayFrequency = std::clamp(p.swayFrequency, 0.0f, 20.0f);
+    p.pickupRadius = std::clamp(p.pickupRadius, 0.1f, 3.0f);
+    p.lifetime = std::clamp(p.lifetime, 1.0f, 120.0f);
+    p.coreScoreBase = std::max(0, p.coreScoreBase);
+    p.coreScorePerLevel = std::max(0, p.coreScorePerLevel);
+    p.maxPowerBonus = std::max(0, p.maxPowerBonus);
+    p.giftScore = std::max(0, p.giftScore);
+    p.pickupPoolCapacity = std::clamp(p.pickupPoolCapacity, 1, 256);
+    p.deathPenaltyHighThreshold = std::clamp(p.deathPenaltyHighThreshold, 0.0f, 1.0f);
+    p.deathPenaltyHighLoss = std::clamp(p.deathPenaltyHighLoss, 0, 30);
+    p.charityBaseLevel = std::clamp(p.charityBaseLevel, 0, 20);
+    p.charityPerWave = std::clamp(p.charityPerWave, 0, 5);
+    p.charityBatch = std::clamp(p.charityBatch, 0, 32);
+    p.charityFallSpeed = std::clamp(p.charityFallSpeed, 0.1f, 20.0f);
+    p.charitySpawnSpread = std::clamp(p.charitySpawnSpread, 0.0f, 30.0f);
+    p.charityStartHeight = std::clamp(p.charityStartHeight, 0.0f, 30.0f);
+    p.charityRowSpacing = std::clamp(p.charityRowSpacing, 0.0f, 10.0f);
+    if (p.rngSeed == 0) {
+        p.rngSeed = 0x9E3779B9u;
+    }
 
     if (out != nullptr) {
         *out = config;

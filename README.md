@@ -37,7 +37,7 @@ Phase 5 of 8 is complete (cooperative vertical slice).
 | 7 | UX and presentation (menus, settings, pause, results, high scores) | Planned |
 | 8 | Optimization and release | Planned |
 
-Verified on Windows 11 with MSYS2 UCRT64: GCC 16.2.0, SDL3 3.4.22, bgfx 1.178.9690 (Direct3D 12 backend), FreeType 2.15.0, HarfBuzz 15.2.0, FriBidi 1.0.18. Configure, build and **92/92 tests pass**; the game and the `--demo` showcase run without errors. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md) for the detailed status and verification logs.
+Verified on Windows 11 with MSYS2 UCRT64: GCC 16.2.0, SDL3 3.4.22, bgfx 1.178.9690 (Direct3D 12 backend), FreeType 2.15.0, HarfBuzz 15.2.0, FriBidi 1.0.18. Configure, build and **109/109 tests pass**; the game and the `--demo` showcase run without errors. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md) for the detailed status and verification logs.
 
 ## Controls
 
@@ -188,7 +188,7 @@ ctest --preset windows-mingw   # MinGW / MSYS2 UCRT64
 ctest --preset windows-debug   # Visual Studio + vcpkg
 ```
 
-Current suites (92 tests):
+Current suites (109 tests):
 
 | Suite | Tests | Covers |
 | --- | :---: | --- |
@@ -200,6 +200,7 @@ Current suites (92 tests):
 | `localization_tests.cpp` | 21 | catalogs, validation, locale switch, shaping and BiDi cases |
 | `enemy_tests.cpp` | 17 | formations, enemy AI/fire, collisions, wave flow, co-op stats |
 | `audio_tests.cpp` | 5 | sound bank determinism, mixing, voices, volume, clamping |
+| `weapon_tests.cpp` | 17 | weapon catalog and volley tables, heat/overheat, pickups, drops, relief, death penalty |
 
 Visual checks can be automated with `--screenshot <path> [--screenshot-frame <n>] [--locale en|fa]`; the TGA frame can be converted with any image tool.
 
@@ -221,7 +222,7 @@ If FreeType, HarfBuzz or FriBidi are not found at configure time, the project st
 
 ## Roadmap
 
-- **Phase 6 — Content and progression:** weapons and upgrades, power-ups, more enemy archetypes, bosses and phases, difficulty tuning and scoring.
+- **Phase 6 — Content and progression:** slice 6a (weapons, power-ups, heat/overheat, drops, relief) is implemented; Nova Salvage → Nova Bomb, Wingman pods, boss waves, difficulty tiers and the pickup SVG sprites are next.
 - **Phase 7 — UX and presentation:** main menu and mode selection, settings and control remapping, pause/results/high-score screens, UI animation and polish.
 - **Phase 8 — Optimization and release:** profiling and budgets, automated tests and memory checks, packaging, build matrix and release documentation.
 
@@ -229,7 +230,8 @@ Full details and acceptance criteria: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Known limitations
 
-- One wave script loops with scaled enemy health; additional waves, bosses, power-ups and weapon upgrades arrive in Phase 6.
+- One wave script loops with scaled enemy health; additional waves, boss fights, Nova Bomb (6b) and Wingman pods (6c) arrive in later Phase 6 slices.
+- Pickup sprites are procedural stand-ins until the `pickup_*.svg` art set is delivered and rasterised to 64 px PNGs (6e).
 - Audio output is covered by unit tests and initializes on the default playback device (`audio ready (volume 60%)`), but has not been verified by ear on all hardware; without an audio device the game runs silently.
 - `--config` applies to core settings only; gameplay tuning is always read from `assets/data/gameplay.json`.
 - The Visual Studio + vcpkg path is configured but unverified; the MinGW/UCRT64 path is the tested one.

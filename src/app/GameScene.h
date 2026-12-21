@@ -72,6 +72,8 @@ private:
     void drawAdditiveEffects(const gameplay::Player& player, float timeSeconds);
     void drawEnemies(const renderer::ShaderHandles& shaders);
     void drawEnemyShots();
+    void drawPickups(const renderer::ShaderHandles& shaders, float timeSeconds);
+    void drawPickupGlows(float timeSeconds);
     void drawHud(const renderer::ShaderHandles& shaders, const renderer::Camera2D& camera);
 
     renderer::Background background_;
@@ -81,6 +83,9 @@ private:
     renderer::Texture enemyDroneTexture_;
     renderer::Texture enemyWeaverTexture_;
     renderer::Texture enemyLancerTexture_;
+    renderer::Texture pickupCoreTexture_;
+    renderer::Texture pickupBeaconTexture_;
+    renderer::Texture pickupRibbonTexture_;
     renderer::Texture glowTexture_;
     renderer::TextRenderer hudText_;
     renderer::TextRenderer titleText_;

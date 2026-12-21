@@ -1,7 +1,9 @@
 #pragma once
 
 #include "gameplay/Enemy.h"
+#include "gameplay/Pickup.h"
 #include "gameplay/Wave.h"
+#include "gameplay/Weapon.h"
 
 #include <filesystem>
 #include <string>
@@ -26,13 +28,20 @@ struct GameplayTuning {
     // Playfield (matches renderer::Camera2D 32x18 canonical playfield)
     glm::vec2 playfieldHalfExtents{16.0f, 9.0f};
 
-    // Weapon
+    // Weapon (Phase 5 baseline; the weapon catalog below is authoritative for
+    // per-weapon stats and power-level volleys).
     float baseFireInterval = 0.16f;
     float baseProjectileSpeed = 26.0f;
     float baseProjectileDamage = 10.0f;
     float projectileRadius = 0.22f;
     float projectileLifetime = 2.4f;
     int projectilePoolCapacity = 256;
+
+    // Heat / overheat (Phase 6): per-shot heat comes from the weapon
+    // definition; heat cools at this rate while not overheated, and a full bar
+    // locks the weapon for overheatDuration seconds.
+    float heatCoolPerSecond = 0.10f;
+    float overheatDuration = 3.0f;
 
     // Special ability ("overdrive"): temporarily faster and stronger shots.
     float specialDuration = 3.0f;
@@ -98,6 +107,8 @@ struct GameplayConfig {
     SessionRules rules{};
     EnemyTunings enemies{};
     WaveConfig wave = defaultWaveConfig();
+    WeaponCatalog weapons = defaultWeaponCatalog();
+    PickupTuning pickups{};
 
     static GameplayConfig defaults() noexcept { return GameplayConfig{}; }
 

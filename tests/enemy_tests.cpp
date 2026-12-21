@@ -544,7 +544,7 @@ TEST(GameSession, EnemyBodyCollisionDamagesPlayerAndDestroysEnemyWithoutScore) {
 
 TEST(GameSession, WaveCompletesAwardsBonusAndStartsNextWaveWithScaledHealth) {
     GameplayConfig config = baseConfig();
-    config.tuning.baseFireInterval = 0.05f;
+    config.weapons.forType(WeaponType::PulseRepeater).fireInterval = 0.05f;
     config.enemies.drone.speed = 0.0f;
     config.enemies.drone.health = 10;
     config.enemies.drone.score = 100;

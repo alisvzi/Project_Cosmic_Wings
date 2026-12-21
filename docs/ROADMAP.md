@@ -68,11 +68,17 @@ Acceptance: all sample strings render correctly, including mixed Persian/Latin t
 Acceptance: one complete playable segment for one and two players, in both languages. **Status: Phase 5 accepted on the MinGW/UCRT64 path (2026-12-20). Verified by automated tests (`tests/enemy_tests.cpp` 17, `tests/audio_tests.cpp` 5; ctest 92/92) and in-app screenshots of the game scene for one/two players in `en`/`fa` (Drones/Weavers/Lancers, enemy fire damaging each player independently, RTL HUD, wave-clear banner). Not verified: audible output on a physical device (mixer output is covered by tests; the SDL3 stream initializes and logs `audio ready`), and `--config` still does not override the gameplay data file (always `assets/data/gameplay.json`).**
 
 ## Phase 6 — Content and progression
-- Weapons and upgrades.
-- Power-ups.
-- More enemy archetypes.
-- Bosses and phases.
-- Difficulty tuning and scoring.
+- [x] Weapons and upgrades — **6a** (five original weapons × 11 power levels with explicit volley tables, projectile traits `pierce`/`splash`/`chain`, per-player heat/overheat, death penalty).
+- [x] Power-ups — **6a** (Star Core, Weapon Beacon, drop budget of 2 per wave, owner-only relief drops, "Full Power!" bonus, `Pickup`/`Overheat` sounds, HUD row, en/fa keys).
+- [ ] More enemy archetypes.
+- [ ] Bosses and phases.
+- [ ] Difficulty tuning and scoring.
+- [ ] **6b** — Nova Salvage → Nova Bomb (designed in `docs/WEAPONS_POWERUPS_DESIGN.md` §5, not implemented).
+- [ ] **6c** — Wingman pods (designed in `docs/WEAPONS_POWERUPS_DESIGN.md` §5, not implemented).
+- [ ] **6d** — Boss waves with guaranteed Beacon + Relief drops, multi-kill / no-pickup / clean-sweep bonuses, difficulty tiers (planned).
+- [ ] **6e** — Pickup sprites from the external SVG model (`pickup_star_core.svg`, five `pickup_beacon_*.svg`), rasterised to 64 px PNGs and loaded in `GameScene` (briefs in `docs/WEAPONS_POWERUPS_DESIGN.md` §4; procedural stand-ins are active until then).
+
+**Status: Phase 6 in progress — slice 6a implemented on the MinGW/UCRT64 path (2026-12-21).** `cosmic_core_tests.exe --gtest_brief=1`: **109/109** pass (92 prior + 17 in `tests/weapon_tests.cpp`); see TD-016 for the verification log. Remaining in Phase 6: 6b Nova Salvage → Nova Bomb, 6c Wingman pods, 6d boss waves / bonus scoring / difficulty tiers, 6e pickup art (SVG delivery pending; the scene draws procedural stand-in textures for cores and beacons so the loop is fully playable now). Interactive play-through of the pickup loop has not been captured in a screenshot yet.
 
 ## Phase 7 — UX and presentation
 - Main menu and mode selection.
