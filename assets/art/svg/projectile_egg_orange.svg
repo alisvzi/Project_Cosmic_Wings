@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     version="1.1"
+     width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="outerGlow" cx="0.5" cy="0.51" r="0.5">
+      <stop offset="0" stop-color="#FFD693" stop-opacity="0.98"/>
+      <stop offset="0.38" stop-color="#FF9A3C" stop-opacity="0.85"/>
+      <stop offset="0.61" stop-color="#FF6024" stop-opacity="0.58"/>
+      <stop offset="0.78" stop-color="#FF6024" stop-opacity="0.27"/>
+      <stop offset="0.91" stop-color="#FF6024" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FF6024" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="trailGlow" cx="0.5" cy="0.6" r="0.5">
+      <stop offset="0" stop-color="#FFD693" stop-opacity="0.94"/>
+      <stop offset="0.38" stop-color="#FF9A3C" stop-opacity="0.68"/>
+      <stop offset="0.72" stop-color="#FF6024" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#FF6024" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trailEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF6024" stop-opacity="0"/>
+      <stop offset="0.22" stop-color="#FF6024" stop-opacity="0.38"/>
+      <stop offset="0.54" stop-color="#FF9A3C" stop-opacity="0.83"/>
+      <stop offset="1" stop-color="#FF6024" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="trailPlasma" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF9A3C" stop-opacity="0"/>
+      <stop offset="0.23" stop-color="#FF9A3C" stop-opacity="0.48"/>
+      <stop offset="0.57" stop-color="#FFD693" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFF9E9" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="trailCore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD693" stop-opacity="0"/>
+      <stop offset="0.42" stop-color="#FFF9E9" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#FFF9E9" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="contour" x1="0.2" y1="0" x2="0.65" y2="1">
+      <stop offset="0" stop-color="#4B1C17"/>
+      <stop offset="0.34" stop-color="#2A0E12"/>
+      <stop offset="0.76" stop-color="#2A0E12"/>
+      <stop offset="1" stop-color="#431416"/>
+    </linearGradient>
+    <linearGradient id="shell" x1="0.18" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#FFD693"/>
+      <stop offset="0.18" stop-color="#FFB353"/>
+      <stop offset="0.39" stop-color="#FF9A3C"/>
+      <stop offset="0.7" stop-color="#FF792C"/>
+      <stop offset="0.9" stop-color="#FF6024"/>
+      <stop offset="1" stop-color="#D9421D"/>
+    </linearGradient>
+    <radialGradient id="shellInterior" cx="0.47" cy="0.43" r="0.57">
+      <stop offset="0" stop-color="#FFF9E9"/>
+      <stop offset="0.35" stop-color="#FFD693"/>
+      <stop offset="0.61" stop-color="#FFB353"/>
+      <stop offset="0.81" stop-color="#FF8A32"/>
+      <stop offset="1" stop-color="#E6481D"/>
+    </radialGradient>
+    <linearGradient id="shellRim" x1="0.1" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#FFF9E9"/>
+      <stop offset="0.24" stop-color="#FFD693"/>
+      <stop offset="0.6" stop-color="#FF9A3C"/>
+      <stop offset="1" stop-color="#FF6024"/>
+    </linearGradient>
+    <radialGradient id="plasmaGlow" cx="0.5" cy="0.49" r="0.5">
+      <stop offset="0" stop-color="#FFF9E9" stop-opacity="1"/>
+      <stop offset="0.34" stop-color="#FFF9E9" stop-opacity="0.95"/>
+      <stop offset="0.61" stop-color="#FFD693" stop-opacity="0.85"/>
+      <stop offset="0.82" stop-color="#FF9A3C" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FF9A3C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plasma" x1="0.25" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#FFB353"/>
+      <stop offset="0.22" stop-color="#FFD693"/>
+      <stop offset="0.53" stop-color="#FFF1CA"/>
+      <stop offset="0.8" stop-color="#FFD693"/>
+      <stop offset="1" stop-color="#FFB353"/>
+    </linearGradient>
+    <radialGradient id="core" cx="0.45" cy="0.42" r="0.64">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.52" stop-color="#FFF9E9"/>
+      <stop offset="0.82" stop-color="#FFF4D9"/>
+      <stop offset="1" stop-color="#FFD693"/>
+    </radialGradient>
+    <linearGradient id="specular" x1="0.3" y1="0" x2="0.65" y2="1">
+      <stop offset="0" stop-color="#FFF9E9" stop-opacity="0.98"/>
+      <stop offset="0.53" stop-color="#FFF9E9" stop-opacity="0.68"/>
+      <stop offset="1" stop-color="#FFD693" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft atmospheric energy bloom. -->
+  <ellipse cx="64" cy="66" rx="56" ry="54"
+           fill="url(#outerGlow)" opacity="0.88"/>
+  <ellipse cx="64" cy="38" rx="35" ry="30"
+           fill="url(#trailGlow)" opacity="0.79"/>
+
+  <!-- Short upward wake, opposite the downward travel direction. -->
+  <path d="M42 53
+           C42 43 39 30 42 19
+           C47 25 51 31 55 33
+           C57 25 61 15 64 8
+           C68 17 72 26 73 33
+           C78 30 83 23 86 19
+           C89 31 86 44 86 53
+           L76 62 L52 62 Z"
+        fill="url(#trailEdge)" opacity="0.85"/>
+  <path d="M46 51
+           C45 39 45 31 47 24
+           L56 37
+           C59 28 61 18 64 11
+           C67 19 69 29 72 37
+           L81 24
+           C83 33 83 43 82 51
+           L73 58 L55 58 Z"
+        fill="url(#trailPlasma)"/>
+  <path d="M57 45
+           C58 34 61 23 64 15
+           C67 23 70 35 71 45
+           L67 53 L61 53 Z"
+        fill="url(#trailCore)" opacity="0.92"/>
+  <path d="M43 39 Q41 30 42 24
+           M85 39 Q87 30 86 24"
+        fill="none" stroke="#FF9A3C" stroke-width="1.8"
+        stroke-linecap="round" opacity="0.48"/>
+  <path d="M52 35 L49 26 M76 35 L79 26"
+        fill="none" stroke="#FFD693" stroke-width="1.6"
+        stroke-linecap="round" opacity="0.58"/>
+
+  <!-- Bold dark silhouette for bright-background readability. -->
+  <path d="M64 30
+           C43 30 29 44 29 64
+           C29 80 35 94 46 105
+           C52 111 58 115 64 117
+           C70 115 76 111 82 105
+           C93 94 99 80 99 64
+           C99 44 85 30 64 30 Z"
+        fill="url(#contour)" stroke="#2A0E12"
+        stroke-width="2.2" stroke-linejoin="round"/>
+
+  <!-- Hot outer shell. -->
+  <path d="M64 34
+           C46 34 33 46 33 64
+           C33 78 39 92 49 102
+           C54 107 59 111 64 113
+           C69 111 74 107 79 102
+           C89 92 95 78 95 64
+           C95 46 82 34 64 34 Z"
+        fill="url(#shell)" stroke="#FF9A3C"
+        stroke-width="1.5" stroke-linejoin="round"/>
+
+  <!-- Translucent interior energy membrane. -->
+  <path d="M64 38
+           C48 38 37 49 37 65
+           C37 78 43 90 51 99
+           C56 104 60 107 64 109
+           C68 107 72 104 77 99
+           C85 90 91 78 91 65
+           C91 49 80 38 64 38 Z"
+        fill="url(#shellInterior)"/>
+
+  <!-- Amber edge refraction and lower shell depth. -->
+  <path d="M36 58
+           C36 47 48 36 61 35
+           C46 41 41 51 42 64
+           C43 78 49 92 58 103
+           L63 111
+           C52 105 44 95 39 84
+           C35 75 34 67 36 58 Z"
+        fill="#FFD693" opacity="0.42"/>
+  <path d="M75 38
+           C86 43 93 53 93 65
+           C93 79 87 91 78 101
+           L66 111 L71 98
+           C81 86 85 75 85 63
+           C85 53 81 44 75 38 Z"
+        fill="#FF6024" opacity="0.7"/>
+  <path d="M39 81
+           Q44 93 54 102
+           L64 110 L74 102
+           Q84 93 89 81
+           Q86 94 78 103
+           Q70 111 64 113
+           Q58 111 50 103
+           Q42 94 39 81 Z"
+        fill="#E6481D" opacity="0.65"/>
+
+  <!-- Internal additive-looking plasma layers. -->
+  <ellipse cx="64" cy="69" rx="29" ry="37"
+           fill="url(#plasmaGlow)"/>
+  <path d="M64 42
+           C51 42 42 52 42 65
+           C42 77 47 88 54 96
+           Q59 102 64 105
+           Q69 102 74 96
+           C81 88 86 77 86 65
+           C86 52 77 42 64 42 Z"
+        fill="url(#plasma)" opacity="0.92"/>
+
+  <!-- Shell facets framing the central plasma. -->
+  <path d="M43 61
+           Q45 48 58 44
+           L53 55 L49 66 L51 80
+           Q45 75 43 61 Z"
+        fill="#FFF9E9" opacity="0.48"/>
+  <path d="M79 49
+           Q87 58 84 73
+           L78 84 L77 71 L79 61 L73 47 Z"
+        fill="#FF9A3C" opacity="0.63"/>
+  <path d="M50 85
+           Q54 96 64 103
+           Q74 96 78 85
+           L70 92 L64 97 L58 92 Z"
+        fill="#FFB353" opacity="0.7"/>
+
+  <!-- White-hot central energy mass. -->
+  <path d="M64 47
+           C54 47 47 55 47 66
+           C47 76 51 85 57 92
+           Q61 97 64 99
+           Q67 97 71 92
+           C77 85 81 76 81 66
+           C81 55 74 47 64 47 Z"
+        fill="url(#core)"/>
+  <path d="M64 51
+           C56 51 51 57 51 66
+           C51 76 56 86 64 94
+           C72 86 77 76 77 66
+           C77 57 72 51 64 51 Z"
+        fill="#FFF9E9"/>
+  <ellipse cx="63" cy="67" rx="10.5" ry="15.5"
+           fill="#FFFFFF" opacity="0.94"/>
+  <path d="M64 54
+           Q59 61 59 69
+           Q59 79 64 87
+           Q69 79 69 69
+           Q69 61 64 54 Z"
+        fill="#FFFFFF"/>
+
+  <!-- Curved shell reflections. -->
+  <path d="M37 62
+           C38 48 47 38 60 36
+           Q48 41 44 54
+           L42 68 L39 74
+           Q36 69 37 62 Z"
+        fill="url(#specular)"/>
+  <path d="M40 54
+           Q44 41 56 39"
+        fill="none" stroke="#FFF9E9" stroke-width="2.7"
+        stroke-linecap="round" opacity="0.96"/>
+  <path d="M39 61 L39 66"
+        fill="none" stroke="#FFF9E9" stroke-width="2.4"
+        stroke-linecap="round" opacity="0.83"/>
+  <path d="M73 39
+           Q85 43 89 55"
+        fill="none" stroke="#FFD693" stroke-width="2.1"
+        stroke-linecap="round" opacity="0.87"/>
+  <path d="M91 63
+           Q92 74 86 85"
+        fill="none" stroke="#FFB353" stroke-width="2.1"
+        stroke-linecap="round" opacity="0.95"/>
+  <path d="M43 84
+           Q49 98 59 104"
+        fill="none" stroke="#FFD693" stroke-width="1.9"
+        stroke-linecap="round" opacity="0.91"/>
+  <path d="M70 104
+           Q79 97 84 89"
+        fill="none" stroke="#FF9A3C" stroke-width="2"
+        stroke-linecap="round"/>
+
+  <!-- Crisp lower energy rim and directional tip. -->
+  <path d="M53 104
+           Q59 109 64 111
+           Q69 109 75 104"
+        fill="none" stroke="#FFD693" stroke-width="2"
+        stroke-linecap="round"/>
+  <path d="M60 107 L64 110 L68 107 L64 112 Z"
+        fill="#FFF9E9" opacity="0.9"/>
+  <path d="M34 61
+           C35 45 47 34 64 34
+           C80 34 92 45 94 59"
+        fill="none" stroke="url(#shellRim)" stroke-width="1.4"
+        stroke-linecap="round"/>
+
+  <!-- Small bright glints anchored to the shell. -->
+  <ellipse cx="47" cy="45" rx="3.2" ry="1.6"
+           transform="rotate(-39 47 45)"
+           fill="#FFF9E9" opacity="0.92"/>
+  <ellipse cx="43" cy="51" rx="1.25" ry="1.25"
+           fill="#FFFFFF" opacity="0.9"/>
+</svg>
