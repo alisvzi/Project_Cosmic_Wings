@@ -794,3 +794,5 @@ Engine constraints to keep in mind when integrating:
   (master + four recolours) are rasterised to `assets/art/png/<name>_64.png`;
   `GameScene` draws the PNGs untinted with the procedural stand-ins kept as
   fallback per asset. The Phase 6a pickup art set is complete.
+
+- **Image-quality pass (2026-12-22, TD-027):** the look is now lifted in the presentation pipeline rather than in the art: HDR (RGBA16F) scene/bloom targets let the emissive headroom of `fs_sprite` survive into bloom and tonemap; the 5-level bloom chain gains tent upsample-combine passes (one smooth wide glow); `fs_post` adds a filmic shoulder tonemap, a subtle contrast S-curve, saturation + vibrance, and a contrast-adaptive sharpen (no halos), with lower grain (0.012), chromatic aberration (0.35) and vignette (0.24) defaults. Result: deeper space background, brighter stars, more saturated neon bolts/rims/engines and crisper sprites/HUD text at 1080p and 2K. The SVG art itself is unchanged.

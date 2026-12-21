@@ -73,6 +73,7 @@ set(CW_SHADERS
     "fs_mesh|f"
     "fs_bloom_prefilter|f"
     "fs_bloom_downsample|f"
+    "fs_bloom_upsample|f"
     "fs_post|f"
     "fs_parallax|f"
 )

@@ -342,6 +342,18 @@ bool Application::initialize() {
         post.scanlines = std::clamp(
             static_cast<float>(config_.getDouble("renderer.post.scanlines", post.scanlines)), 0.0f,
             0.5f);
+        post.saturation = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.saturation", post.saturation)),
+            0.0f, 2.0f);
+        post.vibrance = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.vibrance", post.vibrance)), 0.0f,
+            1.0f);
+        post.contrast = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.contrast", post.contrast)), 0.0f,
+            1.0f);
+        post.sharpen = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.sharpen", post.sharpen)), 0.0f,
+            1.5f);
         post.fxaa = config_.getBool("renderer.post.fxaa", post.fxaa);
         renderer_.setPostSettings(post);
         renderer_.setPostShaders(shaders_.handles());

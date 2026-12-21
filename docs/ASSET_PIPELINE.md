@@ -152,9 +152,10 @@ Do not use unlicensed assets in a distributable build.
 | Sprite | `vs_sprite` + `fs_sprite` | Textured, tinted quads via `SpriteBatch` (alpha or additive, premultiplied output) with per-sprite FX: posterize, saturation, emissive + pulse, alpha-edge neon rim, UV scroll, dissolve with burn edge |
 | Background | `vs_fullscreen` + `fs_starfield` | Procedural starfield + nebula fullscreen quad in clip space |
 | Mesh | `vs_mesh` + `fs_mesh` | glTF meshes with base color, material texture, vertex color and directional lighting |
-| Bloom prefilter | `vs_fullscreen` + `fs_bloom_prefilter` | Half-resolution bright-pass of the scene target with a soft-knee threshold → bloom level 0 |
+| Bloom prefilter | `vs_fullscreen` + `fs_bloom_prefilter` | Half-resolution bright-pass of the scene target with a soft-knee threshold → bloom level 0 (HDR when the targets are RGBA16F) |
 | Bloom downsample | `vs_fullscreen` + `fs_bloom_downsample` | 13-tap tent downsample, each level half the previous (levels 1–4) |
-| Post composite | `vs_fullscreen` + `fs_post` | FXAA, radial chromatic aberration, additive bloom (levels 0–4), exposure + soft-shoulder tonemap, vignette, optional scanlines, film grain → backbuffer |
+| Bloom upsample | `vs_fullscreen` + `fs_bloom_upsample` | 3×3 tent upsample of the next smaller level, combined with the current level's downsample target (levels 3 → 0, 4 passes) |
+| Post composite | `vs_fullscreen` + `fs_post` | FXAA, radial chromatic aberration, contrast-adaptive sharpen, exposure + combined bloom, filmic shoulder tonemap, smoothstep contrast S-curve, saturation + vibrance, vignette, optional scanlines, film grain → backbuffer |
 | Parallax background | `vs_fullscreen` + `fs_parallax` | Composites the three `bg_space_far/mid/near` layers (far opaque, mid and near alpha-over) with per-layer horizontal drift, cover-fit aspect and mirror wrap |
 
 **Sprite FX attributes (TD-023):** every sprite vertex carries `a_fxParams0 : TEXCOORD1`
@@ -165,10 +166,12 @@ Per-flush uniforms: `u_spriteParams = (V-flip, time, 0, 0)`, `u_spriteTexel =
 (1/W, 1/H, W, H)`. `fs_parallax` uses `u_parallaxParams = (time, aspect, drift
 scale, 0)` and samplers `s_farLayer`, `s_midLayer`, `s_nearLayer`.
 
-**View layout (presentation pipeline, TD-022):** view 0 background and view 1
-world render into the offscreen scene target (RGBA8 + D24S8, `renderWidth() ×
-renderHeight()`); view 2 prefilter → bloom level 0; views 3–6 downsample →
-bloom levels 1–4; view 8 composites scene + bloom to the backbuffer at
+**View layout (presentation pipeline, TD-022 / TD-027):** view 0 background and
+view 1 world render into the offscreen scene target (RGBA16F when the backend
+can render to it, otherwise RGBA8, + D24S8, `renderWidth() × renderHeight()`);
+view 2 prefilter → bloom level 0; views 3–6 downsample → bloom levels 1–4;
+views 7–10 upsample-combine → combined bloom levels 3, 2, 1, 0; view 12
+composites scene + combined bloom (level 0) to the backbuffer at
 `pixelWidth() × pixelHeight()`. When the post shaders are unavailable the
 renderer falls back to the original single pass (views 0/1 straight to the
 backbuffer).

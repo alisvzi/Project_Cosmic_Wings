@@ -20,16 +20,20 @@ struct RendererDesc {
     float renderScale = 1.0f;
 };
 
-/// Tunables of the offscreen presentation pass (bloom, tonemap, lens effects).
+/// Tunables of the offscreen presentation pass (bloom, tonemap, grade, lens effects).
 struct PostSettings {
-    float bloomStrength = 0.85f;
+    float bloomStrength = 0.55f;
     float bloomThreshold = 0.60f;
     float bloomKnee = 0.20f;
     float exposure = 1.0f;
-    float vignette = 0.30f;
-    float grain = 0.025f;
-    float chromaticAberration = 1.0f;  // scene texels of radial shift at the screen edge
+    float vignette = 0.24f;
+    float grain = 0.012f;
+    float chromaticAberration = 0.35f; // scene texels of radial shift at the screen edge
     float scanlines = 0.0f;            // 0 disables the scanline overlay
+    float saturation = 1.18f;          // luma-preserving saturation (1 = unchanged)
+    float vibrance = 0.12f;            // extra saturation on low-chroma pixels (0..1)
+    float contrast = 0.18f;            // smoothstep S-curve amount (0..1)
+    float sharpen = 0.35f;             // contrast-adaptive sharpen amount (0 = off)
     bool fxaa = true;
 };
 
@@ -42,11 +46,14 @@ public:
     /// View 1: 2.5D world (background → sprites/particles/meshes).
     static constexpr std::uint8_t kWorldView = 1;
     /// Presentation views: kBloomFirstView is the bloom prefilter (scene →
-    /// bloom level 0), followed by kBloomLevels - 1 downsample views.
+    /// bloom level 0), followed by kBloomLevels - 1 downsample views, then
+    /// kBloomLevels - 1 upsample-combine views (smallest pair back up to
+    /// level 0). The combined bloom is read by the final composite view.
     static constexpr std::uint8_t kBloomFirstView = 2;
     static constexpr int kBloomLevels = 5;
-    /// Final composite view: scene target + bloom levels → backbuffer.
-    static constexpr std::uint8_t kPostView = 8;
+    static constexpr std::uint8_t kBloomUpsampleFirstView = 2 + kBloomLevels;
+    /// Final composite view: scene target + combined bloom → backbuffer.
+    static constexpr std::uint8_t kPostView = 12;
 
     /// Allowed range for RendererDesc::renderScale / setRenderScale().
     static constexpr float kMinRenderScale = 0.5f;
@@ -136,10 +143,15 @@ private:
     std::uint16_t sceneDepth_ = 0xFFFF;
     std::uint16_t bloomTex_[kBloomLevels] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
     std::uint16_t bloomFb_[kBloomLevels] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
+    std::uint16_t bloomUpTex_[kBloomLevels - 1] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
+    std::uint16_t bloomUpFb_[kBloomLevels - 1] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
     int sceneW_ = 0;
     int sceneH_ = 0;
     int bloomW_[kBloomLevels] = {0, 0, 0, 0, 0};
     int bloomH_[kBloomLevels] = {0, 0, 0, 0, 0};
+    int bloomUpW_[kBloomLevels - 1] = {0, 0, 0, 0};
+    int bloomUpH_[kBloomLevels - 1] = {0, 0, 0, 0};
+    bool hdrTargets_ = false;
 };
 
 }  // namespace cw::renderer

@@ -18,6 +18,9 @@ constexpr std::uint64_t kTargetFlags =
     BGFX_TEXTURE_RT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
 // Sampler flags for render-target textures bound in the presentation passes.
 constexpr std::uint64_t kPostSamplerFlags = BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
+// Blend weight of each upsampled smaller bloom level when it is combined with
+// the next larger level (keeps the glow wide and smooth without over-brightening).
+constexpr float kBloomUpsampleWeight = 0.55f;
 
 float clampRenderScale(float scale) noexcept {
     if (!(scale > 0.0f)) {
@@ -57,6 +60,12 @@ void Renderer::applyViewRects() {
             bgfx::setViewFrameBuffer(view, bgfx::FrameBufferHandle{bloomFb_[i]});
             bgfx::setViewRect(view, 0, 0, static_cast<std::uint16_t>(bloomW_[i]),
                               static_cast<std::uint16_t>(bloomH_[i]));
+        }
+        for (int i = 0; i < kBloomLevels - 1; ++i) {
+            const auto view = static_cast<std::uint8_t>(kBloomUpsampleFirstView + i);
+            bgfx::setViewFrameBuffer(view, bgfx::FrameBufferHandle{bloomUpFb_[i]});
+            bgfx::setViewRect(view, 0, 0, static_cast<std::uint16_t>(bloomUpW_[i]),
+                              static_cast<std::uint16_t>(bloomUpH_[i]));
         }
         bgfx::setViewFrameBuffer(kPostView, BGFX_INVALID_HANDLE);
         bgfx::setViewRect(kPostView, 0, 0, static_cast<std::uint16_t>(pixelWidth_),
@@ -107,8 +116,19 @@ bool Renderer::createPostTargets() {
     const auto width = static_cast<std::uint16_t>(sceneW_);
     const auto height = static_cast<std::uint16_t>(sceneH_);
 
+    // Prefer half-float render targets so emissive sprite output above 1.0
+    // survives into the bloom and tonemap; fall back to RGBA8 when the
+    // backend cannot render to RGBA16F.
+    const bgfx::Caps* caps = bgfx::getCaps();
+    const bool hdr = caps != nullptr &&
+                     (caps->formats[bgfx::TextureFormat::RGBA16F] &
+                      BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER) != 0;
+    const bgfx::TextureFormat::Enum colorFormat =
+        hdr ? bgfx::TextureFormat::RGBA16F : bgfx::TextureFormat::RGBA8;
+    hdrTargets_ = hdr;
+
     const bgfx::TextureHandle color = bgfx::createTexture2D(
-        width, height, false, 1, bgfx::TextureFormat::RGBA8, kTargetFlags, nullptr);
+        width, height, false, 1, colorFormat, kTargetFlags, nullptr);
     const bgfx::TextureHandle depth = bgfx::createTexture2D(
         width, height, false, 1, bgfx::TextureFormat::D24S8, kTargetFlags, nullptr);
     if (!bgfx::isValid(color) || !bgfx::isValid(depth)) {
@@ -132,7 +152,7 @@ bool Renderer::createPostTargets() {
         bloomH_[i] = std::max(1, sceneH_ >> (i + 1));
         const bgfx::TextureHandle tex = bgfx::createTexture2D(
             static_cast<std::uint16_t>(bloomW_[i]), static_cast<std::uint16_t>(bloomH_[i]), false,
-            1, bgfx::TextureFormat::RGBA8, kTargetFlags, nullptr);
+            1, colorFormat, kTargetFlags, nullptr);
         if (!bgfx::isValid(tex)) {
             destroyPostTargets();
             return false;
@@ -147,10 +167,43 @@ bool Renderer::createPostTargets() {
         bloomTex_[i] = tex.idx;
         bloomFb_[i] = fb.idx;
     }
+    // Upsample-combine targets for levels 0..N-2 (level N-1 is the seed).
+    for (int i = 0; i < kBloomLevels - 1; ++i) {
+        bloomUpW_[i] = bloomW_[i];
+        bloomUpH_[i] = bloomH_[i];
+        const bgfx::TextureHandle tex = bgfx::createTexture2D(
+            static_cast<std::uint16_t>(bloomUpW_[i]), static_cast<std::uint16_t>(bloomUpH_[i]),
+            false, 1, colorFormat, kTargetFlags, nullptr);
+        if (!bgfx::isValid(tex)) {
+            destroyPostTargets();
+            return false;
+        }
+        bgfx::TextureHandle attachment = tex;
+        const bgfx::FrameBufferHandle fb = bgfx::createFrameBuffer(1, &attachment, false);
+        if (!bgfx::isValid(fb)) {
+            bgfx::destroy(tex);
+            destroyPostTargets();
+            return false;
+        }
+        bloomUpTex_[i] = tex.idx;
+        bloomUpFb_[i] = fb.idx;
+    }
     return true;
 }
 
 void Renderer::destroyPostTargets() noexcept {
+    for (int i = 0; i < kBloomLevels - 1; ++i) {
+        if (bloomUpFb_[i] != kInvalid) {
+            bgfx::destroy(bgfx::FrameBufferHandle{bloomUpFb_[i]});
+            bloomUpFb_[i] = kInvalid;
+        }
+        if (bloomUpTex_[i] != kInvalid) {
+            bgfx::destroy(bgfx::TextureHandle{bloomUpTex_[i]});
+            bloomUpTex_[i] = kInvalid;
+        }
+        bloomUpW_[i] = 0;
+        bloomUpH_[i] = 0;
+    }
     for (int i = 0; i < kBloomLevels; ++i) {
         if (bloomFb_[i] != kInvalid) {
             bgfx::destroy(bgfx::FrameBufferHandle{bloomFb_[i]});
@@ -177,6 +230,7 @@ void Renderer::destroyPostTargets() noexcept {
     }
     sceneW_ = 0;
     sceneH_ = 0;
+    hdrTargets_ = false;
 }
 
 bool Renderer::initialize(const RendererDesc& desc, std::string* errorOut) {
@@ -298,13 +352,13 @@ void Renderer::setPostShaders(const ShaderHandles& shaders) {
     postEnabled_ = false;
 
     bool valid = shaders.bloomPrefilterProgram != kInvalid &&
-                 shaders.bloomDownsampleProgram != kInvalid && shaders.postProgram != kInvalid &&
+                 shaders.bloomDownsampleProgram != kInvalid &&
+                 shaders.bloomUpsampleProgram != kInvalid && shaders.postProgram != kInvalid &&
                  shaders.sceneColorUniform != kInvalid && shaders.bloomSourceUniform != kInvalid &&
+                 shaders.bloomHighUniform != kInvalid && shaders.bloomCombinedUniform != kInvalid &&
                  shaders.bloomParamsUniform != kInvalid && shaders.postParamsUniform != kInvalid &&
-                 shaders.postParams2Uniform != kInvalid && shaders.sceneTexelUniform != kInvalid;
-    for (std::uint16_t id : shaders.bloomUniforms) {
-        valid = valid && id != kInvalid;
-    }
+                 shaders.postParams2Uniform != kInvalid && shaders.postParams3Uniform != kInvalid &&
+                 shaders.sceneTexelUniform != kInvalid;
     if (!initialized_ || !valid || fsVb_ == kInvalid || fsIb_ == kInvalid) {
         applyViewRects();
         return;
@@ -318,12 +372,18 @@ void Renderer::setPostShaders(const ShaderHandles& shaders) {
             bgfx::setViewName(static_cast<bgfx::ViewId>(kBloomFirstView + i),
                               i == 0 ? "bloom-prefilter" : "bloom-downsample");
         }
+        for (int i = 0; i < kBloomLevels - 1; ++i) {
+            bgfx::setViewName(static_cast<bgfx::ViewId>(kBloomUpsampleFirstView + i),
+                              "bloom-upsample");
+        }
         bgfx::setViewName(kPostView, "post-composite");
         core::Log::info(kLogCategory,
                         "post pipeline enabled: scene target " + std::to_string(sceneW_) + "x" +
-                            std::to_string(sceneH_) + ", " + std::to_string(kBloomLevels) +
-                            " bloom levels, backbuffer " + std::to_string(pixelWidth_) + "x" +
-                            std::to_string(pixelHeight_));
+                            std::to_string(sceneH_) + " (" +
+                            (hdrTargets_ ? "HDR RGBA16F" : "LDR RGBA8") + "), " +
+                            std::to_string(kBloomLevels) + " bloom levels, " +
+                            std::to_string(kBloomLevels - 1) + " upsample passes, backbuffer " +
+                            std::to_string(pixelWidth_) + "x" + std::to_string(pixelHeight_));
     } else {
         core::Log::warn(kLogCategory,
                         "post pipeline unavailable: failed to create presentation targets");
@@ -384,7 +444,26 @@ void Renderer::submitPostPasses() {
                          postShaders_.bloomDownsampleProgram);
     }
 
-    // Composite: scene + bloom levels -> backbuffer.
+    // Upsample-combine: from the smallest pair back up to level 0, each pass
+    // tent-filters the next smaller level and adds the current level's
+    // downsample target into the matching upsample target.
+    for (int k = kBloomLevels - 2; k >= 0; --k) {
+        const bool lowIsDownsample = (k == kBloomLevels - 2);
+        const std::uint16_t lowTex = lowIsDownsample ? bloomTex_[k + 1] : bloomUpTex_[k + 1];
+        const int lowW = lowIsDownsample ? bloomW_[k + 1] : bloomUpW_[k + 1];
+        const int lowH = lowIsDownsample ? bloomH_[k + 1] : bloomUpH_[k + 1];
+        const float params[4] = {1.0f / static_cast<float>(lowW),
+                                 1.0f / static_cast<float>(lowH), kBloomUpsampleWeight, 1.0f};
+        bgfx::setUniform(bgfx::UniformHandle{postShaders_.bloomParamsUniform}, params);
+        bgfx::setTexture(0, bgfx::UniformHandle{postShaders_.bloomSourceUniform},
+                         bgfx::TextureHandle{lowTex}, kPostSamplerFlags);
+        bgfx::setTexture(1, bgfx::UniformHandle{postShaders_.bloomHighUniform},
+                         bgfx::TextureHandle{bloomTex_[k]}, kPostSamplerFlags);
+        const auto view = static_cast<std::uint8_t>(kBloomUpsampleFirstView + (kBloomLevels - 2 - k));
+        submitFullscreen(view, postShaders_.bloomUpsampleProgram);
+    }
+
+    // Composite: scene + combined bloom -> backbuffer.
     {
         const float params0[4] = {settings_.bloomStrength, settings_.exposure, settings_.vignette,
                                   settings_.grain};
@@ -392,16 +471,16 @@ void Renderer::submitPostPasses() {
                                   static_cast<float>(frameCount_) * 0.37f,
                                   settings_.fxaa ? 1.0f : 0.0f, settings_.scanlines};
         const float params2[4] = {1.0f / sceneW, 1.0f / sceneH, sceneW, sceneH};
+        const float params3[4] = {settings_.saturation, settings_.contrast, settings_.sharpen,
+                                  settings_.vibrance};
         bgfx::setUniform(bgfx::UniformHandle{postShaders_.postParamsUniform}, params0);
         bgfx::setUniform(bgfx::UniformHandle{postShaders_.postParams2Uniform}, params1);
         bgfx::setUniform(bgfx::UniformHandle{postShaders_.sceneTexelUniform}, params2);
+        bgfx::setUniform(bgfx::UniformHandle{postShaders_.postParams3Uniform}, params3);
         bgfx::setTexture(0, bgfx::UniformHandle{postShaders_.sceneColorUniform},
                          bgfx::TextureHandle{sceneColor_}, kPostSamplerFlags);
-        for (int i = 0; i < kBloomLevels; ++i) {
-            bgfx::setTexture(static_cast<std::uint8_t>(1 + i),
-                             bgfx::UniformHandle{postShaders_.bloomUniforms[i]},
-                             bgfx::TextureHandle{bloomTex_[i]}, kPostSamplerFlags);
-        }
+        bgfx::setTexture(1, bgfx::UniformHandle{postShaders_.bloomCombinedUniform},
+                         bgfx::TextureHandle{bloomUpTex_[0]}, kPostSamplerFlags);
         submitFullscreen(kPostView, postShaders_.postProgram);
     }
 }

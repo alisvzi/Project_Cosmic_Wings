@@ -1,8 +1,10 @@
 #include <gtest/gtest.h>
 
+#include "core/Config.h"
 #include "renderer/Camera2D.h"
 #include "renderer/MipChain.h"
 #include "renderer/ParticleSystem.h"
+#include "renderer/Renderer.h"
 #include "renderer/SpriteBatch.h"
 #include "renderer/TextRenderer.h"
 
@@ -283,4 +285,59 @@ TEST(TextRenderer, RasterPixelSizeClampsAndHandlesInvalidDensity) {
     // Invalid design sizes clamp to the minimum instead of producing garbage.
     EXPECT_EQ(TextRenderer::rasterPixelSizeFor(0.0f, 60.0f), TextRenderer::kMinRasterPixelSize);
     EXPECT_EQ(TextRenderer::rasterPixelSizeFor(-4.0f, 60.0f), TextRenderer::kMinRasterPixelSize);
+}
+
+TEST(PostSettings, DefaultsMatchConfigDefaults) {
+    // Config::defaults() and PostSettings{} must stay in sync so a missing or
+    // partial user config file produces the same picture as the built-ins.
+    const cw::core::Config config = cw::core::Config::defaults();
+    const PostSettings post{};
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.bloom", -1.0)),
+                    post.bloomStrength);
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.threshold", -1.0)),
+                    post.bloomThreshold);
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.knee", -1.0)),
+                    post.bloomKnee);
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.exposure", -1.0)),
+                    post.exposure);
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.vignette", -1.0)),
+                    post.vignette);
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.grain", -1.0)), post.grain);
+    EXPECT_FLOAT_EQ(
+        static_cast<float>(config.getDouble("renderer.post.chromaticAberration", -1.0)),
+        post.chromaticAberration);
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.scanlines", -1.0)),
+                    post.scanlines);
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.saturation", -1.0)),
+                    post.saturation);
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.vibrance", -1.0)),
+                    post.vibrance);
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.contrast", -1.0)),
+                    post.contrast);
+    EXPECT_FLOAT_EQ(static_cast<float>(config.getDouble("renderer.post.sharpen", -1.0)),
+                    post.sharpen);
+    EXPECT_EQ(config.getBool("renderer.post.fxaa", false), post.fxaa);
+}
+
+TEST(PostSettings, DefaultGradeFavoursCrispVividColour) {
+    const PostSettings post{};
+    EXPECT_GT(post.saturation, 1.0f);
+    EXPECT_GT(post.vibrance, 0.0f);
+    EXPECT_GT(post.contrast, 0.0f);
+    EXPECT_GT(post.sharpen, 0.0f);
+    EXPECT_LT(post.sharpen, 1.0f);
+    EXPECT_LT(post.grain, 0.02f);
+    EXPECT_LT(post.chromaticAberration, 0.5f);
+    EXPECT_GT(post.bloomStrength, 0.0f);
+}
+
+TEST(RendererViews, PostViewFollowsBloomChainViews) {
+    // Views 0/1 are the scene, 2.. are bloom down/up passes; the composite
+    // view must come after all of them and stay inside bgfx's 8-bit range.
+    constexpr int lastBloomDown = Renderer::kBloomFirstView + Renderer::kBloomLevels - 1;
+    constexpr int lastBloomUp =
+        Renderer::kBloomUpsampleFirstView + (Renderer::kBloomLevels - 1) - 1;
+    EXPECT_GT(Renderer::kPostView, lastBloomDown);
+    EXPECT_GT(Renderer::kPostView, lastBloomUp);
+    EXPECT_LT(Renderer::kPostView, 255);
 }

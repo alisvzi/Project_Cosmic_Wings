@@ -157,14 +157,18 @@ Optional CMake flags: `-DCOSMIC_WINGS_WARNINGS_AS_ERRORS=ON`, `-DCOSMIC_WINGS_BU
 | `window.fullscreen` | `false` | Start in desktop fullscreen (borderless). |
 | `renderer.vsync` | `true` | Vertical sync. |
 | `renderer.scale` | `1.0` | Internal render scale, clamped to 0.5–2.0. The scene target is `backbuffer × scale` (logged as `render scale 1.00 (scene target WxH)`); the post pass resamples it to the backbuffer (1.5 = supersampling, 0.75 = performance). |
-| `renderer.post.bloom` | `0.85` | Bloom strength of the 5-level bloom chain added in the composite pass (0–4). |
+| `renderer.post.bloom` | `0.55` | Bloom strength of the combined 5-level bloom chain added in the composite pass (0–4). |
 | `renderer.post.threshold` | `0.60` | Bright-pass threshold for bloom (0–2); only pixels brighter than this glow. |
 | `renderer.post.knee` | `0.20` | Soft-knee width of the bright-pass threshold (0.001–1). |
-| `renderer.post.exposure` | `1.0` | Exposure applied before the soft-shoulder tonemap (0.1–4). |
-| `renderer.post.vignette` | `0.30` | Screen-edge darkening (0–1). |
-| `renderer.post.grain` | `0.025` | Animated film grain amount (0–0.25). |
-| `renderer.post.chromaticAberration` | `1.0` | Radial RGB channel offset in scene texels at the screen edge (0–8). |
+| `renderer.post.exposure` | `1.0` | Exposure applied before the filmic shoulder tonemap (0.1–4). |
+| `renderer.post.vignette` | `0.24` | Screen-edge darkening (0–1). |
+| `renderer.post.grain` | `0.012` | Animated film grain amount (0–0.25). |
+| `renderer.post.chromaticAberration` | `0.35` | Radial RGB channel offset in scene texels at the screen edge (0–8). |
 | `renderer.post.scanlines` | `0.0` | Optional CRT scanline darkening (0–0.5). |
+| `renderer.post.saturation` | `1.18` | Luma-preserving colour saturation after tonemapping (0–2, 1 = unchanged). |
+| `renderer.post.vibrance` | `0.12` | Extra saturation for low-chroma pixels so pastel/neon surfaces gain colour without clipping (0–1). |
+| `renderer.post.contrast` | `0.18` | Subtle smoothstep S-curve contrast around mid-grey (0–1). |
+| `renderer.post.sharpen` | `0.35` | Contrast-adaptive sharpen (CAS-style, clamped to local min/max so no halos) (0–1.5, 0 = off). |
 | `renderer.post.fxaa` | `true` | Luma-based FXAA in the composite pass. |
 | `log.level` | `"info"` | Log level. |
 
@@ -203,13 +207,13 @@ ctest --preset windows-mingw   # MinGW / MSYS2 UCRT64
 ctest --preset windows-debug   # Visual Studio + vcpkg
 ```
 
-Current suites (109 tests):
+Current suites (117 tests):
 
 | Suite | Tests | Covers |
 | --- | :---: | --- |
 | `core_tests.cpp` | 9 | config, fixed timestep, wall clock, logging |
 | `assets_tests.cpp` | 5 | glTF loading, animation evaluation, malformed input |
-| `renderer_tests.cpp` | 8 | camera/playfield conventions, particles, sprite packing |
+| `renderer_tests.cpp` | 16 | camera/playfield conventions, mip chain, particles, sprite packing, text density, post defaults and view layout |
 | `input_tests.cpp` | 12 | bindings, two-player isolation, deadzone, edges, remapping |
 | `gameplay_tests.cpp` | 15 | player tuning, co-op rules, projectiles, score, game over |
 | `localization_tests.cpp` | 21 | catalogs, validation, locale switch, shaping and BiDi cases |
@@ -247,7 +251,7 @@ Full details and acceptance criteria: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 - One wave script loops with scaled enemy health; additional waves, boss fights, Nova Bomb (6b) and Wingman pods (6c) arrive in later Phase 6 slices.
 - Art wiring: all planned SVGs are delivered and reviewed in `assets/art/svg/` (16 base sprites, 16 hazards, 11 Warden, 11 Hive, 44 Stellar Heart, 10 campaign map nodes, plus a presentation/UI pack of 3 parallax background layers, title key art and 10 HUD/loadout icons; 122 files total, all listed in `tools/review_sprite.py`). `tools/rasterize_sprites.py` renders them at 2x canvas into `assets/art/png/` (1024 px hero/boss sprites, 2048x1152 backgrounds and key art, 512 px map nodes, 256 px icons and pickups), and every uploaded texture carries a full mip chain (trilinear filtering). The three enemy sprites are additionally split by `tools/derive_enemy_layers.py` into full-canvas layers (`assets/art/svg/layers/`, 10 derived SVGs) so the runtime can hinge the Drone/Weaver wings at the wing root and rock the head of all three enemies at the neck pivot as rigid cut-out pieces instead of deforming the sprite. Wired into the runtime (with procedural fallbacks): the two Raptor ships (P1 cyan, P2 amber), the three enemy archetypes, player bolts (cyan/amber), enemy eggs (orange/green/purple per archetype), the six pickups, and the three-layer parallax background (`bg_space_far/mid/near_2048x1152.png`). Bosses, hazards, the campaign map, the title key art and the 10 UI icons are not wired yet (their gameplay screens do not exist); the demo scene still uses the procedural starfield and stand-in sprites.
-- Presentation: the scene renders into an offscreen target sized `backbuffer × renderer.scale`, then a 5-level bloom chain and a `fs_post` composite (FXAA, chromatic aberration, soft-shoulder tonemap, vignette, optional scanlines, film grain). Sprites carry per-sprite FX in `fs_sprite` (posterize bands, saturation, bloom-feeding emissive with pulse, alpha-edge neon rim, UV scroll, dissolve with burn edge). Enemies are articulated from SVG-derived layers: Drone and Weaver wings hinge around the wing root (mirrored port art for the starboard wing), every enemy head sways on a neck pivot, and the Lancer hull rocks as a rigid gunship; the whole-sprite fallback keeps the rigid hull motion. HUD, title and menu text use a resolution-aware glyph atlas: design sizes at the 1080p reference are re-rasterized to the scene target's density (1080p 26 px, 2K 35 px, 4K 52 px, and 20/39 px at render scale 0.75/1.5), so the HUD keeps the same world-space layout and stays sharp at every resolution.
+- Presentation: the scene renders into an HDR offscreen target (RGBA16F when the backend supports it, RGBA8 fallback) sized `backbuffer × renderer.scale`. Bloom runs a 5-level 13-tap downsample chain followed by 4 tent-filtered upsample-combine passes into a single wide, smooth glow; the `fs_post` composite applies FXAA (optional), radial chromatic aberration, contrast-adaptive sharpen, exposure + bloom, a filmic shoulder tonemap (linear mids, exponential HDR highlight roll-off), a smoothstep contrast S-curve, saturation + vibrance, vignette, optional scanlines and film grain. Sprites carry per-sprite FX in `fs_sprite` (posterize bands, saturation, bloom-feeding emissive with pulse, alpha-edge neon rim, UV scroll, dissolve with burn edge), and emissive output above 1.0 is preserved by the HDR scene target for the tonemap. Enemies are articulated from SVG-derived layers: Drone and Weaver wings hinge around the wing root (mirrored port art for the starboard wing), every enemy head sways on a neck pivot, and the Lancer hull rocks as a rigid gunship; the whole-sprite fallback keeps the rigid hull motion. HUD, title and menu text use a resolution-aware glyph atlas: design sizes at the 1080p reference are re-rasterized to the scene target's density (1080p 26 px, 2K 35 px, 4K 52 px, and 20/39 px at render scale 0.75/1.5), so the HUD keeps the same world-space layout and stays sharp at every resolution.
 - Audio output is covered by unit tests and initializes on the default playback device (`audio ready (volume 60%)`), but has not been verified by ear on all hardware; without an audio device the game runs silently.
 - `--config` applies to core settings only; gameplay tuning is always read from `assets/data/gameplay.json`.
 - The Visual Studio + vcpkg path is configured but unverified; the MinGW/UCRT64 path is the tested one.
