@@ -171,14 +171,19 @@ Engine constraints to keep in mind when integrating:
 | Asset | Date | Verdict | Automated result | Notes |
 | --- | --- | --- | --- | --- |
 | `player_raptor.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 217 shapes, 20 gradients, 6 `<use>`, 35 KB; coverage 42.1%; bbox (23,18)–(488,479); margins 23/18/23/32 px; symmetry 100%; centre offset (0, −7) px; signature cyan 5.9% of opaque pixels; no forbidden elements or filters | Premium top-down stealth fighter; cyan crystal canopy and glowing nozzles read clearly at 64 px; no halo on a bright background. F-22 cues (diamond delta wing, chined nose, twin canted fins, twin rectangular nozzles) are present but the type identity is moderate — the canted fins read partly as swept rear wing extensions and the canopy is a large gem rather than a Raptor-style bubble. Baked engine glow is acceptable because engine-trail particles still emit below the ship. Footprint fills ≈ 91% of the canvas, slightly larger than the old procedural ship at the same 2.0-unit quad — check draw size on integration. Authoring approach worth repeating: mirrored `<g>` halves referenced with `<use>`, radial-gradient glows instead of filters. |
+| `enemy_drone.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 252 shapes, 24 gradients, 14 `<use>`, 51 KB; coverage 52.1%; bbox (22,23)–(489,486); margins 22/23/22/25 px; symmetry 100%; centre offset (0, −1) px; signature orange 5.4% of opaque pixels; no forbidden elements or filters | Compact armored chicken trooper, facing DOWN: three-lobed red comb at the crown, wraparound dark visor with glowing orange eyes, downward golden beak, flared white cheek/neck feathers, white wing-feather fans on both flanks, orange-striped shoulder pauldrons with vent slots, twin-thruster backpack, segmented graphite breastplate with orange trim, and a single round orange muzzle at the bottom centreline with a baked warm glow. At 64 px the comb, eyes, beak, white wings and orange muzzle all stay readable; feather separation softens into blobs but the silhouette holds. Clean on bright background (thin dark contour, no halo). Uses the same mirrored-group `<use>` technique as the Raptor. Footprint fills ≈ 89% of canvas (coverage 52.1% vs Raptor 42.1%), so at the existing 1.45-unit Drone quad it will look chunkier than before — trim `enemyDrawSize(Drone)` slightly on integration. No eggs drawn inside the sprite (correct). |
 
 ## 6. Lessons and next steps
 
 - The SVG route worked: the model cannot output images, but it can write detailed
   vector art. Keep asking for one asset per reply.
-- Ask for the remaining assets in this order: `enemy_drone.svg`,
-  `enemy_weaver.svg`, `enemy_lancer.svg`, then the three eggs (128 px). Derive
+- Ask for the remaining assets in this order: `enemy_weaver.svg`,
+  `enemy_lancer.svg`, then the three eggs (128 px). Derive
   `player_raptor_2.svg` locally by recolouring.
+- The Drone's success shows the recipe works: one asset per reply, the model
+  reuses mirrored `<g>`/`<use>` groups and radial-gradient glows, and its own
+  "next refinement" note (contrast a lean, swept-wing Weaver against this
+  compact trooper) is a good seed for the next prompt.
 - For enemies, remind the model in each "next" message: **facing DOWN**, chicken +
   space-military armor, signature colour, muzzle count (1 / 1 aimed / 3), and the
   round vs swept vs blocky silhouette rule. Do not draw eggs inside the enemy
