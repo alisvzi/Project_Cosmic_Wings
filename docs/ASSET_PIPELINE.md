@@ -21,6 +21,11 @@ Stylized 2.5D sci-fi arcade. Preserve gameplay readability and strong silhouette
 
 Do not use unlicensed assets in a distributable build.
 
+> Final ship, enemy and projectile sprites follow the SVG art pipeline, palettes and
+> review checklist in `docs/ART_DIRECTION.md` (sources in `assets/art/svg/`,
+> reviewed with `tools/review_sprite.py`). The procedural textures in
+> `src/app/ProceduralTextures.cpp` remain the fallback until each sprite is replaced.
+
 ## Runtime asset import (Phase 2)
 
 ### glTF 2.0 models — `src/assets/GltfAsset.*`

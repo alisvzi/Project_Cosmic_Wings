@@ -1,0 +1,190 @@
+# Art Direction and Sprite Pipeline
+
+This document is the single reference for producing, reviewing and integrating the
+final ship, enemy and projectile sprites. Section 2 records the art brief that was
+produced with an external design model, so the repository is self-contained and
+every future asset can be checked against the same standard.
+
+Current in-game sprites are still the procedural placeholders in
+`src/app/ProceduralTextures.cpp`. Final art is authored as **SVG** (committed under
+`assets/art/svg/`), rasterized to PNG and loaded through `renderer::Texture`, with
+the procedural sprites kept as a fallback until every asset is replaced.
+
+## 1. Pipeline overview
+
+```
+assets/art/svg/<name>.svg          source of truth (vector, committed)
+        │  rsvg-convert (librsvg)
+        ▼
+assets/art/png/<name>_<size>.png   runtime raster (128 px ships/enemies, 64 px eggs)
+        │  renderer::Texture::loadFromFile (bimg, RGBA8, straight alpha)
+        ▼
+GameScene                          sprites drawn through SpriteBatch; procedural fallback
+```
+
+- `rsvg-convert` comes from the MSYS2 package `mingw-w64-ucrt-x86_64-librsvg`
+  (`pacman -S --needed mingw-w64-ucrt-x86_64-librsvg`). `ffmpeg` is used only for
+  previews and pixel analysis.
+- Review a new SVG with:
+
+  ```bash
+  export PATH="/c/msys64/ucrt64/bin:$PATH"
+  python tools/review_sprite.py assets/art/svg/<name>.svg --out-dir build-mingw/artcheck
+  ```
+
+  The tool checks the technical rules below, rasterizes at 512/256/128/64 px,
+  measures coverage, bounding box, margins, clipping, mirror symmetry, centre
+  offset and signature-colour share, and writes dark/bright/64 px previews.
+
+## 2. Art direction brief
+
+**Project:** Project Cosmic Wings — premium stylized 2.5D arcade space shooter,
+vertical top-down playfield. Player ships point **UP**, enemies and enemy eggs
+point **DOWN**. All art must be original: no copying of existing games, brands or
+real-world military insignia.
+
+### Global style
+
+| Property | Standard |
+| --- | --- |
+| Perspective | True orthographic top-down (camera 90° to playfield) |
+| Lighting | Consistent upper-left key light, soft desaturated blue fill, thin cool rim light |
+| Shading | Crisp stylized 3–5 value steps; satin metallic armor, matte sculpted feather groups |
+| Emissives | Saturated edge, pale luminous centre |
+| Background | Transparent (RGBA, straight alpha); no ground shadow, no text, no UI, no watermark |
+| Silhouettes | Must remain distinguishable without colour: Drone **round**, Weaver **swept and narrow**, Lancer **broad and blocky** |
+| Material mix | ~55% primary body/feathers, 25% secondary armor, 12% dark recesses, 8% signature emissive |
+| Quality gate | Readable at 64×64 px (eggs at 16×16) on both dark space and bright nebula backgrounds |
+
+### Faction colour hierarchy
+
+| Unit | Signature colour | Identity |
+| --- | --- | --- |
+| Raptor (Player 1) | `#96E1FF` cyan | precision and technology |
+| Raptor-2 (Player 2) | `#FFC882` amber | alternate player identity |
+| Drone | `#FF9A3C` orange | standard threat |
+| Weaver | `#7CF29A` green | agility and targeting |
+| Lancer | `#B06CFF` purple | heavy firepower |
+
+### Assets and palettes
+
+| File | Canvas | Facing | Role / concept | Key colours |
+| --- | --- | --- | --- | --- |
+| `player_raptor.svg` | 512 | ↑ | F-22-inspired stealth space fighter: diamond delta wings, chined nose, twin canted fins, twin nozzles, faceted cyan canopy, glowing vents/engine interiors | hull `#202936` `#39495D` `#566B82` `#91A9C0`; emissive `#96E1FF` `#E2FAFF` |
+| `player_raptor_2.svg` | 512 | ↑ | Identical geometry to Raptor with amber emissive family only | amber `#B85D28` `#FFC882` `#FFF2D8`; hull unchanged |
+| `enemy_drone.svg` | 512 | ↓ | Light trooper chicken: rounded body, short spread wings, three tail feathers, oversized head with comb/beak, dark visor with orange eyes, segmented graphite armor, two orange rank stripes, twin-thruster backpack, single centreline laser-egg launcher with orange muzzle (fires one egg straight down) | feathers `#F2F1E9` `#A9B8CA`; armor `#394658`; accent `#FF9A3C`; beak `#FFC14D`; comb `#E74743` |
+| `enemy_weaver.svg` | 512 | ↓ | Recon sniper chicken: slim teardrop body, long swept V wings, layered flight feathers, streamlined helmet with oversized green targeting scope, light recon armor, narrow precision launcher with green focusing collar (fires one aimed egg) | feathers `#E8F0EC` `#96AFB2`; armor `#293E49` `#476069`; accent `#7CF29A`; scope `#D9FFE2` |
+| `enemy_lancer.svg` | 512 | ↓ | Heavy shock trooper chicken: broad near-hexagonal body, oversized shoulders, thick armored wings, squared helmet with purple visor and armored beak, heavy breastplate, twin shoulder cannon pods (≈18° outward) + central belly launcher (fires a 3-egg spread) | feathers `#E7E2ED` `#A195B4`; armor `#302F47` `#514F70`; accent `#B06CFF`; core `#EDD9FF` |
+| `projectile_egg_orange.svg` | 128 | ↓ | Energy egg from Drone: elongated glowing shell, white-hot core, short downward trail | glow `#FF6024`, shell `#FF9A3C`, plasma `#FFD693`, core `#FFF9E9` |
+| `projectile_egg_green.svg` | 128 | ↓ | Energy egg from Weaver | glow `#28DB78`, shell `#7CF29A`, plasma `#BAFFCB`, core `#F1FFF5` |
+| `projectile_egg_purple.svg` | 128 | ↓ | Energy egg from Lancer | glow `#803AFF`, shell `#B06CFF`, plasma `#DAB4FF`, core `#FCF4FF` |
+
+Weapon readability rules: one obvious orange aperture on the Drone, a prominent
+green optic on the Weaver, three bright purple muzzles on the Lancer. Enemy eggs
+are sci-fi energy bolts — no realistic eggshell texture, cracks or spots.
+
+## 3. SVG production rules (for the authoring model)
+
+These constraints were sent to the design model and worked; reuse them for every
+asset:
+
+- Self-contained SVG 1.1, inline attributes only: no `<style>`, CSS classes,
+  scripts, `<text>`, `<image>`, external links or fonts.
+- `viewBox="0 0 512 512"` with matching `width`/`height` for ships and enemies;
+  `"0 0 128 128"` for eggs. Transparent background, no ground shadow, nothing
+  clipped outside the canvas.
+- Orthographic top-down, centred, exact facing direction (ships UP, enemies and
+  eggs DOWN).
+- Layered `<path>`/`<polygon>`/`<ellipse>`/`<rect>` with `linearGradient`/
+  `radialGradient` fills, opacity layers, thin rim-light strokes and internal
+  ambient occlusion. Glows via radial gradients or at most one `feGaussianBlur`;
+  avoid `mix-blend-mode`, masks and group filters.
+- Output one asset per reply in a single code block headed by the filename, then
+  stop and wait for "next".
+- **Do not ask the model for `player_raptor_2.svg`:** derive it locally from
+  `player_raptor.svg` by swapping only the emissive colour family (cyan
+  `#96E1FF/#E2FAFF/#42BBEE/#1979B5/...` → amber `#FFC882/#FFF2D8/#B85D28/...`)
+  so the geometry is guaranteed identical, then re-run the review tool.
+
+Prompt used to get the first asset (reuse for later ones by changing the filename):
+
+```text
+Using the art-direction brief you produced above, deliver the artwork as vector code (SVG). You are the artist now: this is final production art for a premium stylized 2.5D arcade shooter, so invest your full effort into one asset per reply.
+
+Start with `player_raptor.svg`. After each file, stop and wait for me to say "next" (order: player_raptor.svg, player_raptor_2.svg, enemy_drone.svg, enemy_weaver.svg, enemy_lancer.svg, projectile_egg_orange.svg, projectile_egg_green.svg, projectile_egg_purple.svg).
+
+Strict SVG requirements:
+- Self-contained SVG 1.1 with inline attributes only (no <style>, no CSS classes, no scripts, no <text>, no <image>, no external links or fonts).
+- viewBox and width/height: "0 0 512 512" for ships/enemies, "0 0 128 128" for eggs. Transparent background; no ground shadow; nothing clipped outside the canvas.
+- Orthographic top-down view, centered on the canvas, exact facing direction (player ships nose UP, enemies and eggs pointing DOWN).
+- Follow your brief for each asset: silhouette, armor/uniform, weapons/muzzles, feather groups, canopy, emissives and the exact hex palette. Make it read clearly at 64x64 (16x16 for eggs): bold silhouette, strong value contrast, distinct signature color.
+- Build the image from layered <path>/<polygon>/<ellipse>/<rect> shapes with linearGradient/radialGradient fills, opacity layers, thin rim-light strokes and internal ambient-occlusion shading. Add fine details (panel seams, bevels, reflections, feather groups, glowing vents) to reach a premium finished look. For glows use radial gradients or at most one feGaussianBlur; avoid mix-blend-mode, masks, filters on groups and anything that may not rasterize reliably.
+- No watermark, no labels, no UI, no real-world insignia.
+
+Output the complete SVG in a single code block headed by its filename, followed by two short lines: what the silhouette/weapon readability is, and what you would refine next. Do not output more than one asset per reply.
+```
+
+## 4. Review checklist
+
+Automated (run `tools/review_sprite.py`; every item must pass):
+
+| Check | Rule |
+| --- | --- |
+| XML | Parses as XML, root is `<svg>` |
+| Canvas | `viewBox`, `width`, `height` match the manifest entry for the filename |
+| Forbidden content | No `<text>`, `<tspan>`, `<image>`, `<script>`, `<foreignObject>` |
+| References | Every `href` is local (`#id`); every `url(#id)` resolves |
+| Clipping | Opaque pixels never touch the canvas edge (≥ 2 px margin) |
+| Content | Not fully transparent; coverage typically 25–55% of the canvas |
+| Centring | Visual centre within 5% of the canvas centre |
+| Symmetry | Left/right alpha symmetry ≥ 97% for ships and enemies (eggs exempt: check by eye) |
+| Signature colour | Signature hue covers ≥ 2% of opaque pixels (typically 4–10%) |
+
+Manual (open the previews the tool writes):
+
+1. **64 px readability** — silhouette and signature colour still read; not muddy or noisy (`*_preview_64_up.png`).
+2. **Bright-background edges** — no white halo or fringe on the bright preview (`*_preview_bright.png`); this confirms straight alpha and clean anti-aliasing.
+3. **Facing direction** — nose/beak/weapon points the right way (ships up, enemies/eggs down).
+4. **Weapon telegraphing** — Drone: one orange muzzle; Weaver: green scope + one launcher; Lancer: three purple muzzles.
+5. **Silhouette family** — Drone round, Weaver swept/narrow, Lancer broad/blocky; no two enemies share the same outline.
+6. **Set consistency** — same key light, line weight, shading steps and bevel style as the accepted sprites.
+7. **Brief fidelity** — concept details from §2 are present (F-22 cues, chicken + space-military armor, feather groups, palette hexes).
+
+Engine constraints to keep in mind when integrating:
+
+- `shaders/glsl/fs_sprite.sc` multiplies texture RGB by alpha at output, so
+  textures must be **straight alpha** (PNG from `rsvg-convert` is straight alpha).
+- `renderer::Texture` creates textures with `U_CLAMP | V_CLAMP` and **no
+  mipmaps**; linear filtering only. The ship quad is 2.0 world units (≈ 68 px at
+  1080p, ≈ 45 px at 720p), so rasterize runtime textures at **128 px** (256 px
+  optional for high-DPI) rather than shipping the 512 px render.
+- Sprites are drawn nose-up with `rotation = 0`; keep the nose at the top of the
+  canvas so no draw-code changes are needed.
+- Keep the gameplay collision radii unchanged when swapping art; if the new
+  silhouette fills more of the canvas, adjust the draw size in `GameScene`, not
+  the collision tuning.
+- Load PNGs with a fallback to the procedural texture when a file is missing, so
+  the game always runs from a partial art set.
+
+## 5. Review log
+
+| Asset | Date | Verdict | Automated result | Notes |
+| --- | --- | --- | --- | --- |
+| `player_raptor.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 217 shapes, 20 gradients, 6 `<use>`, 35 KB; coverage 42.1%; bbox (23,18)–(488,479); margins 23/18/23/32 px; symmetry 100%; centre offset (0, −7) px; signature cyan 5.9% of opaque pixels; no forbidden elements or filters | Premium top-down stealth fighter; cyan crystal canopy and glowing nozzles read clearly at 64 px; no halo on a bright background. F-22 cues (diamond delta wing, chined nose, twin canted fins, twin rectangular nozzles) are present but the type identity is moderate — the canted fins read partly as swept rear wing extensions and the canopy is a large gem rather than a Raptor-style bubble. Baked engine glow is acceptable because engine-trail particles still emit below the ship. Footprint fills ≈ 91% of the canvas, slightly larger than the old procedural ship at the same 2.0-unit quad — check draw size on integration. Authoring approach worth repeating: mirrored `<g>` halves referenced with `<use>`, radial-gradient glows instead of filters. |
+
+## 6. Lessons and next steps
+
+- The SVG route worked: the model cannot output images, but it can write detailed
+  vector art. Keep asking for one asset per reply.
+- Ask for the remaining assets in this order: `enemy_drone.svg`,
+  `enemy_weaver.svg`, `enemy_lancer.svg`, then the three eggs (128 px). Derive
+  `player_raptor_2.svg` locally by recolouring.
+- For enemies, remind the model in each "next" message: **facing DOWN**, chicken +
+  space-military armor, signature colour, muzzle count (1 / 1 aimed / 3), and the
+  round vs swept vs blocky silhouette rule. Do not draw eggs inside the enemy
+  sprite.
+- If an asset fails the checklist, log it in §5 and either request one targeted
+  revision or patch the SVG locally before integration.
+- After each accepted asset: rasterize the runtime PNG into `assets/art/png/`,
+  wire it into `GameScene` with procedural fallback, rebuild, re-run
+  `ctest --preset windows-mingw`, and refresh the README screenshots.

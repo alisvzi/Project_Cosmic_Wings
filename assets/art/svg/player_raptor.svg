@@ -1,0 +1,780 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     version="1.1"
+     width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="hull" x1="0" y1="0" x2="0.22" y2="1">
+      <stop offset="0" stop-color="#91A9C0"/>
+      <stop offset="0.24" stop-color="#566B82"/>
+      <stop offset="0.58" stop-color="#39495D"/>
+      <stop offset="1" stop-color="#202936"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0.12" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#91A9C0"/>
+      <stop offset="0.28" stop-color="#566B82"/>
+      <stop offset="0.7" stop-color="#39495D"/>
+      <stop offset="1" stop-color="#202936"/>
+    </linearGradient>
+    <linearGradient id="wingInset" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#566B82"/>
+      <stop offset="0.52" stop-color="#39495D"/>
+      <stop offset="1" stop-color="#293647"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#D1E1F0"/>
+      <stop offset="0.3" stop-color="#91A9C0"/>
+      <stop offset="0.63" stop-color="#566B82"/>
+      <stop offset="1" stop-color="#39495D"/>
+    </linearGradient>
+    <linearGradient id="edgeMetal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#202936"/>
+      <stop offset="0.17" stop-color="#566B82"/>
+      <stop offset="0.4" stop-color="#91A9C0"/>
+      <stop offset="0.65" stop-color="#566B82"/>
+      <stop offset="1" stop-color="#202936"/>
+    </linearGradient>
+    <linearGradient id="chine" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#293647"/>
+      <stop offset="0.42" stop-color="#566B82"/>
+      <stop offset="0.83" stop-color="#91A9C0"/>
+      <stop offset="1" stop-color="#566B82"/>
+    </linearGradient>
+    <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#202936"/>
+      <stop offset="0.25" stop-color="#566B82"/>
+      <stop offset="0.48" stop-color="#91A9C0"/>
+      <stop offset="0.55" stop-color="#566B82"/>
+      <stop offset="1" stop-color="#202936"/>
+    </linearGradient>
+    <linearGradient id="darkMetal" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#39495D"/>
+      <stop offset="0.48" stop-color="#202936"/>
+      <stop offset="1" stop-color="#101722"/>
+    </linearGradient>
+    <linearGradient id="recess" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#080E18"/>
+      <stop offset="0.65" stop-color="#152131"/>
+      <stop offset="1" stop-color="#29394C"/>
+    </linearGradient>
+    <linearGradient id="fin" x1="0" y1="0" x2="1" y2="0.55">
+      <stop offset="0" stop-color="#91A9C0"/>
+      <stop offset="0.22" stop-color="#566B82"/>
+      <stop offset="0.65" stop-color="#39495D"/>
+      <stop offset="1" stop-color="#202936"/>
+    </linearGradient>
+    <linearGradient id="nozzle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#101722"/>
+      <stop offset="0.15" stop-color="#566B82"/>
+      <stop offset="0.29" stop-color="#293647"/>
+      <stop offset="0.5" stop-color="#39495D"/>
+      <stop offset="0.81" stop-color="#202936"/>
+      <stop offset="1" stop-color="#0C1420"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3996CE"/>
+      <stop offset="0.3" stop-color="#96E1FF"/>
+      <stop offset="0.58" stop-color="#E2FAFF"/>
+      <stop offset="0.8" stop-color="#96E1FF"/>
+      <stop offset="1" stop-color="#3996CE"/>
+    </linearGradient>
+    <linearGradient id="strip" x1="0" y1="1" x2="0.85" y2="0">
+      <stop offset="0" stop-color="#4DB9ED"/>
+      <stop offset="0.35" stop-color="#96E1FF"/>
+      <stop offset="0.68" stop-color="#E2FAFF"/>
+      <stop offset="1" stop-color="#96E1FF"/>
+    </linearGradient>
+    <linearGradient id="canopy" x1="0.18" y1="0" x2="0.65" y2="1">
+      <stop offset="0" stop-color="#E2FAFF"/>
+      <stop offset="0.18" stop-color="#96E1FF"/>
+      <stop offset="0.48" stop-color="#42BBEE"/>
+      <stop offset="0.78" stop-color="#1979B5"/>
+      <stop offset="1" stop-color="#103B60"/>
+    </linearGradient>
+    <radialGradient id="glassLight" cx="0.42" cy="0.34" r="0.75">
+      <stop offset="0" stop-color="#E2FAFF" stop-opacity="1"/>
+      <stop offset="0.3" stop-color="#96E1FF" stop-opacity="0.88"/>
+      <stop offset="0.65" stop-color="#42BBEE" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#146195" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#96E1FF" stop-opacity="0.7"/>
+      <stop offset="0.42" stop-color="#55C9FF" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#299AD6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="engineGlow" cx="0.5" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#E2FAFF" stop-opacity="0.95"/>
+      <stop offset="0.26" stop-color="#96E1FF" stop-opacity="0.75"/>
+      <stop offset="0.58" stop-color="#42BBEE" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#299AD6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="engineCore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1979B5"/>
+      <stop offset="0.39" stop-color="#96E1FF"/>
+      <stop offset="0.65" stop-color="#E2FAFF"/>
+      <stop offset="1" stop-color="#42BBEE"/>
+    </linearGradient>
+    <linearGradient id="ao" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#080E18" stop-opacity="0"/>
+      <stop offset="1" stop-color="#080E18" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="lightWash" x1="0" y1="0" x2="1" y2="0.8">
+      <stop offset="0" stop-color="#D1E1F0" stop-opacity="0.32"/>
+      <stop offset="0.6" stop-color="#91A9C0" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#91A9C0" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Complete port-side structure, mirrored around the longitudinal axis. -->
+    <g id="airframeHalf">
+      <!-- Aft stabilizer and its recessed control surface. -->
+      <path d="M182 332 L211 347 L208 421 L147 455 L92 438
+               L94 422 L142 355 Z"
+            fill="#101722" stroke="#0C1420" stroke-width="4"
+            stroke-linejoin="round"/>
+      <path d="M181 337 L206 350 L202 418 L146 450 L95 435
+               L98 423 L145 358 Z"
+            fill="url(#wing)"/>
+      <path d="M98 423 L145 358 L181 337 L170 351 L116 421
+               L96 435 Z"
+            fill="url(#bevel)"/>
+      <path d="M118 421 L157 372 L187 367 L179 406 L145 440
+               L106 432 Z"
+            fill="#162130" stroke="#202936" stroke-width="2"/>
+      <path d="M124 419 L159 377 L182 372 L175 403 L144 435
+               L112 430 Z"
+            fill="url(#wingInset)"/>
+      <path d="M124 419 L159 377 L182 372 L176 380 L160 383 Z"
+            fill="#91A9C0" opacity="0.54"/>
+      <path d="M116 431 L145 439 L176 407 L172 416 L146 445
+               L106 434 Z"
+            fill="#202936"/>
+      <path d="M106 422 L133 387 L139 384 L114 421 L109 427
+               L103 428 Z"
+            fill="#0C2134"/>
+      <path d="M108 422 L132 391 L112 423 L105 427 Z"
+            fill="url(#strip)"/>
+      <path d="M98 435 L146 450 L201 418" fill="none"
+            stroke="#91A9C0" stroke-width="1.3" opacity="0.65"/>
+      <path d="M148 442 L154 425 M162 433 L168 416"
+            fill="none" stroke="#101722" stroke-width="1.5"/>
+
+      <!-- Engine mechanical foundation. -->
+      <path d="M189 314 L242 310 L250 372 L247 450 L236 469
+               L195 469 L181 455 L177 386 Z"
+            fill="#0C1420" stroke="#0C1420" stroke-width="3"/>
+      <path d="M184 378 L244 378 L245 442 L237 460 L193 460
+               L182 446 Z"
+            fill="url(#nozzle)" stroke="#566B82" stroke-width="1.5"/>
+      <path d="M187 394 L193 389 L192 445 L198 456 L190 451
+               L185 441 Z"
+            fill="#91A9C0" opacity="0.6"/>
+      <path d="M238 385 L243 392 L242 445 L235 456 L232 451 Z"
+            fill="#101722"/>
+      <path d="M191 407 L237 407 L240 418 L237 433 L192 433
+               L188 418 Z"
+            fill="#101722" stroke="#566B82" stroke-width="1.4"/>
+      <path d="M192 410 L236 410 L237 416 L190 416 Z"
+            fill="url(#edgeMetal)"/>
+      <path d="M191 419 L237 419 L236 424 L192 424 Z"
+            fill="url(#edgeMetal)" opacity="0.86"/>
+      <path d="M193 427 L235 427 L235 431 L193 431 Z"
+            fill="url(#edgeMetal)" opacity="0.75"/>
+      <path d="M190 435 L239 435 L244 451 L238 465 L192 465
+               L184 451 Z"
+            fill="#101722" stroke="#39495D" stroke-width="2"/>
+      <path d="M190 438 L199 441 L202 456 L195 465 L188 452 Z"
+            fill="url(#bevel)"/>
+      <path d="M200 440 L211 442 L211 457 L204 465 L196 465
+               L203 455 Z"
+            fill="url(#nozzle)"/>
+      <path d="M212 442 L222 442 L223 456 L219 465 L207 465
+               L213 456 Z"
+            fill="url(#edgeMetal)"/>
+      <path d="M224 441 L234 439 L238 452 L232 465 L221 465
+               L225 456 Z"
+            fill="url(#nozzle)"/>
+      <path d="M235 439 L239 439 L243 451 L237 464 L232 465
+               L238 452 Z"
+            fill="#566B82"/>
+      <path d="M187 453 L194 449 L235 449 L242 453 L236 469
+               L194 469 Z"
+            fill="#0A111D" stroke="#39495D" stroke-width="2"/>
+      <path d="M193 454 L199 452 L232 452 L237 455 L233 464
+               L197 464 Z"
+            fill="#124468"/>
+      <ellipse cx="215" cy="460" rx="40" ry="25"
+               fill="url(#engineGlow)" opacity="0.6"/>
+      <path d="M194 455 L200 453 L231 453 L236 455 L232 463
+               L198 463 Z"
+            fill="url(#engineCore)"/>
+      <path d="M198 457 L232 457 L230 461 L200 461 Z"
+            fill="#E2FAFF"/>
+      <path d="M195 466 L235 466" fill="none"
+            stroke="#96E1FF" stroke-width="1.5" opacity="0.75"/>
+      <path d="M202 453 L203 462 M214 453 L214 462 M227 453 L226 462"
+            fill="none" stroke="#1979B5" stroke-width="1.4"
+            opacity="0.67"/>
+
+      <!-- Diamond-delta wing foundation. -->
+      <path d="M211 138 L171 175 L103 239 L29 303 L25 313
+               L28 339 L114 378 L134 378 L169 360 L190 363
+               L221 339 L230 219 Z"
+            fill="#101722" stroke="#0C1420" stroke-width="4"
+            stroke-linejoin="round"/>
+      <path d="M212 143 L174 178 L106 242 L32 306 L29 314
+               L32 336 L115 374 L133 374 L170 355 L189 358
+               L216 337 L225 219 Z"
+            fill="url(#wing)"/>
+      <path d="M212 143 L174 178 L106 242 L32 306 L29 314
+               L34 324 L43 311 L116 251 L183 190 Z"
+            fill="url(#bevel)"/>
+      <path d="M211 146 L174 180 L106 244 L33 307"
+            fill="none" stroke="#B7CDE0" stroke-width="2"
+            stroke-linecap="round"/>
+      <path d="M34 323 L43 311 L116 251 L183 190 L204 172
+               L172 213 L108 279 L51 328 Z"
+            fill="#202936" opacity="0.9"/>
+      <path d="M47 311 L116 254 L175 201 L169 211 L112 267
+               L51 319 L37 326 Z"
+            fill="#152A3D"/>
+      <path d="M50 311 L113 260 L168 209 L164 218 L115 268
+               L55 318 L41 324 Z"
+            fill="url(#strip)"/>
+      <path d="M49 315 L113 264 L163 216" fill="none"
+            stroke="#E2FAFF" stroke-width="1.6"
+            stroke-linecap="round" opacity="0.96"/>
+      <path d="M48 321 L111 270 L162 221"
+            fill="none" stroke="#42BBEE" stroke-width="5"
+            opacity="0.13"/>
+      <path d="M32 311 L38 309 L35 324 L44 331 L44 338 L33 335
+               L30 321 Z"
+            fill="#91A9C0"/>
+      <path d="M32 317 L36 315 L35 325 L39 330 L34 330 Z"
+            fill="#E2FAFF" opacity="0.9"/>
+
+      <!-- Upper wing armor and recessed panel border. -->
+      <path d="M57 325 L119 273 L187 210 L204 202 L195 287
+               L156 335 L129 349 L93 347 Z"
+            fill="#182331" stroke="#202936" stroke-width="2"/>
+      <path d="M63 325 L122 276 L186 217 L198 211 L189 284
+               L153 331 L126 344 L94 342 Z"
+            fill="url(#wingInset)"/>
+      <path d="M63 325 L122 276 L186 217 L198 211 L185 229
+               L124 286 L76 325 L95 342 Z"
+            fill="#566B82"/>
+      <path d="M76 325 L124 286 L185 229 L164 266 L122 306
+               L99 331 Z"
+            fill="#91A9C0" opacity="0.15"/>
+      <path d="M102 331 L123 310 L161 274 L179 252 L166 291
+               L145 318 L125 332 Z"
+            fill="#293647"/>
+      <path d="M106 330 L126 311 L159 280"
+            fill="none" stroke="#566B82" stroke-width="1.5"/>
+      <path d="M122 276 L125 286 L133 291 M154 245 L159 252
+               L164 266 M94 342 L103 333"
+            fill="none" stroke="#202936" stroke-width="1.7"/>
+      <path d="M124 277 L127 285 L134 289 M156 245 L161 252"
+            fill="none" stroke="#91A9C0" stroke-width="0.9"
+            opacity="0.65"/>
+      <path d="M88 306 L100 296 L106 298 L94 308 Z"
+            fill="#202936"/>
+      <path d="M91 306 L100 299 L103 299 L95 306 Z"
+            fill="#91A9C0" opacity="0.7"/>
+
+      <!-- Segmented trailing-edge flaperons. -->
+      <path d="M32 336 L49 329 L91 349 L114 353 L133 351
+               L155 341 L172 327 L173 355 L133 374 L115 374 Z"
+            fill="#202936"/>
+      <path d="M38 337 L50 333 L88 351 L79 355 Z"
+            fill="#566B82"/>
+      <path d="M82 356 L92 352 L113 357 L114 370 Z"
+            fill="url(#wingInset)"/>
+      <path d="M117 358 L132 355 L151 347 L150 361 L132 371
+               L118 371 Z"
+            fill="url(#wing)"/>
+      <path d="M154 345 L170 333 L169 353 L153 360 Z"
+            fill="#39495D"/>
+      <path d="M39 337 L79 355 M83 357 L114 371 M118 372
+               L132 372 L168 354"
+            fill="none" stroke="#91A9C0" stroke-width="1.4"
+            opacity="0.65"/>
+      <path d="M48 335 L77 348 L72 350 L47 339 Z"
+            fill="#101722"/>
+      <path d="M50 336 L74 347 L70 348 L49 338 Z"
+            fill="#96E1FF"/>
+      <path d="M94 354 L112 359 L112 363 L94 358 Z"
+            fill="#101722"/>
+      <path d="M96 355 L110 359 L110 361 L96 357 Z"
+            fill="#96E1FF" opacity="0.8"/>
+      <path d="M134 357 L145 352 L145 355 L134 360 Z"
+            fill="#91A9C0" opacity="0.5"/>
+
+      <!-- Wing-root ambient occlusion and structural rib. -->
+      <path d="M207 155 L184 198 L155 252 L137 306 L143 342
+               L164 355 L201 340 L220 247 Z"
+            fill="url(#ao)"/>
+      <path d="M209 150 L175 197 L161 236 L153 277 L146 319
+               L156 344 L176 341 L194 291 L211 229 Z"
+            fill="#101722"/>
+      <path d="M207 158 L180 198 L166 237 L157 280 L151 318
+               L159 338 L173 334 L189 289 L207 225 Z"
+            fill="url(#chine)"/>
+      <path d="M205 162 L182 199 L168 238 L159 280 L153 318
+               L159 333"
+            fill="none" stroke="#91A9C0" stroke-width="2"/>
+      <path d="M173 237 L181 211 L188 202 L178 239 L169 279
+               L161 312 L160 299 Z"
+            fill="#202936"/>
+      <path d="M174 241 L181 219 L177 241 L165 293 L163 293 Z"
+            fill="#96E1FF" opacity="0.8"/>
+      <path d="M158 302 L172 301 L171 307 L157 308 Z"
+            fill="#101722"/>
+      <path d="M158 310 L170 309 L168 315 L157 316 Z"
+            fill="#101722"/>
+      <path d="M158 304 L170 303 M158 312 L168 311"
+            fill="none" stroke="#91A9C0" stroke-width="1"/>
+
+      <!-- Intake duct and armored engine nacelle. -->
+      <path d="M215 145 L187 179 L174 207 L176 236 L185 251
+               L177 306 L172 366 L181 408 L195 422 L234 421
+               L247 398 L246 250 Z"
+            fill="#101722" stroke="#101722" stroke-width="3"
+            stroke-linejoin="round"/>
+      <path d="M215 150 L190 182 L177 208 L181 234 L190 247
+               L181 309 L176 365 L185 405 L196 417 L232 417
+               L243 397 L242 252 Z"
+            fill="url(#hull)"/>
+      <path d="M214 155 L193 183 L181 209 L186 230 L194 239
+               L198 215 L211 193 Z"
+            fill="#91A9C0"/>
+      <path d="M205 174 L191 193 L184 210 L189 228 L202 238
+               L217 224 L224 192 Z"
+            fill="#0A111D"/>
+      <path d="M205 181 L194 196 L188 210 L192 224 L201 232
+               L214 221 L219 195 Z"
+            fill="url(#recess)"/>
+      <path d="M205 181 L194 196 L188 210 L192 224"
+            fill="none" stroke="#566B82" stroke-width="2"/>
+      <path d="M194 204 L201 194 L212 196 L216 201 L198 201 Z"
+            fill="#566B82"/>
+      <path d="M191 212 L195 205 L216 205 L215 210 Z"
+            fill="#39495D"/>
+      <path d="M193 220 L191 215 L213 214 L210 219 Z"
+            fill="#39495D"/>
+      <path d="M197 226 L195 223 L208 222 L204 226 Z"
+            fill="#566B82"/>
+      <path d="M197 204 L214 204 M194 212 L212 212 M196 220 L208 220"
+            fill="none" stroke="#96E1FF" stroke-width="1.5"
+            opacity="0.85"/>
+      <path d="M185 207 L196 188 L210 173" fill="none"
+            stroke="#B7CDE0" stroke-width="1.5"/>
+
+      <!-- Broad dorsal engine jacket. -->
+      <path d="M190 242 L203 248 L220 232 L235 237 L241 323
+               L238 386 L230 404 L196 404 L184 389 L179 353 Z"
+            fill="#202936" stroke="#101722" stroke-width="2"/>
+      <path d="M193 248 L204 254 L220 239 L231 242 L237 324
+               L234 384 L227 399 L199 399 L188 386 L183 353 Z"
+            fill="url(#hull)"/>
+      <path d="M193 248 L204 254 L220 239 L214 259 L201 277
+               L193 349 L198 389 L188 384 L184 353 Z"
+            fill="url(#chine)"/>
+      <path d="M195 253 L201 257 L197 280 L189 344 L193 378"
+            fill="none" stroke="#91A9C0" stroke-width="1.6"
+            opacity="0.82"/>
+      <path d="M223 250 L230 246 L235 321 L231 384 L225 397
+               L220 388 L223 316 Z"
+            fill="#202936" opacity="0.85"/>
+      <path d="M193 356 L201 347 L222 348 L229 357 L226 385
+               L218 393 L203 393 L195 384 Z"
+            fill="#15202E" stroke="#91A9C0" stroke-width="1.2"
+            stroke-opacity="0.6"/>
+      <path d="M197 358 L203 352 L220 353 L225 358 L222 382
+               L216 388 L205 388 L199 382 Z"
+            fill="url(#wingInset)"/>
+      <path d="M201 361 L221 361 L220 366 L201 366 Z
+               M202 370 L220 370 L219 375 L202 375 Z
+               M203 379 L218 379 L216 383 L205 383 Z"
+            fill="#101722"/>
+      <path d="M202 362 L220 362 M203 371 L219 371 M205 380 L217 380"
+            fill="none" stroke="#91A9C0" stroke-width="1.2"/>
+      <path d="M187 389 L197 402 L230 402 L236 391 L235 401
+               L229 412 L197 412 L187 403 Z"
+            fill="url(#edgeMetal)"/>
+      <path d="M192 400 L199 408 L229 408 L234 399"
+            fill="none" stroke="#101722" stroke-width="2"/>
+      <path d="M200 412 L227 412" fill="none"
+            stroke="#91A9C0" stroke-width="1.4"/>
+
+      <!-- Illuminated cooling louvers. -->
+      <path d="M205 267 L221 255 L228 266 L228 320 L220 339
+               L202 335 L197 320 Z"
+            fill="#101722" stroke="#566B82" stroke-width="1.6"/>
+      <path d="M207 271 L220 262 L224 268 L224 318 L218 334
+               L205 331 L201 318 Z"
+            fill="url(#recess)"/>
+      <ellipse cx="213" cy="298" rx="26" ry="54"
+               fill="url(#glow)" opacity="0.4"/>
+      <path d="M206 276 L220 268 L222 274 L205 282 Z
+               M205 289 L222 281 L222 288 L204 296 Z
+               M204 303 L222 295 L222 302 L203 310 Z
+               M203 317 L222 309 L220 317 L205 324 Z"
+            fill="#1979B5"/>
+      <path d="M206 274 L220 267 L221 272 L205 280 Z
+               M205 287 L221 280 L221 286 L204 294 Z
+               M204 301 L221 294 L221 300 L203 308 Z
+               M203 315 L221 308 L219 315 L205 322 Z"
+            fill="url(#cyan)"/>
+      <path d="M207 275 L219 269 M206 288 L220 282
+               M205 302 L220 296 M205 316 L219 310"
+            fill="none" stroke="#E2FAFF" stroke-width="1.8"
+            stroke-linecap="round"/>
+      <path d="M205 282 L222 274 M204 296 L222 288
+               M203 310 L222 302 M205 324 L220 317"
+            fill="none" stroke="#101722" stroke-width="2"/>
+      <path d="M209 330 L217 332 L219 327 L206 325 Z"
+            fill="#566B82"/>
+
+      <!-- Canted vertical stabilizer, projected in plan view. -->
+      <path d="M180 299 L191 306 L193 335 L179 376 L161 403
+               L130 428 L122 424 L130 386 L150 343 Z"
+            fill="#0C1420" stroke="#101722" stroke-width="3"
+            stroke-linejoin="round"/>
+      <path d="M180 303 L188 310 L189 334 L175 374 L158 400
+               L130 424 L126 421 L134 388 L153 345 Z"
+            fill="url(#fin)"/>
+      <path d="M180 303 L188 310 L181 321 L169 356 L151 396
+               L130 424 L126 421 L134 388 L153 345 Z"
+            fill="#566B82"/>
+      <path d="M180 303 L184 310 L158 356 L139 395 L130 421
+               L127 421 L135 388 L154 346 Z"
+            fill="url(#bevel)"/>
+      <path d="M181 317 L187 312 L188 333 L174 373 L157 399
+               L133 421 L150 394 L168 354 Z"
+            fill="url(#darkMetal)"/>
+      <path d="M181 317 L168 354 L150 394 L134 419"
+            fill="none" stroke="#91A9C0" stroke-width="1.6"/>
+      <path d="M178 328 L183 324 L180 343 L166 375 L155 390
+               L161 370 Z"
+            fill="#101722"/>
+      <path d="M177 333 L180 330 L177 344 L165 373 L158 382
+               L164 365 Z"
+            fill="url(#strip)"/>
+      <path d="M177 335 L174 345 L164 368"
+            fill="none" stroke="#E2FAFF" stroke-width="1.2"/>
+      <path d="M148 365 L155 368 L152 375 L145 372 Z
+               M143 377 L150 380 L147 386 L140 383 Z"
+            fill="#202936"/>
+      <path d="M145 387 L141 396 L131 416"
+            fill="none" stroke="#96E1FF" stroke-width="2"
+            opacity="0.85"/>
+      <path d="M153 345 L180 303 L188 310" fill="none"
+            stroke="#B7CDE0" stroke-width="1.4"/>
+      <path d="M130 424 L158 400 L175 374"
+            fill="none" stroke="#566B82" stroke-width="1.1"/>
+
+      <!-- Wing fasteners and small inspection panels. -->
+      <path d="M72 323 L79 317 L84 319 L78 325 Z
+               M139 286 L146 279 L150 281 L144 288 Z"
+            fill="#202936"/>
+      <path d="M74 323 L79 319 M141 286 L146 281"
+            fill="none" stroke="#91A9C0" stroke-width="1"/>
+      <ellipse cx="119" cy="337" rx="1.7" ry="1.7" fill="#91A9C0"/>
+      <ellipse cx="150" cy="322" rx="1.5" ry="1.5" fill="#91A9C0"/>
+      <ellipse cx="188" cy="367" rx="1.5" ry="1.5" fill="#91A9C0"/>
+      <ellipse cx="229" cy="346" rx="1.4" ry="1.4" fill="#91A9C0"/>
+      <ellipse cx="204" cy="397" rx="1.3" ry="1.3" fill="#B7CDE0"/>
+      <ellipse cx="223" cy="397" rx="1.3" ry="1.3" fill="#B7CDE0"/>
+    </g>
+
+    <!-- Port-side chined forward fuselage. -->
+    <g id="noseHalf">
+      <path d="M256 22 L242 53 L226 91 L212 124 L195 163
+               L193 185 L204 218 L213 248 L224 266 L239 265
+               L256 237 Z"
+            fill="url(#hull)"/>
+      <path d="M256 22 L242 53 L226 91 L212 124 L195 163
+               L193 185 L199 194 L205 164 L221 124 L235 90
+               L247 54 Z"
+            fill="url(#bevel)"/>
+      <path d="M256 25 L247 55 L235 90 L221 124 L205 164
+               L199 194 L208 217 L214 183 L226 149 L240 101 Z"
+            fill="url(#chine)"/>
+      <path d="M256 30 L248 70 L238 110 L228 145 L223 177
+               L218 204 L228 229 L238 239 L256 232 Z"
+            fill="url(#hull)"/>
+      <path d="M256 26 L248 70 L238 110 L228 145 L223 177"
+            fill="none" stroke="#B7CDE0" stroke-width="1.4"
+            opacity="0.85"/>
+      <path d="M256 25 L242 55 L226 93 L214 124 L197 164"
+            fill="none" stroke="#D1E1F0" stroke-width="1.5"
+            opacity="0.87"/>
+      <path d="M242 71 L248 74 L256 78"
+            fill="none" stroke="#202936" stroke-width="1.8"/>
+      <path d="M242 73 L248 76 L256 80"
+            fill="none" stroke="#91A9C0" stroke-width="0.9"/>
+      <path d="M226 110 L234 114 L229 128 L222 125 Z"
+            fill="#202936"/>
+      <path d="M227 112 L232 115 L229 119 L225 117 Z"
+            fill="#91A9C0" opacity="0.6"/>
+      <path d="M218 130 L224 133 L212 165 L208 182 L203 182
+               L207 160 Z"
+            fill="#101722"/>
+      <path d="M218 134 L221 135 L210 166 L207 178 L205 178
+               L209 161 Z"
+            fill="url(#strip)"/>
+      <path d="M218 136 L210 161"
+            fill="none" stroke="#E2FAFF" stroke-width="1"/>
+      <path d="M200 191 L205 166 L218 132"
+            fill="none" stroke="#91A9C0" stroke-width="1.3"/>
+      <path d="M203 193 L210 185 L214 205 L226 232 L224 250
+               L215 239 L209 218 Z"
+            fill="#202936"/>
+      <path d="M206 195 L209 192 L212 207 L223 233 L222 240
+               L217 234 L211 216 Z"
+            fill="#566B82"/>
+      <path d="M212 213 L218 219 L226 239"
+            fill="none" stroke="#91A9C0" stroke-width="1.2"/>
+      <path d="M220 243 L230 249 L237 258 L226 261 Z"
+            fill="#101722"/>
+      <path d="M223 247 L229 251 L232 255 L226 255 Z"
+            fill="#96E1FF" opacity="0.9"/>
+      <path d="M226 164 L229 150 L235 142 L230 168 L226 199
+               L232 218 L242 231 L241 242 L226 230 L218 207 Z"
+            fill="#101722" opacity="0.88"/>
+      <ellipse cx="212" cy="187" rx="1.5" ry="1.5"
+               fill="#B7CDE0"/>
+      <ellipse cx="220" cy="224" rx="1.2" ry="1.2"
+               fill="#91A9C0"/>
+    </g>
+
+    <!-- Central dorsal spine armor, port half. -->
+    <g id="spineHalf">
+      <path d="M256 227 L235 238 L226 253 L229 288 L235 320
+               L234 357 L239 390 L244 406 L256 425 Z"
+            fill="url(#darkMetal)"/>
+      <path d="M256 236 L237 245 L232 256 L236 289 L242 321
+               L240 355 L244 391 L256 411 Z"
+            fill="url(#hull)"/>
+      <path d="M256 236 L237 245 L232 256 L236 289 L242 321
+               L240 355 L244 391 L250 399 L246 353 L249 318
+               L242 281 L241 256 Z"
+            fill="url(#bevel)"/>
+      <path d="M256 250 L242 259 L244 280 L251 316 L248 354
+               L251 387 L256 396 Z"
+            fill="#293647"/>
+      <path d="M237 269 L242 286 L247 315 L244 351 L246 370"
+            fill="none" stroke="#101722" stroke-width="2"/>
+      <path d="M240 279 L244 294 L247 315 L245 337"
+            fill="none" stroke="#91A9C0" stroke-width="1.2"
+            opacity="0.72"/>
+      <path d="M249 264 L256 259 L256 294 L252 290 Z"
+            fill="#101722"/>
+      <path d="M251 266 L256 263 L256 288 L254 286 Z"
+            fill="#96E1FF"/>
+      <path d="M252 269 L255 267 L255 281"
+            fill="none" stroke="#E2FAFF" stroke-width="1.1"/>
+      <path d="M249 324 L256 319 L256 325 L249 330 Z
+               M248 336 L256 331 L256 337 L248 342 Z
+               M248 348 L256 343 L256 349 L248 354 Z"
+            fill="#101722"/>
+      <path d="M250 325 L256 321 M249 337 L256 333
+               M249 349 L256 345"
+            fill="none" stroke="#566B82" stroke-width="1.2"/>
+    </g>
+  </defs>
+
+  <!-- Rear center keel and inter-engine connection. -->
+  <path d="M226 294 L286 294 L296 368 L280 412 L267 432
+           L256 451 L245 432 L232 412 L216 368 Z"
+        fill="#101722" stroke="#0C1420" stroke-width="3"
+        stroke-linejoin="round"/>
+  <path d="M240 344 L272 344 L276 393 L267 417 L256 443
+           L245 417 L236 393 Z"
+        fill="url(#spine)"/>
+  <path d="M247 372 L265 372 L269 395 L256 435 L243 395 Z"
+        fill="url(#darkMetal)"/>
+  <path d="M251 401 L261 401 L256 426 Z"
+        fill="#566B82"/>
+  <path d="M254 405 L258 405 L256 420 Z"
+        fill="#96E1FF" opacity="0.8"/>
+
+  <!-- Main silhouette and mirrored mechanical assemblies. -->
+  <use xlink:href="#airframeHalf"/>
+  <use xlink:href="#airframeHalf" transform="translate(512 0) scale(-1 1)"/>
+
+  <!-- Subtle directional illumination across the port wing. -->
+  <path d="M37 305 L171 182 L205 154 L179 211 L151 293
+           L130 342 L94 342 L51 323 Z"
+        fill="url(#lightWash)" opacity="0.4"/>
+  <path d="M475 305 L341 182 L307 154 L333 211 L361 293
+           L382 342 L418 342 L461 323 Z"
+        fill="#101722" opacity="0.08"/>
+
+  <!-- Forward fuselage silhouette. -->
+  <path d="M256 20 L272 53 L288 91 L302 124 L320 162
+           L322 185 L310 221 L300 249 L289 269 L281 280
+           L256 295 L231 280 L223 269 L212 249 L202 221
+           L190 185 L192 162 L210 124 L224 91 L240 53 Z"
+        fill="#101722" stroke="#0C1420" stroke-width="4"
+        stroke-linejoin="round"/>
+  <use xlink:href="#noseHalf"/>
+  <use xlink:href="#noseHalf" transform="translate(512 0) scale(-1 1)"/>
+
+  <!-- Needle nose and radar fairing. -->
+  <path d="M256 22 L264 50 L270 77 L267 94 L256 106
+           L245 94 L242 77 L248 50 Z"
+        fill="url(#spine)"/>
+  <path d="M256 22 L256 100 L246 93 L243 77 L249 50 Z"
+        fill="#91A9C0" opacity="0.35"/>
+  <path d="M256 25 L255 77 L256 98"
+        fill="none" stroke="#D1E1F0" stroke-width="1.4"
+        opacity="0.8"/>
+  <path d="M244 78 L256 83 L268 78"
+        fill="none" stroke="#202936" stroke-width="1.8"/>
+  <path d="M244 80 L256 85 L268 80"
+        fill="none" stroke="#91A9C0" stroke-width="1"/>
+  <path d="M251 48 L256 30 L261 48 L256 58 Z"
+        fill="#B7CDE0" opacity="0.55"/>
+  <path d="M254 53 L256 44 L258 53 L256 63 Z"
+        fill="#E2FAFF" opacity="0.85"/>
+  <path d="M251 89 L256 91 L261 89 L256 99 Z"
+        fill="#39495D"/>
+
+  <!-- Cockpit shadow and deep armored cradle. -->
+  <path d="M256 95 L276 121 L291 159 L295 194 L288 219
+           L273 244 L256 256 L239 244 L224 219 L217 194
+           L221 159 L236 121 Z"
+        fill="#0A111D" opacity="0.9"/>
+  <path d="M256 98 L274 121 L287 157 L291 190 L284 217
+           L270 239 L256 249 L242 239 L228 217 L221 190
+           L225 157 L238 121 Z"
+        fill="url(#hull)" stroke="#202936" stroke-width="2"/>
+  <path d="M256 101 L240 124 L228 159 L224 190 L231 215
+           L244 235 L256 245 L242 239 L228 217 L221 190
+           L225 157 L238 121 Z"
+        fill="url(#bevel)"/>
+  <path d="M256 105 L272 127 L283 159 L287 188 L281 212
+           L268 233 L256 241 L244 233 L231 212 L225 188
+           L229 159 L240 127 Z"
+        fill="#0A1725" stroke="#101722" stroke-width="2"/>
+  <ellipse cx="256" cy="172" rx="49" ry="84"
+           fill="url(#glow)" opacity="0.35"/>
+
+  <!-- Faceted cyan crystal canopy. -->
+  <path d="M256 112 L269 130 L280 160 L283 186 L278 209
+           L267 227 L256 234 L245 227 L234 209 L229 186
+           L232 160 L243 130 Z"
+        fill="url(#canopy)" stroke="#96E1FF" stroke-width="2.2"
+        stroke-linejoin="round"/>
+  <path d="M256 112 L269 130 L280 160 L283 186 L278 209
+           L267 227 L256 234 L245 227 L234 209 L229 186
+           L232 160 L243 130 Z"
+        fill="url(#glassLight)"/>
+  <path d="M256 114 L243 132 L233 161 L230 185 L237 194
+           L244 163 L252 138 Z"
+        fill="#E2FAFF" opacity="0.47"/>
+  <path d="M256 115 L269 132 L279 161 L282 185 L273 193
+           L266 158 L260 134 Z"
+        fill="#1979B5" opacity="0.4"/>
+  <path d="M256 117 L264 143 L269 176 L266 201 L256 219
+           L246 201 L243 176 L248 143 Z"
+        fill="#96E1FF" opacity="0.34"/>
+  <path d="M230 185 L237 194 L245 213 L256 222 L267 213
+           L275 194 L282 185 L278 209 L267 227 L256 234
+           L245 227 L234 209 Z"
+        fill="#103B60" opacity="0.63"/>
+  <path d="M237 194 L246 201 L256 206 L266 201 L275 194
+           L267 214 L256 224 L245 214 Z"
+        fill="#1979B5" opacity="0.52"/>
+  <path d="M256 117 L248 143 L243 176 L246 201 L256 220"
+        fill="none" stroke="#E2FAFF" stroke-width="1.3"
+        opacity="0.65"/>
+  <path d="M256 117 L264 143 L269 176 L266 201 L256 220"
+        fill="none" stroke="#96E1FF" stroke-width="1.2"
+        opacity="0.68"/>
+  <path d="M244 131 L254 119 L249 137 L242 158 L238 177
+           L234 184 L235 162 Z"
+        fill="#E2FAFF" opacity="0.8"/>
+  <path d="M253 126 L256 120 L259 137 L258 167 L255 184
+           L252 167 Z"
+        fill="#E2FAFF" opacity="0.42"/>
+  <path d="M236 197 L241 207 L248 217 L256 223 L264 217
+           L271 207 L276 197"
+        fill="none" stroke="#96E1FF" stroke-width="2"
+        stroke-linecap="round"/>
+  <path d="M243 132 L233 161 L230 185 L235 208"
+        fill="none" stroke="#E2FAFF" stroke-width="2"
+        stroke-linecap="round"/>
+  <path d="M269 132 L279 161 L282 185 L277 208"
+        fill="none" stroke="#96E1FF" stroke-width="1.3"
+        stroke-linecap="round"/>
+  <path d="M240 148 L244 137 L247 133"
+        fill="none" stroke="#FFFFFF" stroke-width="2.8"
+        stroke-linecap="round" opacity="0.87"/>
+  <path d="M237 157 L238 153" fill="none"
+        stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"
+        opacity="0.8"/>
+
+  <!-- Cockpit rear collar and restraint plating. -->
+  <path d="M229 211 L240 226 L256 236 L272 226 L283 211
+           L279 225 L269 240 L256 248 L243 240 L233 225 Z"
+        fill="url(#spine)" stroke="#202936" stroke-width="1.4"/>
+  <path d="M233 219 L242 230 L256 239 L270 230 L279 219"
+        fill="none" stroke="#B7CDE0" stroke-width="1.5"/>
+  <path d="M244 236 L256 244 L268 236 L264 244 L256 250
+           L248 244 Z"
+        fill="#101722"/>
+  <path d="M251 242 L256 245 L261 242 L256 248 Z"
+        fill="#96E1FF"/>
+
+  <!-- Spine, rear service panels and axial energy channel. -->
+  <use xlink:href="#spineHalf"/>
+  <use xlink:href="#spineHalf" transform="translate(512 0) scale(-1 1)"/>
+  <path d="M235 241 L242 236 L256 245 L270 236 L277 241
+           L272 252 L256 260 L240 252 Z"
+        fill="url(#spine)" stroke="#202936" stroke-width="1.8"/>
+  <path d="M239 242 L256 252 L273 242"
+        fill="none" stroke="#B7CDE0" stroke-width="1.5"/>
+  <path d="M245 247 L256 254 L267 247 L265 252 L256 257
+           L247 252 Z"
+        fill="#101722"/>
+  <path d="M250 251 L256 254 L262 251"
+        fill="none" stroke="#96E1FF" stroke-width="1.7"/>
+  <ellipse cx="256" cy="277" rx="16" ry="33"
+           fill="url(#glow)" opacity="0.38"/>
+  <path d="M254 264 L258 264 L258 285 L256 291 L254 285 Z"
+        fill="#E2FAFF"/>
+  <path d="M253 299 L256 296 L259 299 L258 311 L256 315
+           L254 311 Z"
+        fill="#101722"/>
+  <path d="M255 300 L257 300 L257 310 L256 312 L255 310 Z"
+        fill="#96E1FF"/>
+  <path d="M245 358 L256 364 L267 358 L266 371 L256 382
+           L246 371 Z"
+        fill="#101722" stroke="#566B82" stroke-width="1.2"/>
+  <path d="M248 362 L256 367 L264 362 L263 369 L256 376
+           L249 369 Z"
+        fill="url(#spine)"/>
+  <path d="M252 366 L256 369 L260 366 L256 373 Z"
+        fill="#96E1FF"/>
+  <path d="M246 386 L256 399 L266 386 L264 399 L256 412
+           L248 399 Z"
+        fill="#101722"/>
+  <path d="M250 394 L256 402 L262 394 L256 409 Z"
+        fill="#566B82"/>
+  <path d="M253 401 L256 405 L259 401 L256 408 Z"
+        fill="#96E1FF"/>
+
+  <!-- Thin, cool rim on the illuminated outer contour. -->
+  <path d="M255 22 L241 54 L225 92 L211 125 L195 160
+           L174 178 L106 242 L32 306 L29 314"
+        fill="none" stroke="#B7CDE0" stroke-width="1.2"
+        stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+  <path d="M258 26 L272 57 L288 95 L302 128 L318 163"
+        fill="none" stroke="#91A9C0" stroke-width="1.1"
+        stroke-linecap="round" opacity="0.5"/>
+  <path d="M338 178 L406 242 L480 306 L483 314"
+        fill="none" stroke="#91A9C0" stroke-width="1.1"
+        stroke-linecap="round" opacity="0.65"/>
+</svg>

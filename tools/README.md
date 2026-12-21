@@ -15,6 +15,17 @@
 - `make_demo_asset.py` — regenerates the original low-poly showcase model
   `assets/models/demo_ship.gltf` (embedded-mesh glTF, 36 vertices / 12 triangles,
   with a looping hover animation). Requires Python 3.
+- `review_sprite.py` — rasterizes and reviews an SVG sprite against
+  `docs/ART_DIRECTION.md`: validates the SVG rules (canvas, forbidden elements,
+  local references), renders 512/256/128/64 px previews with `rsvg-convert`,
+  measures coverage, bounding box, margins, clipping, mirror symmetry, centre
+  offset and signature-colour share, and writes dark/bright/64 px previews to
+  `build-mingw/artcheck/`. Requires `rsvg-convert`
+  (`mingw-w64-ucrt-x86_64-librsvg`), `ffmpeg` and Python 3. Usage:
+  ```bash
+  export PATH="/c/msys64/ucrt64/bin:$PATH"
+  python tools/review_sprite.py assets/art/svg/player_raptor.svg
+  ```
 
 Future tools may include:
 - Asset validation.

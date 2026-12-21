@@ -247,6 +247,7 @@ Full details and acceptance criteria: [docs/ROADMAP.md](docs/ROADMAP.md).
 | [docs/MULTIPLAYER_DESIGN.md](docs/MULTIPLAYER_DESIGN.md) | Local co-op rules and adopted defaults |
 | [docs/LOCALIZATION_DESIGN.md](docs/LOCALIZATION_DESIGN.md) | Localization requirements, shaping pipeline and RTL notes |
 | [docs/ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md) | Asset sources, shader compilation, glTF pipeline |
+| [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) | Final ship/enemy art brief, palettes, SVG sprite rules, review checklist and review log |
 | [docs/PHASE_0_ASSESSMENT.md](docs/PHASE_0_ASSESSMENT.md) | Initial repository and toolchain assessment |
 | [tests/README.md](tests/README.md) | Test suite descriptions and how to run them |
 | [MASTER_PROMPT.md](MASTER_PROMPT.md) | Original project brief and production requirements |
