@@ -75,9 +75,9 @@ real-world military insignia.
 | `enemy_drone.svg` | 512 | ↓ | Light trooper chicken: rounded body, short spread wings, three tail feathers, oversized head with comb/beak, dark visor with orange eyes, segmented graphite armor, two orange rank stripes, twin-thruster backpack, single centreline laser-egg launcher with orange muzzle (fires one egg straight down) | feathers `#F2F1E9` `#A9B8CA`; armor `#394658`; accent `#FF9A3C`; beak `#FFC14D`; comb `#E74743` |
 | `enemy_weaver.svg` | 512 | ↓ | Recon sniper chicken: slim teardrop body, long swept V wings, layered flight feathers, streamlined helmet with oversized green targeting scope, light recon armor, narrow precision launcher with green focusing collar (fires one aimed egg) | feathers `#E8F0EC` `#96AFB2`; armor `#293E49` `#476069`; accent `#7CF29A`; scope `#D9FFE2` |
 | `enemy_lancer.svg` | 512 | ↓ | Heavy shock trooper chicken: broad near-hexagonal body, oversized shoulders, thick armored wings, squared helmet with purple visor and armored beak, heavy breastplate, twin shoulder cannon pods (≈18° outward) + central belly launcher (fires a 3-egg spread) | feathers `#E7E2ED` `#A195B4`; armor `#302F47` `#514F70`; accent `#B06CFF`; core `#EDD9FF` |
-| `projectile_egg_orange.svg` | 128 | ↓ | Drone plasma bolt ("laser egg"): falling teardrop — rounded white-hot bulb leading at the bottom, sharp tail at the top, short energy wake trailing upward | glow `#FF6024`, shell `#FF9A3C`, plasma `#FFD693`, core `#FFF9E9` |
-| `projectile_egg_green.svg` | 128 | ↓ | Weaver plasma bolt: same geometry, green family | glow `#28DB78`, shell `#7CF29A`, plasma `#BAFFCB`, core `#F1FFF5` |
-| `projectile_egg_purple.svg` | 128 | ↓ | Lancer plasma bolt: same geometry, purple family | glow `#803AFF`, shell `#B06CFF`, plasma `#DAB4FF`, core `#FCF4FF` |
+| `projectile_egg_orange.svg` | 128 | ↓ | Drone laser egg: a glowing **chicken-egg** silhouette (upright ovoid — broad rounded bottom leading, narrower rounded top trailing, both ends round, **no point, no flame wake, no trail**), white-hot core, orange plasma shell, dark contour | glow `#FF6024`, shell `#FF9A3C`, plasma `#FFD693`, core `#FFF9E9` |
+| `projectile_egg_green.svg` | 128 | ↓ | Weaver laser egg: same egg geometry, green family | glow `#28DB78`, shell `#7CF29A`, plasma `#BAFFCB`, core `#F1FFF5` |
+| `projectile_egg_purple.svg` | 128 | ↓ | Lancer laser egg: same egg geometry, purple family | glow `#803AFF`, shell `#B06CFF`, plasma `#DAB4FF`, core `#FCF4FF` |
 
 Weapon readability rules: one obvious orange aperture on the Drone, a prominent
 green optic on the Weaver, three bright purple muzzles on the Lancer. Enemy eggs
@@ -175,32 +175,40 @@ Engine constraints to keep in mind when integrating:
 | `enemy_weaver.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 276 shapes, 23 gradients, 12 `<use>`, 50 KB; coverage 36.9%; bbox (17,24)–(494,482); margins 17/24/17/29 px; symmetry 100%; centre offset (0, −2.5) px; signature green 2.2% of opaque pixels (low end, still above the 2% gate); no forbidden elements or filters | Lean recon sniper chicken facing DOWN: long swept V wings with four staggered white primaries per side, green channel strips along the leading-edge recon spars, three-feather tail fan, tapered teardrop body with side harness, swept red crest, continuous dark visor with one narrow green slit eye on the left and an oversized green monocular scope over the right eye (attachment arm + adjustment wheel + segmented retaining ring + luminous lens with highlight), golden downward beak with red wattles and white cheek tufts, and a single long narrow launcher ending in a green focusing collar and a green-lit bore at the bottom centreline. Reads clearly as a different silhouette from the Drone: 36.9% coverage vs 52.1%, swept wings vs round body; at 64 px the V-wings, red crest, orange beak, green scope disc and green muzzle all survive, while the left slit eye merges into the visor (acceptable — the scope is the identity). Green is the sparsest signature so far; if more faction colour is wanted at runtime, brighten the wing channels or dorsal spine locally rather than re-requesting. At the existing 1.75-unit Weaver quad the 477 px wingspan will be the widest enemy on screen — trim `enemyDrawSize(Weaver)` slightly on integration. |
 | `enemy_lancer.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 289 shapes, 20 gradients, 32 `<use>`, 56 KB; coverage 62.4%; bbox (11,24)–(500,479); margins 11/24/11/32 px; symmetry 100%; centre offset (0, −4.0) px; signature purple 3.1% of opaque pixels; no forbidden elements or filters | Heavy shock-trooper chicken facing DOWN: broad near-hexagonal torso, enormous chamfered shoulder pauldrons with purple outer bands and recessed bolts, squared cut-corner helmet with layered crown plates, red three-lobed comb through the crown rail, purple wraparound visor with two wide glowing optical slits and a reinforced bridge, gold armored downward beak with gunmetal side guards and red wattles, thick white cheek tufts, folded armored wings forming the widest silhouette. Three clearly separated purple-ringed muzzles at the bottom: two shoulder cannons rotated ±18° (each with breech, ribbed barrel, recoil clamp, flared faceted housing and a recessed dark bore) and one central belly launcher straight down. Reads unmistakably as the heavy class: 62.4% coverage vs Weaver 36.9% and Drone 52.1%; at 64 px the three purple rings, red comb, purple eyes and gold beak all survive while the armor detail collapses into a solid heavy mass. Chicken identity is carried mostly by the beak, comb and cheek feathers — the folded wings are nearly all armor, which is acceptable for the heavy archetype. Widest sprite so far (489 px): trim `enemyDrawSize(Lancer)` on integration. |
 | `projectile_egg_orange.svg` (v1, egg shape — withdrawn) | 2026-12-21 | **Withdrawn** (direction reversed) | First render PASSed (34 shapes, 13 gradients, 11 KB; coverage 49.6%; margins 13/10/13/10 px; symmetry 100%; orange 20.9%) — file deleted | The first orange egg had a rounded top with a flame wake at the top and a tapered point at the bottom, so at gameplay size it read as an egg with flames on it rather than a projectile. Reversed by request: the sprite must be a **falling teardrop** — round white-hot bulb leading at the bottom, sharp point trailing at the top, short energy wake trailing upward from the tail. The three eggs are re-requested together in one reply (three code blocks) since each file is tiny. |
-| `projectile_egg_orange.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 28 shapes, 8 gradients, 0 `<use>`, 6.7 KB; coverage 46.8%; bbox (13,11)–(114,116); margins 13/11/13/11 px; symmetry 100%; centre offset (0, 0) px; signature orange 20.6% of opaque pixels; no forbidden elements or filters | Falling teardrop facing DOWN: sharp tail point at the top (y≈23) with a short three-tongued energy wake streaming upward behind it, widening into a broad round leading bulb at the bottom (y≈84–116) with a white-hot core, bold dark warm contour (#2A0E12) and curved refractive highlights. At 64 px it reads immediately as a glowing comet-like drop with a flame tail — no longer egg-like. Wake sits at the top (behind the projectile), as specified. |
-| `projectile_egg_green.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 28 shapes, 8 gradients, 0 `<use>`, 6.7 KB; coverage 46.8%; bbox (13,11)–(114,116); margins 13/11/13/11 px; symmetry 100%; centre offset (0, 0) px; signature green 19.9% of opaque pixels; no forbidden elements or filters | Identical geometry to the orange teardrop (same 6,684 bytes, same bbox and metrics), recoloured to the Weaver green family (#28DB78 / #7CF29A / #BAFFCB / #F1FFF5, dark contour #0E2A1C). Perceived brightness matches the orange variant. |
-| `projectile_egg_purple.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 28 shapes, 8 gradients, 0 `<use>`, 6.7 KB; coverage 46.8%; bbox (13,11)–(114,116); margins 13/11/13/11 px; symmetry 100%; centre offset (0, 0) px; signature purple 22.2% of opaque pixels; no forbidden elements or filters | Identical geometry to the orange teardrop, recoloured to the Lancer purple family (#803AFF / #B06CFF / #DAB4FF / #FCF4FF, dark contour #1A0E2E). All three projectiles are interchangeable in code — one texture, three colours. |
+| `projectile_egg_orange.svg` (v2, teardrop — withdrawn) | 2026-12-21 | **Withdrawn** (wrong shape) | PASSed (28 shapes, 8 gradients, 6.7 KB; coverage 46.8%; margins 13/11/13/11 px; orange 20.6%) — files deleted | A pointed top with an upward flame wake and a round bottom made the projectile read as a **falling teardrop/comet**, not a chicken egg — the opposite of the brief. The "reverse it" request was misread: the requirement is simply that enemy bullets must look like **eggs**. Definitive rule: upright ovoid egg, broad rounded bottom (leading), narrower rounded top (trailing), both ends round, no point, no flame wake, no trail. |
+| `projectile_egg_green.svg` (v2, teardrop — withdrawn) | 2026-12-21 | **Withdrawn** (wrong shape) | PASSed (identical geometry to orange v2, green 19.9%) — file deleted | Same teardrop problem; will be re-requested with the egg rule. |
+| `projectile_egg_purple.svg` (v2, teardrop — withdrawn) | 2026-12-21 | **Withdrawn** (wrong shape) | PASSed (identical geometry to orange v2, purple 22.2%) — file deleted | Same teardrop problem; will be re-requested with the egg rule. |
 | `player_raptor_2.svg` | 2026-12-21 | **Accepted** (derived locally) | PASS — 217 shapes, 20 gradients, 6 `<use>`, 35 KB; coverage 42.1%; bbox (23,18)–(488,479); margins 23/18/23/32 px; symmetry 100%; centre offset (0, −7) px; signature amber 4.8% of opaque pixels; no forbidden elements or filters | Raptor geometry untouched; only the 12 cyan emissive hex codes swapped to the amber family (#96E1FF→#FFC882, #E2FAFF→#FFF2D8, #1979B5→#B85D28, #42BBEE→#F0A24E, #3996CE→#D98B3A, #299AD6→#E08F3C, #4DB9ED→#F2AE62, #55C9FF→#FFDCA6, #146195→#8A4A1E, #103B60→#5A2E14, #124468→#6E3A18, #0C2134→#3A2110). Hull stays blue-grey; canopy, vents and nozzles read warm amber. |
 
 ## 6. Lessons and next steps
 
 - The SVG route worked: the model cannot output images, but it can write detailed
   vector art. Keep asking for one asset per reply.
-- The full SVG set is complete: 7 model-generated sprites (Raptor, Drone,
-  Weaver, Lancer, three teardrop projectiles) plus `player_raptor_2.svg`
-  derived locally. Remaining work is engineering, not art: rasterize runtime
-  PNGs into `assets/art/png/` (128 px, no mipmaps), load them in `GameScene`
-  with the procedural fallback, use white tint for players (the sprite carries
-  its own colour; keep the tint only for shield/aura), trim
-  `enemyDrawSize` (Drone 1.45, Weaver 1.75, Lancer 2.25) for the new
-  footprints, swap enemy shots to the projectile sprites rotated by
-  `atan2(vy, vx) − π/2`, rebuild, re-run the 92 tests and refresh the README
-  screenshots.
-- Requesting small assets in batches worked: the three ~7 KB projectiles came
-  back in one reply with identical geometry and only the palette changed.
-- Projectile shape rule (learned from the withdrawn first egg): a rounded
-  top with a wake on top and a point at the bottom reads as an **egg**. Draw a
-  **falling teardrop** instead — round bulb leading at the bottom, sharp tail
-  at the top, energy wake trailing upward from the tail. Keep the bold dark
-  contour for bright-background readability.
+- The SVG set is complete except the three enemy projectiles: 5 accepted sprites
+  (Raptor, Drone, Weaver, Lancer, amber Raptor-2). Once the laser eggs are
+  accepted, the remaining work is engineering, not art: rasterize runtime PNGs
+  into `assets/art/png/` (128 px, no mipmaps), load them in `GameScene` with
+  the procedural fallback, use white tint for players (the sprite carries its
+  own colour; keep the tint only for shield/aura), trim `enemyDrawSize`
+  (Drone 1.45, Weaver 1.75, Lancer 2.25) for the new footprints, swap enemy
+  shots to the projectile sprites rotated by `atan2(vy, vx) − π/2`, rebuild,
+  re-run the 92 tests and refresh the README screenshots.
+- Requesting small assets in batches works: ask for all three projectiles in one
+  reply (three SVG code blocks, ~7 KB each), identical geometry, palette only.
+- **Projectile shape rule — definitive (two failed attempts):** the enemy
+  bullets are the chickens' **laser eggs**, and they must look like **eggs**.
+  - Correct: an upright **ovoid** — think of a chicken egg standing on its broad
+    end: widest around 60–65 % down, broad smoothly rounded bottom (leading),
+    narrower but still **rounded** top (trailing), height ≈ 92 px, width ≈ 64 px
+    on the 128 canvas.
+  - Forbidden: any sharp point or tapered tip, any flame wake / comet tail /
+    trail, teardrop silhouette, rocket or bullet shape. A pointed top with a
+    wake and a round bottom reads as a falling tear; a round top with a wake
+    and a pointed bottom reads as an egg-with-fire — both were rejected.
+  - Energy look: white-hot core, coloured plasma shell gradient, bold dark
+    contour, soft outer bloom contained in the canvas, small specular arcs.
+  - No eggshell cracks/spots, no text, no eyes; nothing that could be mistaken
+    for a player laser bolt.
 - All three enemies are accepted with the same recipe (one asset per reply,
   mirrored `<g>`/`<use>` groups, radial-gradient glows, and a shared `<g id="cannon">`
   stamped three times for the Lancer's spread-fire telegraph). The model's own
