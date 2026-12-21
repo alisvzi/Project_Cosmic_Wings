@@ -70,7 +70,7 @@ private:
                    float size, float lifetime);
     void drawShip(const gameplay::Player& player, float timeSeconds);
     void drawAdditiveEffects(const gameplay::Player& player, float timeSeconds);
-    void drawEnemies(const renderer::ShaderHandles& shaders);
+    void drawEnemies(const renderer::ShaderHandles& shaders, float timeSeconds);
     void drawEnemyShots(const renderer::ShaderHandles& shaders);
     void drawPlayerBolts(const renderer::ShaderHandles& shaders);
     void drawPickups(const renderer::ShaderHandles& shaders, float timeSeconds);

@@ -19,6 +19,8 @@ uniform vec4 u_spriteParams;
 //   v_fxParams1.z = dissolve amount (0 = solid, 1 = gone) with a hot burn edge
 //   v_fxParams1.w = emissive pulse amplitude
 //   v_fxColor.rgb = rim / burn colour, v_fxColor.a = rim tint alpha
+//   v_color0.rgb  = vertex tint, applied last so a desaturated texture
+//                   (saturation 0) takes its hue from the tint (accent-coloured bolts)
 
 float lumaOf(vec3 c)
 {
@@ -38,7 +40,7 @@ void main()
     vec2 uv = v_texcoord0 + v_fxParams1.xy * time;
 
     vec4 tex = texture2D(s_texColor, uv);
-    vec4 color = tex * v_color0;
+    vec3 rgb = tex.rgb;
 
     // Dissolve: noise threshold with a hot burn rim on the remaining edge.
     float dissolve = v_fxParams1.z;
@@ -52,31 +54,31 @@ void main()
         }
         float burn = smoothstep(threshold, threshold + 0.09, n);
         vec3 hot = v_fxColor.rgb * 2.4 + vec3(0.35, 0.22, 0.08);
-        color.rgb = mix(hot, color.rgb, burn);
+        rgb = mix(hot, rgb, burn);
     }
 
     // Posterize: quantize luminance into flat bands while preserving hue.
     float bands = v_fxParams0.x;
     if (bands > 0.5)
     {
-        float l = lumaOf(color.rgb);
+        float l = lumaOf(rgb);
         float q = (floor(l * bands) + 0.5) / bands;
-        color.rgb = color.rgb * (q / max(l, 0.0001));
+        rgb = rgb * (q / max(l, 0.0001));
     }
 
     // Saturation.
-    float l2 = lumaOf(color.rgb);
-    color.rgb = mix(vec3_splat(l2), color.rgb, v_fxParams0.y);
+    float l2 = lumaOf(rgb);
+    rgb = mix(vec3_splat(l2), rgb, v_fxParams0.y);
 
     // Emissive: bright pixels (luma mask) self-illuminate so the bloom chain
     // catches them; the pulse term makes energy surfaces breathe.
     float emissive = v_fxParams0.z;
     if (emissive > 0.0001)
     {
-        float l = lumaOf(color.rgb);
+        float l = lumaOf(rgb);
         float mask = smoothstep(0.42, 0.92, l);
         float pulse = 1.0 + v_fxParams1.w * sin(time * 6.0 + (uv.x + uv.y) * 6.0);
-        color.rgb = color.rgb + color.rgb * mask * emissive * pulse;
+        rgb = rgb + rgb * mask * emissive * pulse;
     }
 
     // Neon rim: inner outline where the alpha channel drops to a neighbour,
@@ -91,10 +93,15 @@ void main()
         float aW = texture2D(s_texColor, uv - vec2(d.x, 0.0)).a;
         float aMin = min(min(aN, aS), min(aE, aW));
         float edge = clamp((tex.a - aMin) * 3.0, 0.0, 1.0);
-        color.rgb = color.rgb + v_fxColor.rgb * edge * rim;
+        rgb = rgb + v_fxColor.rgb * edge * rim;
     }
+
+    // Vertex tint (and alpha) last: white tint leaves everything as-is, while
+    // an accent tint recolours a desaturated sprite (weapon-coloured bolts).
+    rgb = rgb * v_color0.rgb;
+    float alpha = tex.a * v_color0.a;
 
     // Premultiplied output so the same shader works with both alpha blending
     // (ONE, INV_SRC_ALPHA) and additive blending (ONE, ONE).
-    gl_FragColor = vec4(color.rgb * color.a, color.a);
+    gl_FragColor = vec4(rgb * alpha, alpha);
 }

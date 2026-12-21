@@ -707,7 +707,7 @@ void GameScene::drawAdditiveEffects(const gameplay::Player& player, float timeSe
     }
 }
 
-void GameScene::drawEnemies(const renderer::ShaderHandles& shaders) {
+void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSeconds) {
     const auto& enemies = session_.enemies().enemies();
     for (int archetypeIndex = 0; archetypeIndex < gameplay::kEnemyArchetypeCount;
          ++archetypeIndex) {
@@ -739,11 +739,35 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders) {
                              renderer::BlendMode::Alpha);
                 started = true;
             }
-            renderer::SpriteDraw sprite;
-            sprite.position = enemy.position;
             const float size = enemyDrawSize(enemy.archetype, art);
-            sprite.size = {size, size};
-            sprite.rotation = 0.0f;
+            // Per-enemy phase so a formation never moves in lockstep.
+            const float phase =
+                static_cast<float>(enemy.slot) * 1.37f + enemy.position.x * 0.55f;
+            glm::vec2 position = enemy.position;
+            glm::vec2 spriteSize{size, size};
+            float rotation = 0.0f;
+            if (enemy.archetype == gameplay::EnemyArchetype::Lancer) {
+                // Heavy armoured chassis (folded wings): the whole hull rocks and
+                // bobs like a hovering gunship instead of flapping.
+                const float rock = timeSeconds * 2.6f + phase;
+                rotation = 0.055f * std::sin(rock);
+                position.y += 0.035f * std::sin(rock * 1.3f + 0.8f);
+            } else {
+                // Winged troopers (Drone, Weaver): the wings beat as a
+                // horizontal squash/stretch with a small counter-bob.
+                const bool weaver = enemy.archetype == gameplay::EnemyArchetype::Weaver;
+                const float flapPhase = timeSeconds * (weaver ? 31.0f : 39.0f) + phase;
+                const float flap = std::sin(flapPhase);
+                const float amp = weaver ? 0.075f : 0.060f;
+                spriteSize.x = size * (1.0f + amp * flap);
+                spriteSize.y = size * (1.0f - amp * 0.5f * flap);
+                rotation = 0.028f * std::sin(flapPhase + 1.1f);
+                position.y += 0.02f * std::sin(flapPhase * 0.5f + 0.4f);
+            }
+            renderer::SpriteDraw sprite;
+            sprite.position = position;
+            sprite.size = spriteSize;
+            sprite.rotation = rotation;
             sprite.color = renderer::packRgba(255, 255, 255, 255);
             sprite.depth = 0.01f;
             if (art) {
@@ -848,6 +872,12 @@ void GameScene::drawPlayerBolts(const renderer::ShaderHandles& shaders) {
         if (!playerBoltArt_[static_cast<std::size_t>(owner)]) {
             continue;
         }
+        // Bolts take the accent colour of the weapon beacon the player is
+        // currently carrying (Pulse Repeater cyan, Nova Scatter gold, Prism
+        // Lance magenta, Cinder Mortar ember, Arc Coil teal).
+        const gameplay::WeaponDef& weaponDef =
+            session_.config().weapons.forType(session_.player(owner).weapon().type);
+        const std::uint32_t boltColor = rgbFrom(weaponDef.accent, 255);
         bool any = false;
         for (const gameplay::Projectile& projectile : projectiles) {
             if (projectile.alive && projectile.owner == owner) {
@@ -890,11 +920,15 @@ void GameScene::drawPlayerBolts(const renderer::ShaderHandles& shaders) {
             bolt.position = projectile.position;
             bolt.size = size;
             bolt.rotation = rotation;
-            bolt.color = renderer::packRgba(255, 255, 255, 240);
+            bolt.color = boltColor;
             bolt.depth = 0.05f;
-            bolt.fx.saturation = 1.1f;
-            bolt.fx.emissive = 0.30f;
-            bolt.fx.pulse = 0.25f;
+            // Desaturate the lance art to luminance and let the accent tint
+            // supply the hue. Emissive is kept low: the additive blend already
+            // brightens the core, and a strong boost pushes every channel past
+            // the tonemap shoulder, which would wash the colour out to white.
+            bolt.fx.saturation = 0.0f;
+            bolt.fx.emissive = 0.08f;
+            bolt.fx.pulse = 0.15f;
             batch_.draw(bolt);
         }
         batch_.end();
@@ -1131,7 +1165,7 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
     drawPickups(shaders, timeSeconds);
 
     // Enemies, grouped per archetype texture.
-    drawEnemies(shaders);
+    drawEnemies(shaders, timeSeconds);
 
     // Additive glow layer: shield/overdrive halos, pickup glows, enemy hit
     // flashes, soft halos behind enemy eggs and procedural projectile fallbacks.
@@ -1177,8 +1211,11 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
             playerBoltArt_[static_cast<std::size_t>(std::clamp(projectile.owner, 0, 1))]) {
             continue;
         }
-        // Procedural fallback for players whose bolt art is missing.
-        const PlayerVisuals visuals = visualsFor(projectile.owner);
+        // Procedural fallback for players whose bolt art is missing; the outer
+        // bolt uses the same weapon accent colour as the art path.
+        const int ownerSlot = std::clamp(projectile.owner, 0, 1);
+        const gameplay::WeaponDef& fallbackDef =
+            session_.config().weapons.forType(session_.player(ownerSlot).weapon().type);
         glm::vec2 boltSize{0.6f, 1.35f};
         glm::vec2 coreSize{0.28f, 0.7f};
         switch (static_cast<gameplay::ShotVisual>(projectile.visual)) {
@@ -1208,7 +1245,7 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
         bolt.position = projectile.position;
         bolt.size = boltSize;
         bolt.rotation = rotation;
-        bolt.color = renderer::packRgba(visuals.r, visuals.g, visuals.b, 235);
+        bolt.color = rgbFrom(fallbackDef.accent, 235);
         bolt.depth = 0.05f;
         batch_.draw(bolt);
 
