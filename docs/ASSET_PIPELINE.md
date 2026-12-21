@@ -70,14 +70,37 @@ Do not use unlicensed assets in a distributable build.
   atlas). The Phase 2 demo scene uses generated procedural textures (ship
   sprite, radial glow, 1x1 white), so it needs no binary art files.
 
+### Derived enemy animation layers — `tools/derive_enemy_layers.py`
+- The three enemy sprites are split into rigid, hinged layers so wings can
+  flap around the wing root and the head can rock at the neck (TD-025). The
+  tool reads `assets/art/svg/enemy_{drone,weaver,lancer}.svg`, copies the
+  source `<defs>` into every output and writes full-canvas 512x512 layers to
+  `assets/art/svg/layers/`:
+  - `enemy_drone_{base,wing,over,head}.svg`
+  - `enemy_weaver_{base,wing,over,head}.svg`
+  - `enemy_lancer_{base,head}.svg`
+  Layers keep the original paint order (base -> wing -> over -> head); the
+  mirrored `<use>` copies are dropped and the runtime mirrors the port wing
+  layer for the starboard wing. `--check` validates that every top-level node
+  of the source is assigned to exactly one layer (or deliberately dropped).
+  Pivots (wing root, neck) are in the tool's `PIVOTS` table and mirrored by
+  `k*Pivot` constants in `src/app/GameScene.cpp`; edit the source SVGs, not
+  the derived files, then re-run the tool. The source SVGs are never modified.
+- Usage: `python tools/derive_enemy_layers.py` (idempotent), then
+  `python tools/rasterize_sprites.py --force --only enemy_drone_base,...` (or
+  just the default rasterizer run, which now also discovers `layers/*.svg`).
+
 ### Vector sprite rasters — `tools/rasterize_sprites.py`
-- The 122 SVGs in `assets/art/svg/` are the single source of truth. The tool
+- The 122 source SVGs in `assets/art/svg/` (plus the 10 derived layer SVGs in
+  `assets/art/svg/layers/`) are the single source of truth. The tool
   rasterizes every SVG with `rsvg-convert` at **2x its authored canvas**
   (512 -> 1024 px, 256 -> 512 px, 128 -> 256 px, 64 -> 128 px;
   1024x576 -> 2048x1152) into `assets/art/png/`:
   `<stem>_<size>.png` for square canvases and `<stem>_<w>x<h>.png` for
   non-square ones (e.g. `player_raptor_1024.png`, `pickup_star_core_256.png`,
-  `bg_space_far_2048x1152.png`). Total ≈ 12 MiB for the full set.
+  `bg_space_far_2048x1152.png`, `enemy_drone_wing_1024.png`). The rasterized
+  set is 132 PNGs ≈ 14.3 MiB (122 source sprites + 10 derived enemy layers);
+  the directory also keeps the six legacy 64 px pickup fallbacks.
 - Usage: `python tools/rasterize_sprites.py` (incremental: outputs newer than
   their SVG are skipped; `--force` re-renders everything, `--only a,b` limits
   the set, `--scale` changes the multiplier, `--list` prints the plan).

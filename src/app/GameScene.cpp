@@ -118,6 +118,48 @@ float enemyDrawSize(gameplay::EnemyArchetype archetype, bool art) {
     return 1.5f;
 }
 
+// Hinge pivots of the derived enemy layers, in the 512x512 authored canvas
+// (pixels, y down). They mirror PIVOTS in tools/derive_enemy_layers.py: the
+// wing pivots sit on the wing-root edge of the port wing group, the neck
+// pivots under the jaw/wattles so the head rocks like a bobblehead.
+constexpr float kEnemyCanvas = 512.0f;
+constexpr glm::vec2 kDroneWingPivot{186.0f, 255.0f};
+constexpr glm::vec2 kWeaverWingPivot{209.0f, 260.0f};
+constexpr glm::vec2 kDroneNeckPivot{256.0f, 340.0f};
+constexpr glm::vec2 kWeaverNeckPivot{256.0f, 335.0f};
+constexpr glm::vec2 kLancerNeckPivot{256.0f, 330.0f};
+
+// Builds the draw for one layer of an enemy sprite. `body` carries the shared
+// canvas transform (centre, square size, hull rotation, FX); the layer keeps
+// that transform but hinges around `pivotPx` by `angle` radians (CCW). With
+// `mirror` the layer is flipped across the canvas centre line - the port wing
+// art doubles as the starboard wing - and the hinge is mirrored with it
+// (negative width + negated rotation). Because the quad is rotated around the
+// pivot rather than its own centre, the layer's centre is offset by
+// R(bodyRot) * (q - R(a) * q), where q is the pivot in the (mirrored) sprite's
+// local frame and a = mirror ? -angle : angle.
+renderer::SpriteDraw hingeLayer(const renderer::SpriteDraw& body, glm::vec2 pivotPx,
+                                float angle, bool mirror) {
+    const float size = body.size.x;
+    const glm::vec2 local{(pivotPx.x - kEnemyCanvas * 0.5f) / kEnemyCanvas * size,
+                          -(pivotPx.y - kEnemyCanvas * 0.5f) / kEnemyCanvas * size};
+    const float sign = mirror ? -1.0f : 1.0f;
+    const glm::vec2 q{sign * local.x, local.y};
+    const float a = sign * angle;
+    const float ca = std::cos(a);
+    const float sa = std::sin(a);
+    const glm::vec2 hinge{q.x - (q.x * ca - q.y * sa), q.y - (q.x * sa + q.y * ca)};
+    const float cb = std::cos(body.rotation);
+    const float sb = std::sin(body.rotation);
+    renderer::SpriteDraw layer = body;
+    layer.size.x = sign * size;
+    layer.rotation = body.rotation + a;
+    layer.position =
+        body.position +
+        glm::vec2(hinge.x * cb - hinge.y * sb, hinge.x * sb + hinge.y * cb);
+    return layer;
+}
+
 // Delivered enemy egg art per archetype (orange / green / purple family).
 const char* enemyEggStem(int archetypeIndex) {
     switch (static_cast<gameplay::EnemyArchetype>(archetypeIndex)) {
@@ -315,6 +357,30 @@ bool GameScene::createTextures(std::string* errorOut) {
     enemyArt_[1] = loadArtTexture(enemyWeaverTexture_, "enemy_weaver", {"_1024.png"}, "weaver");
     enemyArt_[2] = loadArtTexture(enemyLancerTexture_, "enemy_lancer", {"_1024.png"}, "lancer");
 
+    // Derived animation layers (wing/head splits of the same SVGs). Any layer
+    // that is missing simply leaves the archetype on the whole-sprite path.
+    {
+        EnemyLayers& drone = enemyLayers_[0];
+        drone.hasBase = loadArtTexture(drone.base, "enemy_drone_base", {"_1024.png"}, "drone base");
+        drone.hasWing = loadArtTexture(drone.wing, "enemy_drone_wing", {"_1024.png"}, "drone wing");
+        drone.hasOver = loadArtTexture(drone.over, "enemy_drone_over", {"_1024.png"}, "drone over");
+        drone.hasHead = loadArtTexture(drone.head, "enemy_drone_head", {"_1024.png"}, "drone head");
+        EnemyLayers& weaver = enemyLayers_[1];
+        weaver.hasBase =
+            loadArtTexture(weaver.base, "enemy_weaver_base", {"_1024.png"}, "weaver base");
+        weaver.hasWing =
+            loadArtTexture(weaver.wing, "enemy_weaver_wing", {"_1024.png"}, "weaver wing");
+        weaver.hasOver =
+            loadArtTexture(weaver.over, "enemy_weaver_over", {"_1024.png"}, "weaver over");
+        weaver.hasHead =
+            loadArtTexture(weaver.head, "enemy_weaver_head", {"_1024.png"}, "weaver head");
+        EnemyLayers& lancer = enemyLayers_[2];
+        lancer.hasBase =
+            loadArtTexture(lancer.base, "enemy_lancer_base", {"_1024.png"}, "lancer base");
+        lancer.hasHead =
+            loadArtTexture(lancer.head, "enemy_lancer_head", {"_1024.png"}, "lancer head");
+    }
+
     // Player bolts (drawn additively) and enemy eggs per archetype.
     playerBoltArt_.fill(false);
     playerBoltArt_[0] = loadArtTexture(playerBoltTextures_[0], "player_bolt_cyan", {"_128.png"},
@@ -356,6 +422,13 @@ void GameScene::shutdown() noexcept {
     enemyLancerTexture_.destroy();
     enemyWeaverTexture_.destroy();
     enemyDroneTexture_.destroy();
+    for (EnemyLayers& layers : enemyLayers_) {
+        layers.base.destroy();
+        layers.wing.destroy();
+        layers.over.destroy();
+        layers.head.destroy();
+        layers.hasBase = layers.hasWing = layers.hasOver = layers.hasHead = false;
+    }
     shipTexture_.destroy();
     particles_.shutdown();
     batch_.shutdown();
@@ -712,78 +785,147 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
     for (int archetypeIndex = 0; archetypeIndex < gameplay::kEnemyArchetypeCount;
          ++archetypeIndex) {
         const auto archetype = static_cast<gameplay::EnemyArchetype>(archetypeIndex);
-        const renderer::Texture* texture = nullptr;
+        const std::size_t index = static_cast<std::size_t>(archetypeIndex);
+        renderer::Texture* fallbackTexture = nullptr;
         switch (archetype) {
             case gameplay::EnemyArchetype::Drone:
-                texture = &enemyDroneTexture_;
+                fallbackTexture = &enemyDroneTexture_;
                 break;
             case gameplay::EnemyArchetype::Weaver:
-                texture = &enemyWeaverTexture_;
+                fallbackTexture = &enemyWeaverTexture_;
                 break;
             case gameplay::EnemyArchetype::Lancer:
-                texture = &enemyLancerTexture_;
+                fallbackTexture = &enemyLancerTexture_;
                 break;
         }
-        if (texture == nullptr || !texture->isValid()) {
+        const bool art = enemyArt_[index];
+        const EnemyLayers& layers = enemyLayers_[index];
+        // Lancer has no `over` layer: its folded wings, cannons and shoulders
+        // are part of `base`. The winged archetypes need the full four-layer set.
+        const bool layered =
+            art && layers.hasBase && layers.hasHead && layers.base.isValid() &&
+            layers.head.isValid() &&
+            (archetype == gameplay::EnemyArchetype::Lancer ||
+             (layers.hasWing && layers.hasOver && layers.wing.isValid() &&
+              layers.over.isValid()));
+        if (!layered && (fallbackTexture == nullptr || !fallbackTexture->isValid())) {
             continue;
         }
-        const bool art = enemyArt_[static_cast<std::size_t>(archetypeIndex)];
         const std::uint32_t accent = enemyRgb(archetype);
-        bool started = false;
         for (const gameplay::Enemy& enemy : enemies) {
             if (!enemy.alive || static_cast<int>(enemy.archetype) != archetypeIndex) {
                 continue;
-            }
-            if (!started) {
-                batch_.begin(renderer::Renderer::kWorldView, shaders, *texture,
-                             renderer::BlendMode::Alpha);
-                started = true;
             }
             const float size = enemyDrawSize(enemy.archetype, art);
             // Per-enemy phase so a formation never moves in lockstep.
             const float phase =
                 static_cast<float>(enemy.slot) * 1.37f + enemy.position.x * 0.55f;
             glm::vec2 position = enemy.position;
-            glm::vec2 spriteSize{size, size};
-            float rotation = 0.0f;
-            if (enemy.archetype == gameplay::EnemyArchetype::Lancer) {
-                // Heavy armoured chassis (folded wings): the whole hull rocks and
-                // bobs like a hovering gunship instead of flapping.
-                const float rock = timeSeconds * 2.6f + phase;
-                rotation = 0.055f * std::sin(rock);
-                position.y += 0.035f * std::sin(rock * 1.3f + 0.8f);
-            } else {
-                // Winged troopers (Drone, Weaver): the wings beat as a
-                // horizontal squash/stretch with a small counter-bob.
-                const bool weaver = enemy.archetype == gameplay::EnemyArchetype::Weaver;
-                const float flapPhase = timeSeconds * (weaver ? 31.0f : 39.0f) + phase;
-                const float flap = std::sin(flapPhase);
-                const float amp = weaver ? 0.075f : 0.060f;
-                spriteSize.x = size * (1.0f + amp * flap);
-                spriteSize.y = size * (1.0f - amp * 0.5f * flap);
-                rotation = 0.028f * std::sin(flapPhase + 1.1f);
-                position.y += 0.02f * std::sin(flapPhase * 0.5f + 0.4f);
+            float hullRotation = 0.0f;
+            float wingAngle = 0.0f;
+            float headAngle = 0.0f;
+            glm::vec2 headOffset{0.0f, 0.0f};
+            glm::vec2 wingPivot{0.0f, 0.0f};
+            glm::vec2 neckPivot{0.0f, 0.0f};
+            switch (archetype) {
+                case gameplay::EnemyArchetype::Drone: {
+                    // Winged trooper: both wings hinge at the wing root around
+                    // one beat; the hull only bobs slightly with each downstroke.
+                    const float flap = timeSeconds * 17.0f + phase;
+                    wingAngle = 0.17f * std::sin(flap) - 0.03f;
+                    position.y += 0.014f * std::sin(flap + 0.9f);
+                    hullRotation = 0.016f * std::sin(flap + 1.4f);
+                    wingPivot = kDroneWingPivot;
+                    neckPivot = kDroneNeckPivot;
+                    const float look = timeSeconds * 1.9f + phase * 1.3f + 0.5f;
+                    headAngle =
+                        0.070f * std::sin(look) + 0.015f * std::sin(look * 2.0f + 0.4f);
+                    headOffset = {0.010f * std::sin(look + 0.6f),
+                                  0.014f * std::sin(look * 2.0f + 0.2f)};
+                    break;
+                }
+                case gameplay::EnemyArchetype::Weaver: {
+                    // Long swept wings beat slower and wider than the Drone's.
+                    const float flap = timeSeconds * 13.5f + phase;
+                    wingAngle = 0.21f * std::sin(flap) - 0.04f;
+                    position.y += 0.016f * std::sin(flap + 0.8f);
+                    hullRotation = 0.018f * std::sin(flap + 1.3f);
+                    wingPivot = kWeaverWingPivot;
+                    neckPivot = kWeaverNeckPivot;
+                    const float look = timeSeconds * 1.6f + phase * 1.3f + 1.1f;
+                    headAngle =
+                        0.065f * std::sin(look) + 0.014f * std::sin(look * 2.0f + 0.4f);
+                    headOffset = {0.009f * std::sin(look + 0.6f),
+                                  0.012f * std::sin(look * 2.0f + 0.2f)};
+                    break;
+                }
+                case gameplay::EnemyArchetype::Lancer: {
+                    // Heavy armoured chassis: folded wings, so the whole hull
+                    // rocks like a hovering gunship while the big head sways
+                    // at the neck with a slower, heavier beat.
+                    const float rock = timeSeconds * 2.2f + phase;
+                    hullRotation = 0.045f * std::sin(rock);
+                    position.y += 0.030f * std::sin(rock * 1.3f + 0.8f);
+                    neckPivot = kLancerNeckPivot;
+                    const float look = timeSeconds * 2.1f + phase + 0.5f;
+                    headAngle =
+                        0.090f * std::sin(look) + 0.020f * std::sin(look * 2.0f + 0.4f);
+                    headOffset = {0.022f * std::sin(look - 0.5f),
+                                  0.028f * std::sin(look * 2.0f + 0.9f)};
+                    break;
+                }
             }
-            renderer::SpriteDraw sprite;
-            sprite.position = position;
-            sprite.size = spriteSize;
-            sprite.rotation = rotation;
-            sprite.color = renderer::packRgba(255, 255, 255, 255);
-            sprite.depth = 0.01f;
+
+            renderer::SpriteDraw body;
+            body.position = position;
+            body.size = {size, size};
+            body.rotation = hullRotation;
+            body.color = renderer::packRgba(255, 255, 255, 255);
+            body.depth = 0.01f;
             if (art) {
                 const float hit = std::clamp(enemy.hitFlash / 0.12f, 0.0f, 1.0f);
                 // Brief burn-in when an enemy spawns, brighter emissive + rim on hit.
-                sprite.fx.posterize = 6.0f;
-                sprite.fx.saturation = 1.06f;
-                sprite.fx.emissive = 0.34f + 1.6f * hit;
-                sprite.fx.pulse = hit > 0.0f ? 0.9f : 0.10f;
-                sprite.fx.rimStrength = 0.70f + 0.6f * hit;
-                sprite.fx.rimColor = accent;
-                sprite.fx.dissolve = std::clamp(1.0f - enemy.age / 0.28f, 0.0f, 1.0f);
+                body.fx.posterize = 6.0f;
+                body.fx.saturation = 1.06f;
+                body.fx.emissive = 0.34f + 1.6f * hit;
+                body.fx.pulse = hit > 0.0f ? 0.9f : 0.10f;
+                body.fx.rimStrength = 0.70f + 0.6f * hit;
+                body.fx.rimColor = accent;
+                body.fx.dissolve = std::clamp(1.0f - enemy.age / 0.28f, 0.0f, 1.0f);
             }
-            batch_.draw(sprite);
-        }
-        if (started) {
+
+            if (!layered) {
+                // Procedural stand-in (or a missing layer): rigid whole sprite
+                // with hull motion only; the quad is never squashed.
+                batch_.begin(renderer::Renderer::kWorldView, shaders, *fallbackTexture,
+                             renderer::BlendMode::Alpha);
+                batch_.draw(body);
+                batch_.end();
+                continue;
+            }
+
+            // Painter's order of the source SVG: base -> port/starboard wings
+            // -> over -> head, so the shoulders keep covering the wing roots
+            // and the head stays above the harness and launcher.
+            batch_.begin(renderer::Renderer::kWorldView, shaders, layers.base,
+                         renderer::BlendMode::Alpha);
+            batch_.draw(body);
+            if (layers.hasWing) {
+                batch_.begin(renderer::Renderer::kWorldView, shaders, layers.wing,
+                             renderer::BlendMode::Alpha);
+                batch_.draw(hingeLayer(body, wingPivot, wingAngle, false));
+                batch_.draw(hingeLayer(body, wingPivot, wingAngle, true));
+            }
+            if (layers.hasOver) {
+                batch_.begin(renderer::Renderer::kWorldView, shaders, layers.over,
+                             renderer::BlendMode::Alpha);
+                batch_.draw(body);
+            }
+            renderer::SpriteDraw head = hingeLayer(body, neckPivot, headAngle, false);
+            head.position += headOffset;
+            batch_.begin(renderer::Renderer::kWorldView, shaders, layers.head,
+                         renderer::BlendMode::Alpha);
+            batch_.draw(head);
             batch_.end();
         }
     }

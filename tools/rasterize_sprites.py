@@ -7,10 +7,12 @@ Usage:
     python tools/rasterize_sprites.py --force         # re-render everything
     python tools/rasterize_sprites.py --list          # show outputs only
 
-Every SVG in assets/art/svg is rendered with rsvg-convert at
-`--scale` x its authored canvas (default 2x: 512 -> 1024 px, 256 -> 512 px,
-128 -> 256 px, 64 -> 128 px; 1024x576 -> 2048x1152). The vector source stays
-the single source of truth, so sprites stay crisp at Full HD, 2K and 4K.
+Every SVG in assets/art/svg (and the derived animated-layer SVGs in
+assets/art/svg/layers, see tools/derive_enemy_layers.py) is rendered with
+rsvg-convert at `--scale` x its authored canvas (default 2x: 512 -> 1024 px,
+256 -> 512 px, 128 -> 256 px, 64 -> 128 px; 1024x576 -> 2048x1152). The vector
+source stays the single source of truth, so sprites stay crisp at Full HD, 2K
+and 4K.
 
 Outputs go to assets/art/png/ (override with --out-dir):
     <stem>_<size>.png          square canvases, e.g. player_raptor_1024.png
@@ -89,6 +91,9 @@ def main() -> int:
         selected.update(part.strip() for part in chunk.split(",") if part.strip())
 
     svgs = sorted(args.src_dir.glob("*.svg"))
+    layers_dir = args.src_dir / "layers"
+    if layers_dir.is_dir():
+        svgs += sorted(layers_dir.glob("*.svg"))
     if selected:
         svgs = [svg for svg in svgs if svg.stem in selected]
         missing = selected - {svg.stem for svg in svgs}
