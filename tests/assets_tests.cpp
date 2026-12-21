@@ -105,6 +105,65 @@ std::string makeTriangleGltf() {
 
 constexpr float kEpsilon = 1.0e-5f;
 
+/// Triangle with COLOR_0 (paint + gloss) and COLOR_1 (accent / lamp controls)
+/// plus an emissive material carrying KHR_materials_emissive_strength.
+std::string makeEmissiveTriangleGltf() {
+    std::vector<std::uint8_t> buffer;
+    // 0..35: positions (3 * vec3)
+    appendFloats(buffer, {0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f});
+    // 36..83: COLOR_0 (3 * vec4: paint rgb, gloss in alpha)
+    appendFloats(buffer, {0.2f, 0.3f, 0.4f, 0.75f, 0.2f, 0.3f, 0.4f, 0.75f, 0.2f, 0.3f, 0.4f,
+                          0.75f});
+    // 84..131: COLOR_1 (3 * vec4: accent tint, blink weight, phase, pulse)
+    appendFloats(buffer, {1.0f, 0.5f, 0.25f, 0.125f, 1.0f, 0.5f, 0.25f, 0.125f, 1.0f, 0.5f, 0.25f,
+                          0.125f});
+    // 132..137: indices (3 * uint16) + 2 bytes padding
+    const std::uint16_t indices[3] = {0, 1, 2};
+    const auto* indexBytes = reinterpret_cast<const std::uint8_t*>(indices);
+    buffer.insert(buffer.end(), indexBytes, indexBytes + sizeof(indices));
+    buffer.push_back(0);
+    buffer.push_back(0);
+
+    const std::string encoded = base64Encode(buffer);
+    return std::string(R"GLTF({
+  "asset": {"version": "2.0", "generator": "cosmic_wings_tests"},
+  "extensionsUsed": ["KHR_materials_emissive_strength"],
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"name": "lamp", "mesh": 0}],
+  "meshes": [{
+    "name": "lamp",
+    "primitives": [{
+      "attributes": {"POSITION": 0, "COLOR_0": 1, "COLOR_1": 2},
+      "indices": 3,
+      "material": 0
+    }]
+  }],
+  "materials": [{
+    "name": "lamp",
+    "pbrMetallicRoughness": {"baseColorFactor": [0.1, 0.1, 0.1, 1.0]},
+    "emissiveFactor": [1.0, 0.5, 0.25],
+    "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 2.0}}
+  }],
+  "accessors": [
+    {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
+     "min": [0.0, 0.0, 0.0], "max": [1.0, 1.0, 0.0]},
+    {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC4"},
+    {"bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC4"},
+    {"bufferView": 3, "componentType": 5123, "count": 3, "type": "SCALAR"}
+  ],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 36, "target": 34962},
+    {"buffer": 0, "byteOffset": 36, "byteLength": 48, "target": 34962},
+    {"buffer": 0, "byteOffset": 84, "byteLength": 48, "target": 34962},
+    {"buffer": 0, "byteOffset": 132, "byteLength": 6, "target": 34963}
+  ],
+  "buffers": [{
+    "byteLength": 140,
+    "uri": "data:application/octet-stream;base64,)GLTF" +
+           encoded + "\"\n  }]\n}");
+}
+
 }  // namespace
 
 TEST(GltfAsset, LoadsMeshHierarchyAndMaterial) {
@@ -138,6 +197,34 @@ TEST(GltfAsset, LoadsMeshHierarchyAndMaterial) {
     EXPECT_NEAR(world[3][1], 2.0f, kEpsilon);
     EXPECT_NEAR(world[0][0], 2.0f, kEpsilon);
     EXPECT_NEAR(world[1][1], 2.0f, kEpsilon);
+}
+
+TEST(GltfAsset, ReadsEmissiveAndAccentChannels) {
+    const std::string json = makeEmissiveTriangleGltf();
+    GltfAsset asset;
+    std::string error;
+    ASSERT_TRUE(asset.loadFromMemory(json.data(), json.size(), nullptr, &error)) << error;
+    ASSERT_EQ(asset.meshes().size(), 1u);
+    const Mesh& mesh = asset.meshes()[0];
+
+    // COLOR_0 alpha carries the surface gloss used by fs_mesh.
+    ASSERT_EQ(mesh.vertices.size(), 3u);
+    EXPECT_FLOAT_EQ(mesh.vertices[0].color.r, 0.2f);
+    EXPECT_FLOAT_EQ(mesh.vertices[0].color.g, 0.3f);
+    EXPECT_FLOAT_EQ(mesh.vertices[0].color.b, 0.4f);
+    EXPECT_FLOAT_EQ(mesh.vertices[0].color.a, 0.75f);
+
+    // COLOR_1 is the optional accent / lamp control channel.
+    EXPECT_FLOAT_EQ(mesh.vertices[0].accent.x, 1.0f);
+    EXPECT_FLOAT_EQ(mesh.vertices[0].accent.y, 0.5f);
+    EXPECT_FLOAT_EQ(mesh.vertices[0].accent.z, 0.25f);
+    EXPECT_FLOAT_EQ(mesh.vertices[0].accent.w, 0.125f);
+
+    // Emissive factor is scaled by KHR_materials_emissive_strength.
+    EXPECT_NEAR(mesh.emissive.r, 2.0f, kEpsilon);
+    EXPECT_NEAR(mesh.emissive.g, 1.0f, kEpsilon);
+    EXPECT_NEAR(mesh.emissive.b, 0.5f, kEpsilon);
+    EXPECT_FLOAT_EQ(mesh.baseColor.r, 0.1f);
 }
 
 TEST(GltfAsset, EvaluatesLoopingTranslationAnimation) {

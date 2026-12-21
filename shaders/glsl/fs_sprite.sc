@@ -3,16 +3,20 @@ $input v_texcoord0, v_color0, v_fxParams0, v_fxParams1, v_fxColor, v_fxParams2
 #include <bgfx_shader.sh>
 
 SAMPLER2D(s_texColor, 0);
+// Optional per-sprite lamp map (R = painted lamp mask). Bound for ship and
+// enemy art (see tools/make_lamp_masks.py); other sprites bind a white texel
+// and the flag in u_spriteParams.z stays 0 so the map is ignored.
+SAMPLER2D(s_texLamp, 1);
 
 // x: 1/W, y: 1/H, z: W, w: H of the bound texture (rim sampling, UV scale).
 uniform vec4 u_spriteTexel;
-// x: V flip flag (vertex), y: time in seconds, z/w reserved.
+// x: V flip flag (vertex), y: time in seconds, z: lamp map bound flag, w: reserved.
 uniform vec4 u_spriteParams;
 
 // Per-sprite FX channels (see SpriteFx in SpriteBatch.h):
 //   v_fxParams0.x = posterize bands (0 = off, 2..8 luminance bands)
 //   v_fxParams0.y = saturation (1 = unchanged)
-//   v_fxParams0.z = emissive gain (bright pixels self-illuminate for bloom)
+//   v_fxParams0.z = emissive gain (lit lamps self-illuminate for bloom)
 //   v_fxParams0.w = neon rim strength (alpha-edge inner outline)
 //   v_fxParams1.x = UV scroll U per second
 //   v_fxParams1.y = UV scroll V per second
@@ -80,47 +84,45 @@ void main()
     rgb *= v_fxParams2.x;
     rgb += vec3(0.80, 0.92, 1.0) * v_fxParams2.y;
 
-    // Blinking hull lamps: bright, saturated, non-red pixels (painted lamps,
-    // visor eyes, vents) fade on and off in soft asynchronous groups driven by
-    // a smooth spatial phase field, so every lamp has its own gentle blink.
-    // The emissive block below then makes lit lamps bloom when they turn on.
+    // Lamp map: only pixels the mask marks as painted lamps count as lights.
+    // Eyes, beaks, firing tubes and cockpit glass are painted out of the mask
+    // (tools/make_lamp_masks.py), so neither the blink nor the emissive pass
+    // ever touches them. Sprites without a lamp map keep the old luma-based
+    // emissive and never blink.
+    bool hasLampMap = u_spriteParams.z > 0.5;
+    float lamp = hasLampMap ? smoothstep(0.15, 0.70, texture2D(s_texLamp, uv).r) : 0.0;
+
+    // Blinking hull lamps: masked lamp pixels fade on and off in soft
+    // asynchronous groups driven by a smooth spatial phase field, so every
+    // lamp strip or ring has its own gentle blink. The emissive block below
+    // then makes lit lamps bloom when they turn on.
     float blink = v_fxParams2.z;
-    if (blink > 0.0001)
+    if (blink > 0.0001 && lamp > 0.0001)
     {
-        float mx = max(rgb.r, max(rgb.g, rgb.b));
-        float mn = min(rgb.r, min(rgb.g, rgb.b));
-        float chroma = mx > 0.0001 ? (mx - mn) / mx : 0.0;
-        float brightMask = smoothstep(0.55, 0.80, mx);
-        float chromaMask = smoothstep(0.30, 0.55, chroma);
-        // Pure red-dominant pixels (combs, red feathers) stay steady.
-        float redMask = step(rgb.g * 1.9, rgb.r) * step(rgb.b * 1.9, rgb.r);
-        float lamp = brightMask * chromaMask * (1.0 - redMask);
-        if (lamp > 0.0001)
-        {
-            vec2 p = uv * 6.0;
-            vec2 cell = floor(p);
-            vec2 f = fract(p);
-            f = f * f * (vec2_splat(3.0) - 2.0 * f);
-            float n00 = hash12(cell);
-            float n10 = hash12(cell + vec2(1.0, 0.0));
-            float n01 = hash12(cell + vec2(0.0, 1.0));
-            float n11 = hash12(cell + vec2(1.0, 1.0));
-            float h = mix(mix(n00, n10, f.x), mix(n01, n11, f.x), f.y);
-            float rate = v_fxParams2.w * (0.65 + 0.7 * h);
-            float wave = 0.5 + 0.5 * sin(time * rate + h * 6.2831853);
-            float gate = smoothstep(0.32, 0.72, wave);
-            float factor = mix(1.0 - 0.70 * blink, 1.0 + 1.20 * blink, gate);
-            rgb *= mix(1.0, factor, lamp);
-        }
+        vec2 p = uv * 6.0;
+        vec2 cell = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (vec2_splat(3.0) - 2.0 * f);
+        float n00 = hash12(cell);
+        float n10 = hash12(cell + vec2(1.0, 0.0));
+        float n01 = hash12(cell + vec2(0.0, 1.0));
+        float n11 = hash12(cell + vec2(1.0, 1.0));
+        float h = mix(mix(n00, n10, f.x), mix(n01, n11, f.x), f.y);
+        float rate = v_fxParams2.w * (0.65 + 0.7 * h);
+        float wave = 0.5 + 0.5 * sin(time * rate + h * 6.2831853);
+        float gate = smoothstep(0.32, 0.72, wave);
+        float factor = mix(1.0 - 0.70 * blink, 1.0 + 1.20 * blink, gate);
+        rgb *= mix(1.0, factor, lamp);
     }
 
-    // Emissive: bright pixels (luma mask) self-illuminate so the bloom chain
-    // catches them; the pulse term makes energy surfaces breathe.
+    // Emissive: lit lamps self-illuminate so the bloom chain catches them (the
+    // pulse term makes energy surfaces breathe); sprites without a lamp map
+    // fall back to a luma mask over the whole sprite.
     float emissive = v_fxParams0.z;
     if (emissive > 0.0001)
     {
         float l = lumaOf(rgb);
-        float mask = smoothstep(0.42, 0.92, l);
+        float mask = hasLampMap ? lamp : smoothstep(0.42, 0.92, l);
         float pulse = 1.0 + v_fxParams1.w * sin(time * 6.0 + (uv.x + uv.y) * 6.0);
         rgb = rgb + rgb * mask * emissive * pulse;
     }

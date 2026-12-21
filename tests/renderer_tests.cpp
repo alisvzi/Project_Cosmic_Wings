@@ -2,6 +2,7 @@
 
 #include "core/Config.h"
 #include "renderer/Camera2D.h"
+#include "renderer/MeshRenderer.h"
 #include "renderer/MipChain.h"
 #include "renderer/ParticleSystem.h"
 #include "renderer/Renderer.h"
@@ -420,4 +421,69 @@ TEST(SpriteFx, DefaultsAreNeutralAndLampsSteady) {
     EXPECT_FLOAT_EQ(draw.perspective, 0.0f);
     EXPECT_FLOAT_EQ(draw.pivotOffset.x, 0.0f);
     EXPECT_FLOAT_EQ(draw.pivotOffset.y, 0.0f);
+}
+
+TEST(ShipMeshPose, RootTransformPlacesAndRotatesTheHull) {
+    // Identity orientation only translates: the model origin lands on the
+    // ship position (ship nose +Y, right +X, top +Z towards the camera).
+    const glm::mat4 atRest = meshShipRootTransform({3.0f, -2.0f}, 0.0f, 0.0f, 0.0f);
+    const glm::vec4 origin = atRest * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(origin.x, 3.0f, kTolerance);
+    EXPECT_NEAR(origin.y, -2.0f, kTolerance);
+    EXPECT_NEAR(origin.z, 0.0f, kTolerance);
+
+    // Banking right (positive bank) rolls the right wing away from the camera
+    // and brings the left wing forward, exactly like the 2.5D sprite bank.
+    const float bank = 0.45f;
+    const glm::mat4 banked = meshShipRootTransform({0.0f, 0.0f}, bank, 0.0f, 0.0f);
+    const glm::vec4 rightWing = banked * glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
+    const glm::vec4 leftWing = banked * glm::vec4(-1.0f, 0.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(rightWing.x, std::cos(bank), kTolerance);
+    EXPECT_NEAR(rightWing.z, -std::sin(bank), kTolerance);
+    EXPECT_NEAR(leftWing.z, std::sin(bank), kTolerance);
+    EXPECT_LT(rightWing.z, 0.0f);
+    EXPECT_GT(leftWing.z, 0.0f);
+
+    // Pitching up (positive pitch) tips the nose towards the viewer.
+    const float pitch = 0.3f;
+    const glm::mat4 pitched = meshShipRootTransform({0.0f, 0.0f}, 0.0f, pitch, 0.0f);
+    const glm::vec4 nose = pitched * glm::vec4(0.0f, 1.0f, 0.0f, 1.0f);
+    const glm::vec4 tail = pitched * glm::vec4(0.0f, -1.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(nose.y, std::cos(pitch), kTolerance);
+    EXPECT_NEAR(nose.z, std::sin(pitch), kTolerance);
+    EXPECT_GT(nose.z, 0.0f);
+    EXPECT_LT(tail.z, 0.0f);
+
+    // Positive yaw turns the nose to the left (counter-clockwise on screen).
+    const float yaw = 0.25f;
+    const glm::mat4 yawed = meshShipRootTransform({0.0f, 0.0f}, 0.0f, 0.0f, yaw);
+    const glm::vec4 turned = yawed * glm::vec4(0.0f, 1.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(turned.x, -std::sin(yaw), kTolerance);
+    EXPECT_NEAR(turned.y, std::cos(yaw), kTolerance);
+
+    // Orientation is yaw * pitch * bank around the local axes.
+    const glm::mat4 expected =
+        glm::rotate(glm::mat4(1.0f), 0.2f, glm::vec3(0.0f, 0.0f, 1.0f)) *
+        glm::rotate(glm::mat4(1.0f), 0.1f, glm::vec3(1.0f, 0.0f, 0.0f)) *
+        glm::rotate(glm::mat4(1.0f), 0.3f, glm::vec3(0.0f, 1.0f, 0.0f));
+    const glm::mat4 combined = meshShipRootTransform({1.0f, 2.0f}, 0.3f, 0.1f, 0.2f);
+    for (int col = 0; col < 3; ++col) {
+        for (int row = 0; row < 3; ++row) {
+            EXPECT_NEAR(combined[col][row], expected[col][row], kTolerance);
+        }
+    }
+    EXPECT_NEAR(combined[3][0], 1.0f, kTolerance);
+    EXPECT_NEAR(combined[3][1], 2.0f, kTolerance);
+}
+
+TEST(MeshRenderParams, DefaultsAreNeutral) {
+    const MeshRenderParams params{};
+    // No accent tint, no blinking lamps, smooth diffuse, no cel bands.
+    EXPECT_FLOAT_EQ(params.accent.w, 0.0f);
+    EXPECT_FLOAT_EQ(params.blinkStrength, 0.0f);
+    EXPECT_FLOAT_EQ(params.celBands, 0.0f);
+    EXPECT_FLOAT_EQ(params.emissiveGain, 1.0f);
+    EXPECT_GT(params.specularGain, 0.0f);
+    EXPECT_GT(params.rimColor.w, 0.0f);
+    EXPECT_LT(params.rimColor.w, 1.0f);
 }

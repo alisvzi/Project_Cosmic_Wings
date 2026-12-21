@@ -12,11 +12,17 @@
 namespace cw::assets {
 
 /// Interleaved CPU mesh vertex produced from a glTF primitive.
+/// COLOR_0 carries the paint colour; its alpha is the surface gloss used by
+/// fs_mesh (0 = matte, 1 = mirror-like). COLOR_1 (`accent`) is an optional
+/// second channel read by fs_mesh for the player-coloured parts of the ship:
+/// x = accent tint weight (takes the player accent colour), y = lamp blink
+/// weight, z = lamp blink phase (0..1), w = emissive pulse weight.
 struct Vertex {
     glm::vec3 position{0.0f, 0.0f, 0.0f};
     glm::vec3 normal{0.0f, 0.0f, 1.0f};
     glm::vec2 texCoord{0.0f, 0.0f};
     glm::vec4 color{1.0f, 1.0f, 1.0f, 1.0f};
+    glm::vec4 accent{0.0f, 0.0f, 0.0f, 0.0f};
 };
 
 /// One triangle primitive with its material parameters.
@@ -26,6 +32,8 @@ struct Mesh {
     std::vector<Vertex> vertices;
     std::vector<std::uint32_t> indices;
     glm::vec4 baseColor{1.0f, 1.0f, 1.0f, 1.0f};
+    /// Material emissive factor (rgb, scaled by KHR_materials_emissive_strength).
+    glm::vec3 emissive{0.0f, 0.0f, 0.0f};
     int materialIndex = -1;
     int sourceMeshIndex = -1;
     bool hasTexture = false;

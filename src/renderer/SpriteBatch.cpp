@@ -79,6 +79,19 @@ bool SpriteBatch::initialize(std::uint32_t maxQuads, std::string* errorOut) {
     maxQuads_ = maxQuads;
     quadCount_ = 0;
     submittedQuads_ = 0;
+    // 1x1 white texel bound to the lamp sampler whenever a batch has no lamp
+    // map; the shader ignores it because the lamp-map flag stays 0.
+    const std::uint8_t white[4] = {255, 255, 255, 255};
+    defaultLampTexture_ = bgfx::createTexture2D(
+                              1, 1, false, 1, bgfx::TextureFormat::RGBA8,
+                              BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP,
+                              bgfx::copy(white, sizeof(white)))
+                              .idx;
+    if (defaultLampTexture_ == 0xFFFF) {
+        setError(errorOut, "failed to create default lamp texture");
+        shutdown();
+        return false;
+    }
     initialized_ = true;
     return true;
 }
@@ -87,6 +100,10 @@ void SpriteBatch::shutdown() noexcept {
     if (indexBuffer_ != 0xFFFF) {
         bgfx::destroy(bgfx::IndexBufferHandle{indexBuffer_});
         indexBuffer_ = 0xFFFF;
+    }
+    if (defaultLampTexture_ != 0xFFFF) {
+        bgfx::destroy(bgfx::TextureHandle{defaultLampTexture_});
+        defaultLampTexture_ = 0xFFFF;
     }
     vertices_.clear();
     indices_.clear();
@@ -97,7 +114,7 @@ void SpriteBatch::shutdown() noexcept {
 }
 
 void SpriteBatch::begin(std::uint8_t viewId, const ShaderHandles& shaders, const Texture& texture,
-                        BlendMode blend) {
+                        BlendMode blend, const Texture* lampMask) {
     if (!initialized_) {
         return;
     }
@@ -107,6 +124,8 @@ void SpriteBatch::begin(std::uint8_t viewId, const ShaderHandles& shaders, const
     viewId_ = viewId;
     shaders_ = shaders;
     textureId_ = texture.isValid() ? texture.id() : Texture::kInvalidId;
+    lampMaskActive_ = lampMask != nullptr && lampMask->isValid();
+    lampTextureId_ = lampMaskActive_ ? lampMask->id() : Texture::kInvalidId;
     textureWidth_ = texture.isValid() ? texture.width() : 1;
     textureHeight_ = texture.isValid() ? texture.height() : 1;
     blend_ = blend;
@@ -216,7 +235,7 @@ void SpriteBatch::flush() {
     bgfx::setIndexBuffer(bgfx::IndexBufferHandle{indexBuffer_}, 0, quadCount_ * 6u);
 
     const float flipV = bgfx::getCaps()->originBottomLeft ? 1.0f : 0.0f;
-    const float spriteParams[4] = {flipV, timeSeconds_, 0.0f, 0.0f};
+    const float spriteParams[4] = {flipV, timeSeconds_, lampMaskActive_ ? 1.0f : 0.0f, 0.0f};
     bgfx::setUniform(bgfx::UniformHandle{shaders_.spriteParamsUniform}, spriteParams);
     const float texel[4] = {1.0f / static_cast<float>(std::max(1, textureWidth_)),
                             1.0f / static_cast<float>(std::max(1, textureHeight_)),
@@ -226,6 +245,8 @@ void SpriteBatch::flush() {
 
     bgfx::setTexture(0, bgfx::UniformHandle{shaders_.samplerUniform},
                      bgfx::TextureHandle{textureId_});
+    bgfx::setTexture(1, bgfx::UniformHandle{shaders_.lampSamplerUniform},
+                     bgfx::TextureHandle{lampMaskActive_ ? lampTextureId_ : defaultLampTexture_});
     bgfx::setState(blendState(blend_));
     bgfx::submit(viewId_, bgfx::ProgramHandle{shaders_.spriteProgram});
 

@@ -28,8 +28,12 @@ struct GpuVertex {
     float g;
     float b;
     float a;
+    float ar;
+    float ag;
+    float ab;
+    float aa;
 };
-static_assert(sizeof(GpuVertex) == 48, "unexpected GpuVertex padding");
+static_assert(sizeof(GpuVertex) == 64, "unexpected GpuVertex padding");
 
 bgfx::VertexLayout meshVertexLayout() {
     bgfx::VertexLayout layout;
@@ -38,6 +42,7 @@ bgfx::VertexLayout meshVertexLayout() {
         .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
         .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
         .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Float)
+        .add(bgfx::Attrib::Color1, 4, bgfx::AttribType::Float)
         .end();
     return layout;
 }
@@ -80,6 +85,10 @@ bool MeshRenderer::initialize(const assets::GltfAsset& asset, std::string* error
             dst.g = src.color.g;
             dst.b = src.color.b;
             dst.a = src.color.a;
+            dst.ar = src.accent.r;
+            dst.ag = src.accent.g;
+            dst.ab = src.accent.b;
+            dst.aa = src.accent.a;
         }
 
         gpu.vertexBuffer =
@@ -131,7 +140,7 @@ void MeshRenderer::shutdown() noexcept {
 
 void MeshRenderer::render(std::uint8_t viewId, const ShaderHandles& shaders,
                           const assets::GltfAsset& asset, const Texture& texture,
-                          const glm::mat4& rootTransform) {
+                          const glm::mat4& rootTransform, const MeshRenderParams& params) {
     if (!initialized_ || !asset.isValid() || !texture.isValid()) {
         return;
     }
@@ -140,6 +149,11 @@ void MeshRenderer::render(std::uint8_t viewId, const ShaderHandles& shaders,
     // uniforms, texture binding and render state must be set for each draw.
     const glm::vec3 light = glm::normalize(glm::vec3(0.35f, 0.6f, 0.72f));
     const float lightDir[4] = {light.x, light.y, light.z, 0.38f};  // w = ambient
+    const float rim[4] = {params.rimColor.r, params.rimColor.g, params.rimColor.b,
+                          params.rimColor.w};
+    const float params2[4] = {params.timeSeconds, params.blinkStrength, params.celBands,
+                              params.specularGain};
+    const float accent[4] = {params.accent.r, params.accent.g, params.accent.b, params.accent.w};
 
     drawCalls_ = 0;
     for (const assets::Node& node : asset.nodes()) {
@@ -157,10 +171,16 @@ void MeshRenderer::render(std::uint8_t viewId, const ShaderHandles& shaders,
 
             const float color[4] = {mesh.baseColor.r, mesh.baseColor.g, mesh.baseColor.b,
                                     mesh.baseColor.a};
+            const float emissive[4] = {mesh.emissive.r, mesh.emissive.g, mesh.emissive.b,
+                                       params.emissiveGain};
             const glm::mat4 model = rootTransform * node.worldMatrix;
             bgfx::setTransform(&model[0][0]);
             bgfx::setUniform(bgfx::UniformHandle{shaders.meshColorUniform}, color);
             bgfx::setUniform(bgfx::UniformHandle{shaders.meshLightDirUniform}, lightDir);
+            bgfx::setUniform(bgfx::UniformHandle{shaders.meshEmissiveUniform}, emissive);
+            bgfx::setUniform(bgfx::UniformHandle{shaders.meshParamsUniform}, rim);
+            bgfx::setUniform(bgfx::UniformHandle{shaders.meshParams2Uniform}, params2);
+            bgfx::setUniform(bgfx::UniformHandle{shaders.meshAccentUniform}, accent);
             bgfx::setTexture(0, bgfx::UniformHandle{shaders.samplerUniform},
                              bgfx::TextureHandle{texture.id()});
             bgfx::setVertexBuffer(0, bgfx::VertexBufferHandle{gpu.vertexBuffer});

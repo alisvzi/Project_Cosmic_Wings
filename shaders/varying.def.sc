@@ -20,3 +20,6 @@ vec4 v_fxParams0 : TEXCOORD2 = vec4(0.0, 1.0, 0.0, 0.0);
 vec4 v_fxParams1 : TEXCOORD3 = vec4(0.0, 0.0, 0.0, 0.0);
 vec4 v_fxParams2 : TEXCOORD4 = vec4(1.0, 0.0, 0.0, 0.0);
 vec4 v_fxColor   : COLOR1    = vec4(0.0, 0.0, 0.0, 0.0);
+// Mesh pipeline: COLOR_1 of the glTF vertex (accent weight, lamp blink
+// weight, blink phase, pulse weight) - see fs_mesh.sc.
+vec4 v_accent    : COLOR2    = vec4(0.0, 0.0, 0.0, 0.0);

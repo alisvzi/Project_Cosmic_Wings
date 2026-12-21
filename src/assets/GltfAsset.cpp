@@ -152,6 +152,8 @@ bool importCgltf(cgltf_data* parsed, ImportOutput* out, std::string* errorOut) {
                 cgltf_find_accessor(&primitive, cgltf_attribute_type_texcoord, 0);
             const cgltf_accessor* colorAccessor =
                 cgltf_find_accessor(&primitive, cgltf_attribute_type_color, 0);
+            const cgltf_accessor* accentAccessor =
+                cgltf_find_accessor(&primitive, cgltf_attribute_type_color, 1);
 
             mesh.vertices.resize(positionAccessor->count);
             for (cgltf_size v = 0; v < positionAccessor->count; ++v) {
@@ -175,6 +177,10 @@ bool importCgltf(cgltf_data* parsed, ImportOutput* out, std::string* errorOut) {
                 if (colorAccessor != nullptr && v < colorAccessor->count &&
                     readVec4(colorAccessor, v, &value)) {
                     vertex.color = value;
+                }
+                if (accentAccessor != nullptr && v < accentAccessor->count &&
+                    readVec4(accentAccessor, v, &value)) {
+                    vertex.accent = value;
                 }
             }
 
@@ -210,6 +216,12 @@ bool importCgltf(cgltf_data* parsed, ImportOutput* out, std::string* errorOut) {
                     mesh.baseColor = glm::vec4(factor[0], factor[1], factor[2], factor[3]);
                     mesh.hasTexture =
                         material.pbr_metallic_roughness.base_color_texture.texture != nullptr;
+                }
+                mesh.emissive = glm::vec3(material.emissive_factor[0],
+                                          material.emissive_factor[1],
+                                          material.emissive_factor[2]);
+                if (material.has_emissive_strength) {
+                    mesh.emissive *= material.emissive_strength.emissive_strength;
                 }
             }
 

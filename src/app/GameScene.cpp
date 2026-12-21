@@ -222,6 +222,7 @@ bool GameScene::initialize(const renderer::ShaderHandles& shaders, const gamepla
         shutdown();
         return false;
     }
+    shipMeshReady_ = loadShipModel();
     // Three-layer parallax background (far / mid / near); when any layer is
     // missing the procedural starfield stays active.
     {
@@ -359,10 +360,14 @@ bool GameScene::createTextures(std::string* errorOut) {
     // Ships: P1 cyan Raptor and P2 amber Raptor (identical geometry, different
     // emissive family); a missing PNG keeps the procedural ship for that slot.
     shipArt_.fill(false);
+    shipLampArt_.fill(false);
     for (int slot = 0; slot < 2; ++slot) {
         const std::string stem = slot == 0 ? "player_raptor" : "player_raptor_2";
         shipArt_[static_cast<std::size_t>(slot)] = loadArtTexture(
             shipTextures_[static_cast<std::size_t>(slot)], stem, {"_1024.png"}, "player ship");
+        shipLampArt_[static_cast<std::size_t>(slot)] =
+            loadArtTexture(shipLampTextures_[static_cast<std::size_t>(slot)], stem,
+                           {"_lamps_512.png"}, "player ship lamps");
     }
 
     // Enemies: delivered chicken-trooper art per archetype.
@@ -370,6 +375,13 @@ bool GameScene::createTextures(std::string* errorOut) {
     enemyArt_[0] = loadArtTexture(enemyDroneTexture_, "enemy_drone", {"_1024.png"}, "drone");
     enemyArt_[1] = loadArtTexture(enemyWeaverTexture_, "enemy_weaver", {"_1024.png"}, "weaver");
     enemyArt_[2] = loadArtTexture(enemyLancerTexture_, "enemy_lancer", {"_1024.png"}, "lancer");
+    enemyLampArt_.fill(false);
+    enemyLampArt_[0] =
+        loadArtTexture(enemyLampTextures_[0], "enemy_drone", {"_lamps_512.png"}, "drone lamps");
+    enemyLampArt_[1] =
+        loadArtTexture(enemyLampTextures_[1], "enemy_weaver", {"_lamps_512.png"}, "weaver lamps");
+    enemyLampArt_[2] =
+        loadArtTexture(enemyLampTextures_[2], "enemy_lancer", {"_lamps_512.png"}, "lancer lamps");
 
     // Derived animation layers (wing/head splits of the same SVGs). Any layer
     // that is missing simply leaves the archetype on the whole-sprite path.
@@ -379,6 +391,14 @@ bool GameScene::createTextures(std::string* errorOut) {
         drone.hasWing = loadArtTexture(drone.wing, "enemy_drone_wing", {"_1024.png"}, "drone wing");
         drone.hasOver = loadArtTexture(drone.over, "enemy_drone_over", {"_1024.png"}, "drone over");
         drone.hasHead = loadArtTexture(drone.head, "enemy_drone_head", {"_1024.png"}, "drone head");
+        drone.hasBaseLamp = loadArtTexture(drone.baseLamp, "enemy_drone_base", {"_lamps_512.png"},
+                                           "drone base lamps");
+        drone.hasWingLamp = loadArtTexture(drone.wingLamp, "enemy_drone_wing", {"_lamps_512.png"},
+                                           "drone wing lamps");
+        drone.hasOverLamp = loadArtTexture(drone.overLamp, "enemy_drone_over", {"_lamps_512.png"},
+                                           "drone over lamps");
+        drone.hasHeadLamp = loadArtTexture(drone.headLamp, "enemy_drone_head", {"_lamps_512.png"},
+                                           "drone head lamps");
         EnemyLayers& weaver = enemyLayers_[1];
         weaver.hasBase =
             loadArtTexture(weaver.base, "enemy_weaver_base", {"_1024.png"}, "weaver base");
@@ -388,11 +408,23 @@ bool GameScene::createTextures(std::string* errorOut) {
             loadArtTexture(weaver.over, "enemy_weaver_over", {"_1024.png"}, "weaver over");
         weaver.hasHead =
             loadArtTexture(weaver.head, "enemy_weaver_head", {"_1024.png"}, "weaver head");
+        weaver.hasBaseLamp = loadArtTexture(weaver.baseLamp, "enemy_weaver_base",
+                                            {"_lamps_512.png"}, "weaver base lamps");
+        weaver.hasWingLamp = loadArtTexture(weaver.wingLamp, "enemy_weaver_wing",
+                                            {"_lamps_512.png"}, "weaver wing lamps");
+        weaver.hasOverLamp = loadArtTexture(weaver.overLamp, "enemy_weaver_over",
+                                            {"_lamps_512.png"}, "weaver over lamps");
+        weaver.hasHeadLamp = loadArtTexture(weaver.headLamp, "enemy_weaver_head",
+                                            {"_lamps_512.png"}, "weaver head lamps");
         EnemyLayers& lancer = enemyLayers_[2];
         lancer.hasBase =
             loadArtTexture(lancer.base, "enemy_lancer_base", {"_1024.png"}, "lancer base");
         lancer.hasHead =
             loadArtTexture(lancer.head, "enemy_lancer_head", {"_1024.png"}, "lancer head");
+        lancer.hasBaseLamp = loadArtTexture(lancer.baseLamp, "enemy_lancer_base",
+                                            {"_lamps_512.png"}, "lancer base lamps");
+        lancer.hasHeadLamp = loadArtTexture(lancer.headLamp, "enemy_lancer_head",
+                                            {"_lamps_512.png"}, "lancer head lamps");
     }
 
     // Player bolts (drawn additively) and enemy eggs per archetype.
@@ -410,7 +442,56 @@ bool GameScene::createTextures(std::string* errorOut) {
     return true;
 }
 
+bool GameScene::loadShipModel() {
+    const std::filesystem::path path = findAssetPath("assets/models/player_raptor.gltf");
+    if (path.empty()) {
+        core::Log::warn(kLogCategory,
+                        "player ship model assets/models/player_raptor.gltf not found; using 2D sprite");
+        return false;
+    }
+    std::string error;
+    if (!shipModel_.loadFromFile(path, &error)) {
+        core::Log::warn(kLogCategory, "player ship model failed to load (" + error +
+                                          "); using 2D Raptor sprite");
+        return false;
+    }
+    if (!shipMeshRenderer_.initialize(shipModel_, &error)) {
+        core::Log::warn(kLogCategory, "player ship model upload failed (" + error +
+                                          "); using 2D Raptor sprite");
+        shipModel_.clear();
+        return false;
+    }
+    const std::uint8_t white[4] = {255, 255, 255, 255};
+    if (!shipWhiteTexture_.createRGBA8(1, 1, white, &error)) {
+        core::Log::warn(kLogCategory, "player ship white texture failed (" + error +
+                                          "); using 2D Raptor sprite");
+        shipMeshRenderer_.shutdown();
+        shipModel_.clear();
+        return false;
+    }
+    std::size_t triangles = 0;
+    for (const assets::Mesh& mesh : shipModel_.meshes()) {
+        triangles += mesh.indices.size() / 3;
+    }
+    core::Log::info(kLogCategory, "player ship 3D model loaded: " + path.generic_string() + " (" +
+                                      std::to_string(shipModel_.meshes().size()) + " primitives, " +
+                                      std::to_string(triangles) + " triangles)");
+    return true;
+}
+
 void GameScene::shutdown() noexcept {
+    shipMeshRenderer_.shutdown();
+    shipModel_.clear();
+    shipWhiteTexture_.destroy();
+    shipMeshReady_ = false;
+    for (renderer::Texture& texture : shipLampTextures_) {
+        texture.destroy();
+    }
+    shipLampArt_.fill(false);
+    for (renderer::Texture& texture : enemyLampTextures_) {
+        texture.destroy();
+    }
+    enemyLampArt_.fill(false);
     titleText_.shutdown();
     hudText_.shutdown();
     glowTexture_.destroy();
@@ -442,6 +523,11 @@ void GameScene::shutdown() noexcept {
         layers.over.destroy();
         layers.head.destroy();
         layers.hasBase = layers.hasWing = layers.hasOver = layers.hasHead = false;
+        layers.baseLamp.destroy();
+        layers.wingLamp.destroy();
+        layers.overLamp.destroy();
+        layers.headLamp.destroy();
+        layers.hasBaseLamp = layers.hasWingLamp = layers.hasOverLamp = layers.hasHeadLamp = false;
     }
     shipTexture_.destroy();
     particles_.shutdown();
@@ -775,9 +861,10 @@ void GameScene::drawShip(const gameplay::Player& player, float timeSeconds) {
     sprite.rotation = playerFx.bank * kBankYawFactor;
     if (shipArt_[static_cast<std::size_t>(player.index())]) {
         // Delivered Raptor art carries its own palette (P1 cyan, P2 amber):
-        // draw untinted, cel-band the hull, light the emissive vents (pulsing
-        // hotter during overdrive, cockpit/vent lamps blinking) and outline
-        // the silhouette in the player colour.
+        // draw untinted, cel-band the hull, light the emissive lamps (pulsing
+        // hotter during overdrive) and outline the silhouette in the player
+        // colour. Blink and emissive are restricted to the lamp map bound to
+        // the batch, so the cockpit glass stays dark and steady.
         const bool overdrive = player.isOverdriveActive();
         sprite.color = renderer::packRgba(255, 255, 255, alpha);
         sprite.fx.posterize = 6.0f;
@@ -792,6 +879,31 @@ void GameScene::drawShip(const gameplay::Player& player, float timeSeconds) {
         sprite.color = renderer::packRgba(visuals.r, visuals.g, visuals.b, alpha);
     }
     batch_.draw(sprite);
+}
+
+void GameScene::drawShipMesh(const renderer::ShaderHandles& shaders, const gameplay::Player& player,
+                             float timeSeconds) {
+    if (!shipMeshReady_) {
+        return;
+    }
+    const PlayerVisuals visuals = visualsFor(player.index());
+    const PlayerFx& playerFx = fx_[static_cast<std::size_t>(player.index())];
+    const bool overdrive = player.isOverdriveActive();
+    // Nose yaws into the turn (a right-hand roll turns the nose clockwise).
+    const float yaw = -playerFx.bank * kBankYawFactor;
+    const glm::mat4 root = renderer::meshShipRootTransform(player.position(), playerFx.bank,
+                                                           playerFx.pitch, yaw);
+    const glm::vec4 accent(visuals.r / 255.0f, visuals.g / 255.0f, visuals.b / 255.0f, 1.0f);
+    renderer::MeshRenderParams params;
+    params.accent = accent;
+    params.rimColor = glm::vec4(accent.r, accent.g, accent.b, overdrive ? 0.65f : 0.30f);
+    params.emissiveGain = overdrive ? 2.4f : 1.55f;
+    params.blinkStrength = overdrive ? 1.0f : 0.75f;
+    params.celBands = 5.0f;
+    params.specularGain = 1.0f;
+    params.timeSeconds = timeSeconds;
+    shipMeshRenderer_.render(renderer::Renderer::kWorldView, shaders, shipModel_,
+                             shipWhiteTexture_, root, params);
 }
 
 void GameScene::drawAdditiveEffects(const gameplay::Player& player, float timeSeconds) {
@@ -953,8 +1065,9 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
                 body.fx.rimStrength = 0.70f + 0.6f * hit;
                 body.fx.rimColor = accent;
                 body.fx.dissolve = std::clamp(1.0f - enemy.age / 0.28f, 0.0f, 1.0f);
-                // Hull lamps (visor eyes, backpack strips, wing lamps, vents)
-                // blink on and off asynchronously; hit flashes light them all.
+                // Hull lamps (backpack strips, wing lamps, shoulder rings,
+                // vents) blink on and off asynchronously; the lamp map keeps
+                // eyes, beaks and firing tubes out of the blink and glow.
                 body.fx.blink = 0.80f;
                 body.fx.blinkSpeed = lampSpeed;
             }
@@ -962,8 +1075,10 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
             if (!layered) {
                 // Procedural stand-in (or a missing layer): rigid whole sprite
                 // with hull motion only; the quad is never squashed.
+                const renderer::Texture* lamp =
+                    enemyLampArt_[index] ? &enemyLampTextures_[index] : nullptr;
                 batch_.begin(renderer::Renderer::kWorldView, shaders, *fallbackTexture,
-                             renderer::BlendMode::Alpha);
+                             renderer::BlendMode::Alpha, lamp);
                 batch_.draw(body);
                 batch_.end();
                 continue;
@@ -971,26 +1086,31 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
 
             // Painter's order of the source SVG: base -> port/starboard wings
             // -> over -> head, so the shoulders keep covering the wing roots
-            // and the head stays above the harness and launcher.
+            // and the head stays above the harness and launcher. Each layer
+            // binds its own lamp map so hinged parts keep their own lights.
             batch_.begin(renderer::Renderer::kWorldView, shaders, layers.base,
-                         renderer::BlendMode::Alpha);
+                         renderer::BlendMode::Alpha,
+                         layers.hasBaseLamp ? &layers.baseLamp : nullptr);
             batch_.draw(body);
             if (layers.hasWing) {
                 batch_.begin(renderer::Renderer::kWorldView, shaders, layers.wing,
-                             renderer::BlendMode::Alpha);
+                             renderer::BlendMode::Alpha,
+                             layers.hasWingLamp ? &layers.wingLamp : nullptr);
                 batch_.draw(hingeLayer(body, wingPivot, wingAngle, false));
                 batch_.draw(hingeLayer(body, wingPivot, wingAngle, true));
             }
             if (layers.hasOver) {
                 batch_.begin(renderer::Renderer::kWorldView, shaders, layers.over,
-                             renderer::BlendMode::Alpha);
+                             renderer::BlendMode::Alpha,
+                             layers.hasOverLamp ? &layers.overLamp : nullptr);
                 batch_.draw(body);
             }
             renderer::SpriteDraw head = hingeLayer(body, neckPivot, headAngle, false);
             head.position += headOffset;
             head.pivotOffset = body.position - head.position;
             batch_.begin(renderer::Renderer::kWorldView, shaders, layers.head,
-                         renderer::BlendMode::Alpha);
+                         renderer::BlendMode::Alpha,
+                         layers.hasHeadLamp ? &layers.headLamp : nullptr);
             batch_.draw(head);
             batch_.end();
         }
@@ -1354,17 +1474,23 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
     background_.render(renderer::Renderer::kBackgroundView, shaders, timeSeconds, camera.aspect(),
                        1.0f, 1.0f);
 
-    // Ships (alpha blended): per-slot art texture (P1 cyan Raptor, P2 amber
-    // Raptor), with the shared procedural texture as the fallback.
+    // Player ships: real 3D Raptor mesh (opaque, depth-tested, banked and
+    // pitched from velocity) when the model is loaded; the 2D Raptor sprite
+    // path (with its lamp map) is the fallback.
     for (int index = 0; index < session_.playerCount(); ++index) {
         const gameplay::Player& player = session_.player(index);
         if (!player.isAlive()) {
             continue;
         }
-        const bool art = shipArt_[static_cast<std::size_t>(index)];
+        if (shipMeshReady_) {
+            drawShipMesh(shaders, player, timeSeconds);
+            continue;
+        }
+        const auto slot = static_cast<std::size_t>(index);
+        const bool art = shipArt_[slot];
+        const renderer::Texture* lamp = shipLampArt_[slot] ? &shipLampTextures_[slot] : nullptr;
         batch_.begin(renderer::Renderer::kWorldView, shaders,
-                     art ? shipTextures_[static_cast<std::size_t>(index)] : shipTexture_,
-                     renderer::BlendMode::Alpha);
+                     art ? shipTextures_[slot] : shipTexture_, renderer::BlendMode::Alpha, lamp);
         drawShip(player, timeSeconds);
         batch_.end();
     }

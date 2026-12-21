@@ -144,13 +144,14 @@ void destroyPrograms(ShaderHandles& handles) noexcept {
 
 void destroyUniforms(ShaderHandles& handles) noexcept {
     const std::uint16_t uniforms[] = {
-        handles.samplerUniform,       handles.spriteParamsUniform,  handles.bgParamsUniform,
-        handles.meshColorUniform,     handles.meshLightDirUniform,   handles.sceneColorUniform,
-        handles.bloomSourceUniform,   handles.bloomHighUniform,     handles.bloomCombinedUniform,
-        handles.bloomParamsUniform,   handles.postParamsUniform,    handles.postParams2Uniform,
-        handles.postParams3Uniform,   handles.sceneTexelUniform,    handles.spriteTexelUniform,
-        handles.parallaxParamsUniform, handles.farLayerUniform,     handles.midLayerUniform,
-        handles.nearLayerUniform,
+        handles.samplerUniform,        handles.lampSamplerUniform,   handles.spriteParamsUniform,
+        handles.bgParamsUniform,       handles.meshColorUniform,     handles.meshLightDirUniform,
+        handles.meshEmissiveUniform,   handles.meshParamsUniform,    handles.meshParams2Uniform,
+        handles.meshAccentUniform,     handles.sceneColorUniform,    handles.bloomSourceUniform,
+        handles.bloomHighUniform,      handles.bloomCombinedUniform, handles.bloomParamsUniform,
+        handles.postParamsUniform,     handles.postParams2Uniform,   handles.postParams3Uniform,
+        handles.sceneTexelUniform,     handles.spriteTexelUniform,   handles.parallaxParamsUniform,
+        handles.farLayerUniform,       handles.midLayerUniform,      handles.nearLayerUniform,
     };
     for (std::uint16_t id : uniforms) {
         if (id != kInvalid) {
@@ -212,10 +213,15 @@ bool ShaderLibrary::initialize(std::string* errorOut) {
     handles.parallaxProgram = parallax.idx;
 
     const bgfx::UniformHandle sampler = createSampler("s_texColor");
+    const bgfx::UniformHandle lampSampler = createSampler("s_texLamp");
     const bgfx::UniformHandle spriteParams = createVec4("u_spriteParams");
     const bgfx::UniformHandle bgParams = createVec4("u_bgParams");
     const bgfx::UniformHandle meshColor = createVec4("u_meshColor");
     const bgfx::UniformHandle meshLightDir = createVec4("u_lightDir");
+    const bgfx::UniformHandle meshEmissive = createVec4("u_meshEmissive");
+    const bgfx::UniformHandle meshParams = createVec4("u_meshParams");
+    const bgfx::UniformHandle meshParams2 = createVec4("u_meshParams2");
+    const bgfx::UniformHandle meshAccent = createVec4("u_meshAccent");
     const bgfx::UniformHandle sceneColor = createSampler("s_sceneColor");
     const bgfx::UniformHandle bloomSource = createSampler("s_bloomSource");
     const bgfx::UniformHandle bloomHigh = createSampler("s_bloomHigh");
@@ -231,22 +237,29 @@ bool ShaderLibrary::initialize(std::string* errorOut) {
     const bgfx::UniformHandle midLayer = createSampler("s_midLayer");
     const bgfx::UniformHandle nearLayer = createSampler("s_nearLayer");
 
-    bool uniformsValid = bgfx::isValid(sampler) && bgfx::isValid(spriteParams) &&
-                         bgfx::isValid(bgParams) && bgfx::isValid(meshColor) &&
-                         bgfx::isValid(meshLightDir) && bgfx::isValid(sceneColor) &&
-                         bgfx::isValid(bloomSource) && bgfx::isValid(bloomHigh) &&
-                         bgfx::isValid(bloomCombined) && bgfx::isValid(bloomParams) &&
-                         bgfx::isValid(postParams) && bgfx::isValid(postParams2) &&
-                         bgfx::isValid(postParams3) && bgfx::isValid(sceneTexel) &&
-                         bgfx::isValid(spriteTexel) && bgfx::isValid(parallaxParams) &&
-                         bgfx::isValid(farLayer) && bgfx::isValid(midLayer) &&
-                         bgfx::isValid(nearLayer);
+    bool uniformsValid = bgfx::isValid(sampler) && bgfx::isValid(lampSampler) &&
+                         bgfx::isValid(spriteParams) && bgfx::isValid(bgParams) &&
+                         bgfx::isValid(meshColor) && bgfx::isValid(meshLightDir) &&
+                         bgfx::isValid(meshEmissive) && bgfx::isValid(meshParams) &&
+                         bgfx::isValid(meshParams2) && bgfx::isValid(meshAccent) &&
+                         bgfx::isValid(sceneColor) && bgfx::isValid(bloomSource) &&
+                         bgfx::isValid(bloomHigh) && bgfx::isValid(bloomCombined) &&
+                         bgfx::isValid(bloomParams) && bgfx::isValid(postParams) &&
+                         bgfx::isValid(postParams2) && bgfx::isValid(postParams3) &&
+                         bgfx::isValid(sceneTexel) && bgfx::isValid(spriteTexel) &&
+                         bgfx::isValid(parallaxParams) && bgfx::isValid(farLayer) &&
+                         bgfx::isValid(midLayer) && bgfx::isValid(nearLayer);
     if (!uniformsValid) {
         if (bgfx::isValid(sampler)) bgfx::destroy(sampler);
+        if (bgfx::isValid(lampSampler)) bgfx::destroy(lampSampler);
         if (bgfx::isValid(spriteParams)) bgfx::destroy(spriteParams);
         if (bgfx::isValid(bgParams)) bgfx::destroy(bgParams);
         if (bgfx::isValid(meshColor)) bgfx::destroy(meshColor);
         if (bgfx::isValid(meshLightDir)) bgfx::destroy(meshLightDir);
+        if (bgfx::isValid(meshEmissive)) bgfx::destroy(meshEmissive);
+        if (bgfx::isValid(meshParams)) bgfx::destroy(meshParams);
+        if (bgfx::isValid(meshParams2)) bgfx::destroy(meshParams2);
+        if (bgfx::isValid(meshAccent)) bgfx::destroy(meshAccent);
         if (bgfx::isValid(sceneColor)) bgfx::destroy(sceneColor);
         if (bgfx::isValid(bloomSource)) bgfx::destroy(bloomSource);
         if (bgfx::isValid(bloomHigh)) bgfx::destroy(bloomHigh);
@@ -267,10 +280,15 @@ bool ShaderLibrary::initialize(std::string* errorOut) {
     }
 
     handles.samplerUniform = sampler.idx;
+    handles.lampSamplerUniform = lampSampler.idx;
     handles.spriteParamsUniform = spriteParams.idx;
     handles.bgParamsUniform = bgParams.idx;
     handles.meshColorUniform = meshColor.idx;
     handles.meshLightDirUniform = meshLightDir.idx;
+    handles.meshEmissiveUniform = meshEmissive.idx;
+    handles.meshParamsUniform = meshParams.idx;
+    handles.meshParams2Uniform = meshParams2.idx;
+    handles.meshAccentUniform = meshAccent.idx;
     handles.sceneColorUniform = sceneColor.idx;
     handles.bloomSourceUniform = bloomSource.idx;
     handles.bloomHighUniform = bloomHigh.idx;

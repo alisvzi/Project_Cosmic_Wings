@@ -32,9 +32,12 @@ Do not use unlicensed assets in a distributable build.
 - Parsed with the vendored single-header `cgltf` (`third_party/cgltf/cgltf.h`,
   implementation in `src/assets/cgltf_impl.cpp`). No bgfx/SDL dependency.
 - Supported: meshes (triangle primitives with POSITION, optional NORMAL,
-  TEXCOORD_0 and COLOR_0), node TRS or matrix transforms, parent/child node
-  hierarchy, PBR `baseColorFactor`, and TRS animations with LINEAR, STEP and
-  CUBICSPLINE interpolation.
+  TEXCOORD_0, COLOR_0 and COLOR_1), node TRS or matrix transforms, parent/child
+  node hierarchy, PBR `baseColorFactor`, material `emissiveFactor` (scaled by
+  `KHR_materials_emissive_strength`), and TRS animations with LINEAR, STEP and
+  CUBICSPLINE interpolation. For the mesh shader, `COLOR_0.a` is the surface
+  gloss (0 matte .. 1 mirror) and `COLOR_1` (`Vertex::accent`) carries accent
+  tint weight, lamp blink weight, blink phase and emissive pulse weight.
 - `GltfAsset::loadFromFile(path)` / `loadFromMemory(bytes, size, basePath)`
   resolve external buffers relative to the source path; embedded base64 data
   URIs work standalone.
@@ -50,10 +53,17 @@ Do not use unlicensed assets in a distributable build.
 
 ### GPU mesh rendering — `src/renderer/MeshRenderer.*`
 - `MeshRenderer::initialize(asset)` uploads every mesh into static vertex/index
-  buffers; `render(viewId, shaders, asset, texture, rootTransform)` draws each
-  node primitive with the built-in `vs_mesh`/`fs_mesh` directional-light shader
+  buffers (64-byte vertex: position, normal, texcoord, color0 = paint + gloss,
+  color1 = accent/lamp controls); `render(viewId, shaders, asset, texture,
+  rootTransform, params)` draws each node primitive with `vs_mesh`/`fs_mesh`
   using the current node world matrices. Pass a white texture for untextured
-  materials.
+  materials. `MeshRenderParams` carries the per-submission shading controls:
+  `accent` (rgb player accent, w tint strength), `rimColor` (rgb, w strength),
+  `emissiveGain`, `blinkStrength`, `celBands` (0 = smooth), `specularGain` and
+  `timeSeconds`; neutral defaults (no accent, no blink, no cel bands) keep the
+  DemoScene showcase look. `meshShipRootTransform(position, bank, pitch, yaw)`
+  composes the ship model matrix (yaw around Z, pitch around X, bank around Y)
+  with the same conventions as the 2.5D sprite bank/pitch.
 
 ### Textures — `src/renderer/Texture.*`
 - `Texture::loadFromFile` / `loadFromMemory` decode PNG/JPEG/TGA/BMP/... to
@@ -109,6 +119,31 @@ Do not use unlicensed assets in a distributable build.
   `GameScene` now prefers the 256 px rasters (`_256.png`) and logs
   `loaded sprite art: ... (256x256, 9 mips)`.
 
+### Player Raptor 3D model — `assets/models/player_raptor.gltf`
+- The player ship is a real 3D mesh (637 vertices, 634 triangles, 3 primitives)
+  generated deterministically by `python tools/make_raptor_mesh.py` in the
+  style of the `player_raptor` sprite art: chined fuselage loft, glossy bubble
+  canopy, delta wings with accent leading-edge bevels, inset panels and lit
+  strips, twin engine pods with glowing vents/nozzles, canted tail fins with
+  blinking tip strips, slotted hull vents, spine chevrons and a dark nose
+  barrel. Authored in world units (nose +Y, right +X, top +Z) with embedded
+  base64 buffer; materials `hull`, `glass` (never emissive) and `lamp`
+  (`emissiveFactor` 1,1,1, tinted per player by the accent colour in
+  `fs_mesh`). `GameScene` renders it as the player ship and falls back to the
+  2D Raptor sprite (with its lamp map) if the file is missing.
+
+### Lamp maps — `tools/make_lamp_masks.py`
+- Generates `assets/art/png/<stem>_lamps_512.png` for the player Raptor
+  sprites, the three enemy whole sprites and all 10 derived enemy layers
+  (15 masks, ~150 KB total). Each mask is the painted-lamp heuristic (bright +
+  saturated + non-red pixels, feathered) minus the `EXCLUDE` boxes: enemy
+  eyes/visors/lens, beaks, firing tubes/muzzles and the Raptor cockpit glass.
+  The sprite shader samples it via `s_texLamp` (same UVs as the sprite) and
+  restricts lamp blink and emissive glow to it. Requires `ffmpeg` on PATH;
+  re-run after repainting an eye/beak/tube region or adding an art stem.
+  `GameScene` binds each enemy layer's own mask and treats a missing mask as
+  "no lamp map" (old luma-based emissive, no blink).
+
 ### Demo model — `assets/models/demo_ship.gltf`
 - Original low-poly ship with per-face vertex colors and a looping `hover`
   translation clip. Regenerate deterministically with:
@@ -149,9 +184,9 @@ Do not use unlicensed assets in a distributable build.
 ## Built-in shader programs
 | Program | Shaders | Purpose |
 |---|---|---|
-| Sprite | `vs_sprite` + `fs_sprite` | Textured, tinted quads via `SpriteBatch` (alpha or additive, premultiplied output) with per-sprite FX: posterize, saturation, emissive + pulse, alpha-edge neon rim, UV scroll, dissolve with burn edge, pseudo-3D bank/pitch/perspective with diffuse shade + specular glint, and blinking hull lamps |
+| Sprite | `vs_sprite` + `fs_sprite` | Textured, tinted quads via `SpriteBatch` (alpha or additive, premultiplied output) with per-sprite FX: posterize, saturation, lamp-map-restricted emissive + pulse, alpha-edge neon rim, UV scroll, dissolve with burn edge, pseudo-3D bank/pitch/perspective with diffuse shade + specular glint, and blinking hull lamps (masked by `s_texLamp`) |
 | Background | `vs_fullscreen` + `fs_starfield` | Procedural starfield + nebula fullscreen quad in clip space |
-| Mesh | `vs_mesh` + `fs_mesh` | glTF meshes with base color, material texture, vertex color and directional lighting |
+| Mesh | `vs_mesh` + `fs_mesh` | glTF meshes with base color, material texture, vertex paint + gloss, key light + hemisphere ambient, optional cel bands, Blinn-Phong gloss specular, fresnel rim, player accent tint and emissive lamps with pulse/blink |
 | Bloom prefilter | `vs_fullscreen` + `fs_bloom_prefilter` | Half-resolution bright-pass of the scene target with a soft-knee threshold → bloom level 0 (HDR when the targets are RGBA16F) |
 | Bloom downsample | `vs_fullscreen` + `fs_bloom_downsample` | 13-tap tent downsample, each level half the previous (levels 1–4) |
 | Bloom upsample | `vs_fullscreen` + `fs_bloom_upsample` | 3×3 tent upsample of the next smaller level, combined with the current level's downsample target (levels 3 → 0, 4 passes) |
@@ -167,9 +202,20 @@ them and defaults are neutral. The 3D transform (bank, pitch, perspective,
 pivotOffset) is evaluated per corner on the CPU by `transformSpriteCorner3D`
 and written into the vertex positions and the shade/spec channels; a flat
 sprite (`bank == 0 && pitch == 0`) keeps the plain 2D path. Per-flush uniforms:
-`u_spriteParams = (V-flip, time, 0, 0)`, `u_spriteTexel = (1/W, 1/H, W, H)`.
+`u_spriteParams = (V-flip, time, lamp-map bound flag, 0)`,
+`u_spriteTexel = (1/W, 1/H, W, H)`; sampler slot 0 is `s_texColor`, slot 1 is
+`s_texLamp` (the batch's lamp map, or a built-in 1×1 white texel when the
+batch has none and the flag is 0).
 `fs_parallax` uses `u_parallaxParams = (time, aspect, drift scale, 0)` and
 samplers `s_farLayer`, `s_midLayer`, `s_nearLayer`.
+
+**Mesh shading channels (TD-029):** `vs_mesh` passes `a_color0` (paint rgb,
+gloss alpha) as `v_color0` and `a_color1` (accent tint weight, lamp blink
+weight, blink phase, emissive pulse weight) as `v_accent : COLOR2`.
+`fs_mesh` uniforms: `u_meshColor` (material base), `u_lightDir` (xyz key
+light, w ambient), `u_meshEmissive` (material emissive rgb, gain),
+`u_meshParams` (rim rgb, strength), `u_meshParams2` (time, blink strength,
+cel bands, specular gain), `u_meshAccent` (accent rgb, tint strength).
 
 **View layout (presentation pipeline, TD-022 / TD-027):** view 0 background and
 view 1 world render into the offscreen scene target (RGBA16F when the backend

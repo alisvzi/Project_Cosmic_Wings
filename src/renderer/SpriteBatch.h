@@ -162,8 +162,12 @@ public:
 
     /// Starts a batch on a bgfx view with the given texture, shader set and
     /// blend mode. Calling begin() while a batch is active flushes it first.
+    /// `lampMask` is an optional lamp map in the same UV space as `texture`
+    /// (see tools/make_lamp_masks.py); when given, blinking lamps and the
+    /// emissive pass are restricted to the pixels it marks. Passing null keeps
+    /// the legacy luma-based emissive and disables blinking for the batch.
     void begin(std::uint8_t viewId, const ShaderHandles& shaders, const Texture& texture,
-               BlendMode blend = BlendMode::Alpha);
+               BlendMode blend = BlendMode::Alpha, const Texture* lampMask = nullptr);
     void draw(const SpriteDraw& sprite);
     /// Time in seconds used by time-driven sprite FX (UV scroll, pulse).
     void setTimeSeconds(float seconds) noexcept { timeSeconds_ = seconds; }
@@ -190,6 +194,7 @@ private:
     };
 
     std::uint16_t indexBuffer_ = 0xFFFF;
+    std::uint16_t defaultLampTexture_ = 0xFFFF;  // 1x1 white bound when no lamp map is active
     std::uint32_t maxQuads_ = 0;
     std::uint32_t quadCount_ = 0;
     std::uint32_t submittedQuads_ = 0;
@@ -197,6 +202,8 @@ private:
     std::uint8_t viewId_ = 0;
     ShaderHandles shaders_{};
     std::uint16_t textureId_ = Texture::kInvalidId;
+    std::uint16_t lampTextureId_ = Texture::kInvalidId;
+    bool lampMaskActive_ = false;
     int textureWidth_ = 1;
     int textureHeight_ = 1;
     float timeSeconds_ = 0.0f;
