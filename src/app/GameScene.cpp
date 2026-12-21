@@ -670,8 +670,9 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
         }
     }
 
-    // Bottom: locale hint + current language name at the logical start side,
-    // and the mixed-script sample line centered.
+    // Bottom: locale hint + current language name at the logical start side.
+    // (The mixed-script shaping sample lives in the DemoScene menu only; the
+    // in-game HUD shows real gameplay values.)
     const std::string hintLine = std::string(loc.translate("HUD_LOCALE_HINT")) + " \xE2\x80\xA2 " +
                                  std::string(loc.translate("LANGUAGE_NAME"));
     if (rtl) {
@@ -679,8 +680,6 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
     } else {
         drawText(hudText_, hintLine, {kLeft, bottomRow}, alignLeft, dim);
     }
-    drawText(hudText_, std::string(loc.translate("HUD_SAMPLE_MIXED")), {0.0f, bottomRow},
-             renderer::TextAlign::Center, dim);
 
     if (session_.isGameOver() && titleText_.isReady()) {
         drawText(titleText_, std::string(loc.translate("GAME_OVER")), {0.0f, 1.4f},

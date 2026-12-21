@@ -37,7 +37,7 @@ Implemented and verified on `windows-mingw` (see TD-014):
 - **Fonts and fallback** — `Oxanium.ttf` (Latin primary) and `Vazirmatn-Regular.ttf` (Persian fallback), both OFL; per-codepoint selection via nominal glyph coverage. ZWNJ/ZWJ/bidi marks inherit the neighbour font so joining and ligatures survive.
 - **Rendering** — `renderer::TextRenderer` with a mutable shelf-packed glyph atlas and direction-relative `TextAlign::{Start, Center, End}`. `app::GameScene` draws the localized HUD (mirrored per direction), `app::DemoScene` draws the localized menu block anchored at the logical start edge.
 - **Runtime switching** — `L` toggles English ↔ Persian without restart; `--locale <en|fa>` and config key `locale` set the startup locale. `Localization::generation()` increments on effective switches.
-- **Mixed-script sample** — `HUD_SAMPLE_MIXED` (`امتیاز 1,250 — Cosmic Wings • موج 3 (Wave 3)` / `Cosmic Wings — Score 1,250 • 3 موج (Wave 3)`) is rendered on screen in both locales and verified via screenshots.
+- **Mixed-script sample** — `HUD_SAMPLE_MIXED` (`امتیاز 1,250 — Cosmic Wings • موج 3 (Wave 3)` / `Cosmic Wings — Score 1,250 • 3 موج (Wave 3)`) is rendered in the `DemoScene` menu in both locales and verified via screenshots. Since Phase 5 the in-game HUD shows only real gameplay values (the sample line was removed from `GameScene`).
 
 Still open from the requirements above: persistent locale preference (Phase 7 persistence), pluralization support, and locale selection UI (Phase 7 settings).
 

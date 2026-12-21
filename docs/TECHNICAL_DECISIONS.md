@@ -179,7 +179,7 @@ Update this register when a decision changes. Record rationale, alternatives and
 - `--locale <en|fa>` and config key `locale` select the startup locale; pressing `L` toggles En↔Fa at runtime without restart (log line `locale=<code> (<ltr|rtl>)`).
 - `--screenshot <path>` requests `bgfx::requestScreenShot()` at frame 30 and exits at frame 40, writing `<path>.tga`; used for deterministic in-app captures.
 - `app::AssetPaths` resolves `assets/...` from the working directory, `../`, or `../../` so the executable works from the repo root or `build-mingw/`.
-- `GameScene` HUD and `DemoScene` menu render from keys only: score, wave, lives, player labels (+ overdrive state), locale hint + language name, mixed-script sample line (`HUD_SAMPLE_MIXED`), and the menu entries. HUD corners mirror per direction; the demo menu block is anchored at the logical start edge (right for RTL) and aligned inward so nothing runs off-screen.
+- `GameScene` HUD and `DemoScene` menu render from keys only: score, wave, lives, player labels (+ overdrive state), locale hint + language name, and the menu entries. The mixed-script sample line (`HUD_SAMPLE_MIXED`) is drawn in the `DemoScene` menu only; the in-game HUD shows real gameplay values (Phase 5 removed the sample line from `GameScene` so the gameplay HUD no longer displays a placeholder score). HUD corners mirror per direction; the demo menu block is anchored at the logical start edge (right for RTL) and aligned inward so nothing runs off-screen.
 
 **Defects found and fixed during verification:**
 1. UTF-8 decoder in `TextShaper` treated single-byte ASCII as invalid (`len > 1` guard) — fixed; this had made every Latin codepoint decode as U+FFFD.

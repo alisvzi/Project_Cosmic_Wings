@@ -20,3 +20,6 @@
 *.dylib
 .DS_Store
 Thumbs.db
+
+# Local tooling state
+.workbuddy-ai/
