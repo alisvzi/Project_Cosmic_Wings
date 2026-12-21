@@ -31,6 +31,7 @@ struct ShaderHandles {
     std::uint16_t meshParamsUniform = 0xFFFF;    // u_meshParams (rim rgb, rim strength)
     std::uint16_t meshParams2Uniform = 0xFFFF;   // u_meshParams2 (time, blink, cel bands, spec)
     std::uint16_t meshAccentUniform = 0xFFFF;    // u_meshAccent (player accent rgb, strength)
+    std::uint16_t meshMaterialUniform = 0xFFFF;  // u_meshMaterial (opacity, unlit FX flag, 0, 0)
 
     // Presentation (post-processing) pipeline: bloom prefilter, bloom
     // downsample, bloom upsample-combine and the final composite pass (all

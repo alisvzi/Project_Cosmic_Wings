@@ -76,7 +76,6 @@ private:
     void emitEffects(float dt);
     void emitBurst(const glm::vec2& position, std::uint32_t rgb, int count, float speedMax,
                    float size, float lifetime);
-    void drawShip(const gameplay::Player& player, float timeSeconds);
     void drawShipMesh(const renderer::ShaderHandles& shaders, const gameplay::Player& player,
                       float timeSeconds);
     void drawAdditiveEffects(const gameplay::Player& player, float timeSeconds);
@@ -91,15 +90,14 @@ private:
     renderer::SpriteBatch batch_;
     renderer::ParticleSystem particles_;
     /// Real 3D player ship (assets/models/player_raptor.glb, authored in
-    /// Blender with tools/make_raptor_blender.py and rotated into engine space
-    /// by tools/prep_raptor_glb.py). Rendered as an opaque, depth-tested mesh
-    /// with bank/pitch/yaw from the ship's velocity; when the model is
-    /// unavailable the scene falls back to the 2D Raptor sprite path.
+    /// Blender with tools/make_raptor_blender.py). This is the ONLY player
+    /// ship renderer: no 2D sprite or procedural stand-in exists. Rendered as
+    /// a depth-tested mesh with bank/pitch/yaw from the ship's velocity, its
+    /// six looping FX clips sampled together and translucent FX blended.
     assets::GltfAsset shipModel_;
     renderer::MeshRenderer shipMeshRenderer_;
     renderer::Texture shipWhiteTexture_;
     bool shipMeshReady_ = false;
-    renderer::Texture shipTexture_;
     renderer::Texture enemyDroneTexture_;
     renderer::Texture enemyWeaverTexture_;
     renderer::Texture enemyLancerTexture_;
@@ -125,15 +123,6 @@ private:
     std::array<renderer::Texture, gameplay::kWeaponCount> pickupBeaconTextures_;
     std::array<bool, gameplay::kWeaponCount> pickupBeaconArt_{};
 
-    /// Delivered Raptor art per player slot (P1 cyan `player_raptor`, P2 amber
-    /// `player_raptor_2`). A false entry keeps the procedural shipTexture_.
-    std::array<renderer::Texture, 2> shipTextures_;
-    std::array<bool, 2> shipArt_{};
-    /// Lamp maps for the 2D Raptor fallback (player_raptor[_2]_lamps_512.png):
-    /// blinking and emissive are restricted to the painted vents / wing strips
-    /// / engine glow, never the cockpit glass.
-    std::array<renderer::Texture, 2> shipLampTextures_;
-    std::array<bool, 2> shipLampArt_{};
     /// True when the enemy texture for that archetype is the delivered PNG
     /// (enemy_drone / enemy_weaver / enemy_lancer) instead of the procedural stand-in.
     std::array<bool, gameplay::kEnemyArchetypeCount> enemyArt_{};

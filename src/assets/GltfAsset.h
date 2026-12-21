@@ -126,6 +126,11 @@ public:
     /// resets every node to its rest pose.
     void evaluateAnimation(int animationIndex, float timeSeconds);
 
+    /// Samples EVERY clip at timeSeconds (each looped to its own duration) on
+    /// top of the rest pose and recomputes world matrices once, so multi-clip
+    /// assets (e.g. six FX clips driving separate nodes) play simultaneously.
+    void evaluateAllAnimations(float timeSeconds);
+
     /// Recomputes Node::worldMatrix from TRS / authored matrices.
     void updateWorldMatrices();
 

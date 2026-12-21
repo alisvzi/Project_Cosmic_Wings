@@ -252,6 +252,47 @@ TEST(GltfAsset, MaterialRoughnessFeedsGlossWhenNoVertexColors) {
     EXPECT_FALSE(rough.meshes()[0].hasVertexColor);
 }
 
+TEST(GltfAsset, EvaluateAllAnimationsPlaysEveryClipTogether) {
+    std::string json = makeTriangleGltf();
+    const std::string needle =
+        "  \"animations\": [{\n"
+        "    \"name\": \"slide\",\n"
+        "    \"channels\": [{\"sampler\": 0, \"target\": {\"node\": 1, \"path\": \"translation\"}}],\n"
+        "    \"samplers\": [{\"input\": 2, \"output\": 3, \"interpolation\": \"LINEAR\"}]\n"
+        "  }],\n";
+    const std::size_t pos = json.find(needle);
+    ASSERT_NE(pos, std::string::npos);
+    json.replace(pos, needle.size(),
+                 "  \"animations\": [{\n"
+                 "    \"name\": \"slide\",\n"
+                 "    \"channels\": [{\"sampler\": 0, \"target\": {\"node\": 1, \"path\": \"translation\"}}],\n"
+                 "    \"samplers\": [{\"input\": 2, \"output\": 3, \"interpolation\": \"LINEAR\"}]\n"
+                 "  }, {\n"
+                 "    \"name\": \"lift\",\n"
+                 "    \"channels\": [{\"sampler\": 0, \"target\": {\"node\": 0, \"path\": \"translation\"}}],\n"
+                 "    \"samplers\": [{\"input\": 2, \"output\": 3, \"interpolation\": \"LINEAR\"}]\n"
+                 "  }],\n");
+
+    GltfAsset asset;
+    std::string error;
+    ASSERT_TRUE(asset.loadFromMemory(json.data(), json.size(), nullptr, &error)) << error;
+    ASSERT_EQ(asset.animations().size(), 2u);
+
+    // Both clips are sampled in one pass: node 0 (root) and node 1 (child)
+    // both slide to x = 5 at t = 0.5.
+    asset.evaluateAllAnimations(0.5f);
+    EXPECT_NEAR(asset.nodes()[0].translation.x, 5.0f, 1.0e-4f);
+    EXPECT_NEAR(asset.nodes()[1].translation.x, 5.0f, 1.0e-4f);
+    // World matrices are recomputed once after all clips: the child origin is
+    // parent translation + child translation (its own scale does not move it).
+    EXPECT_NEAR(asset.nodes()[0].worldMatrix[3][0], 5.0f, 1.0e-3f);
+    EXPECT_NEAR(asset.nodes()[1].worldMatrix[3][0], 10.0f, 1.0e-3f);
+
+    // Each clip loops on its own duration.
+    asset.evaluateAllAnimations(1.25f);
+    EXPECT_NEAR(asset.nodes()[1].translation.x, 2.5f, 1.0e-4f);
+}
+
 TEST(GltfAsset, EvaluatesLoopingTranslationAnimation) {
     const std::string json = makeTriangleGltf();
     GltfAsset asset;

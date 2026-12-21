@@ -115,6 +115,12 @@ bool MeshRenderer::initialize(const assets::GltfAsset& asset, std::string* error
             return false;
         }
         gpu.indexCount = static_cast<std::uint32_t>(mesh.indices.size());
+        gpu.opacity = std::clamp(mesh.baseColor.a, 0.0f, 1.0f);
+        // Raptor_FX_* materials (plumes, energy rings, runes, halos) are
+        // emissive-only: their base colour is black and they must not receive
+        // diffuse, specular or rim light.
+        gpu.unlit = mesh.materialName.rfind("Raptor_FX_", 0) == 0;
+        gpu.blended = gpu.opacity < 0.995f;
     }
 
     drawCalls_ = 0;
@@ -148,7 +154,7 @@ void MeshRenderer::render(std::uint8_t viewId, const ShaderHandles& shaders,
     // bgfx clears transient submit state after every bgfx::submit(), so the
     // uniforms, texture binding and render state must be set for each draw.
     const glm::vec3 light = glm::normalize(glm::vec3(0.35f, 0.6f, 0.72f));
-    const float lightDir[4] = {light.x, light.y, light.z, 0.38f};  // w = ambient
+    const float lightDir[4] = {light.x, light.y, light.z, params.ambient};  // w = ambient
     const float rim[4] = {params.rimColor.r, params.rimColor.g, params.rimColor.b,
                           params.rimColor.w};
     const float params2[4] = {params.timeSeconds, params.blinkStrength, params.celBands,
@@ -156,57 +162,77 @@ void MeshRenderer::render(std::uint8_t viewId, const ShaderHandles& shaders,
     const float accent[4] = {params.accent.r, params.accent.g, params.accent.b, params.accent.w};
 
     drawCalls_ = 0;
-    for (const assets::Node& node : asset.nodes()) {
-        for (int primitiveIndex : node.primitives) {
-            if (primitiveIndex < 0 ||
-                static_cast<std::size_t>(primitiveIndex) >= meshes_.size() ||
-                static_cast<std::size_t>(primitiveIndex) >= asset.meshes().size()) {
+    // Pass 0: opaque meshes (depth write). Pass 1: translucent meshes (glass,
+    // plumes, halos) blended over the opaque result without depth writes.
+    for (int pass = 0; pass < 2; ++pass) {
+        const bool blendedPass = pass == 1;
+        for (const assets::Node& node : asset.nodes()) {
+            // Engine plumes can be hidden at idle (they sit on FX_Thruster_*
+            // and FX_PodJet_* nodes).
+            if (!params.showFlames &&
+                (node.name.rfind("FX_Thruster", 0) == 0 || node.name.rfind("FX_PodJet", 0) == 0)) {
                 continue;
             }
-            const GpuMesh& gpu = meshes_[static_cast<std::size_t>(primitiveIndex)];
-            if (gpu.indexCount == 0) {
-                continue;
-            }
-            const assets::Mesh& mesh = asset.meshes()[static_cast<std::size_t>(primitiveIndex)];
+            for (int primitiveIndex : node.primitives) {
+                if (primitiveIndex < 0 ||
+                    static_cast<std::size_t>(primitiveIndex) >= meshes_.size() ||
+                    static_cast<std::size_t>(primitiveIndex) >= asset.meshes().size()) {
+                    continue;
+                }
+                const GpuMesh& gpu = meshes_[static_cast<std::size_t>(primitiveIndex)];
+                if (gpu.indexCount == 0 || gpu.blended != blendedPass) {
+                    continue;
+                }
+                const assets::Mesh& mesh = asset.meshes()[static_cast<std::size_t>(primitiveIndex)];
 
-            // Meshes without a paint-colour channel take their gloss from the
-            // material roughness (u_meshColor.a); authored paint meshes keep
-            // their per-vertex gloss (COLOR_0.a) and pass a neutral 1.0.
-            glm::vec3 baseRgb = glm::vec3(mesh.baseColor);
-            glm::vec3 emRgb = mesh.emissive;
-            // Trim and lamp materials follow the player accent colour, so P2's
-            // Raptor gets amber strips and lamps instead of P1's cyan.
-            const bool accentTint =
-                params.accent.w > 0.5f &&
-                (mesh.materialName.rfind("Blue_", 0) == 0 ||
-                 mesh.materialName.rfind("Lamp_", 0) == 0);
-            if (accentTint) {
-                const float basePeak = std::max({baseRgb.r, baseRgb.g, baseRgb.b});
-                const float emPeak = std::max({emRgb.r, emRgb.g, emRgb.b});
-                baseRgb = glm::vec3(params.accent) * basePeak;
-                emRgb = glm::vec3(params.accent) * emPeak;
+                // Meshes without a paint-colour channel take their gloss from the
+                // material roughness (u_meshColor.a); authored paint meshes keep
+                // their per-vertex gloss (COLOR_0.a) and pass a neutral 1.0.
+                glm::vec3 baseRgb = glm::vec3(mesh.baseColor);
+                glm::vec3 emRgb = mesh.emissive;
+                // Trim, lamp and FX materials follow the player accent colour, so
+                // P2's Raptor gets amber strips, lamps and plumes instead of cyan.
+                const bool accentTint =
+                    params.accent.w > 0.5f &&
+                    (mesh.materialName.rfind("Blue_", 0) == 0 ||
+                     mesh.materialName.rfind("Lamp_", 0) == 0 ||
+                     mesh.materialName.rfind("Raptor_Glow_", 0) == 0 ||
+                     mesh.materialName.rfind("Raptor_FX_", 0) == 0);
+                if (accentTint) {
+                    const float basePeak = std::max({baseRgb.r, baseRgb.g, baseRgb.b});
+                    const float emPeak = std::max({emRgb.r, emRgb.g, emRgb.b});
+                    baseRgb = glm::vec3(params.accent) * basePeak;
+                    emRgb = glm::vec3(params.accent) * emPeak;
+                }
+                const float gloss = mesh.hasVertexColor
+                                        ? 1.0f
+                                        : std::clamp(1.0f - mesh.roughness, 0.0f, 1.0f);
+                const float color[4] = {baseRgb.r, baseRgb.g, baseRgb.b, gloss};
+                const float emissive[4] = {emRgb.r, emRgb.g, emRgb.b, params.emissiveGain};
+                const float material[4] = {gpu.opacity, gpu.unlit ? 1.0f : 0.0f, 0.0f, 0.0f};
+                const glm::mat4 model = rootTransform * node.worldMatrix;
+                bgfx::setTransform(&model[0][0]);
+                bgfx::setUniform(bgfx::UniformHandle{shaders.meshColorUniform}, color);
+                bgfx::setUniform(bgfx::UniformHandle{shaders.meshLightDirUniform}, lightDir);
+                bgfx::setUniform(bgfx::UniformHandle{shaders.meshEmissiveUniform}, emissive);
+                bgfx::setUniform(bgfx::UniformHandle{shaders.meshParamsUniform}, rim);
+                bgfx::setUniform(bgfx::UniformHandle{shaders.meshParams2Uniform}, params2);
+                bgfx::setUniform(bgfx::UniformHandle{shaders.meshAccentUniform}, accent);
+                bgfx::setUniform(bgfx::UniformHandle{shaders.meshMaterialUniform}, material);
+                bgfx::setTexture(0, bgfx::UniformHandle{shaders.samplerUniform},
+                                 bgfx::TextureHandle{texture.id()});
+                bgfx::setVertexBuffer(0, bgfx::VertexBufferHandle{gpu.vertexBuffer});
+                bgfx::setIndexBuffer(bgfx::IndexBufferHandle{gpu.indexBuffer}, 0, gpu.indexCount);
+                if (blendedPass) {
+                    bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_DEPTH_TEST_LESS |
+                                   BGFX_STATE_BLEND_ALPHA);
+                } else {
+                    bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A |
+                                   BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_LESS);
+                }
+                bgfx::submit(viewId, bgfx::ProgramHandle{shaders.meshProgram});
+                ++drawCalls_;
             }
-            const float gloss = mesh.hasVertexColor
-                                    ? 1.0f
-                                    : std::clamp(1.0f - mesh.roughness, 0.0f, 1.0f);
-            const float color[4] = {baseRgb.r, baseRgb.g, baseRgb.b, gloss};
-            const float emissive[4] = {emRgb.r, emRgb.g, emRgb.b, params.emissiveGain};
-            const glm::mat4 model = rootTransform * node.worldMatrix;
-            bgfx::setTransform(&model[0][0]);
-            bgfx::setUniform(bgfx::UniformHandle{shaders.meshColorUniform}, color);
-            bgfx::setUniform(bgfx::UniformHandle{shaders.meshLightDirUniform}, lightDir);
-            bgfx::setUniform(bgfx::UniformHandle{shaders.meshEmissiveUniform}, emissive);
-            bgfx::setUniform(bgfx::UniformHandle{shaders.meshParamsUniform}, rim);
-            bgfx::setUniform(bgfx::UniformHandle{shaders.meshParams2Uniform}, params2);
-            bgfx::setUniform(bgfx::UniformHandle{shaders.meshAccentUniform}, accent);
-            bgfx::setTexture(0, bgfx::UniformHandle{shaders.samplerUniform},
-                             bgfx::TextureHandle{texture.id()});
-            bgfx::setVertexBuffer(0, bgfx::VertexBufferHandle{gpu.vertexBuffer});
-            bgfx::setIndexBuffer(bgfx::IndexBufferHandle{gpu.indexBuffer}, 0, gpu.indexCount);
-            bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_WRITE_Z |
-                           BGFX_STATE_DEPTH_TEST_LESS);
-            bgfx::submit(viewId, bgfx::ProgramHandle{shaders.meshProgram});
-            ++drawCalls_;
         }
     }
 }

@@ -24,6 +24,8 @@ struct MeshRenderParams {
     float celBands = 0.0f;       // 0 = smooth diffuse, else luminance bands (e.g. 4)
     float specularGain = 0.8f;   // gloss highlight strength (COLOR_0.a = gloss)
     float timeSeconds = 0.0f;    // drives lamp blink and emissive pulse
+    float ambient = 0.38f;       // hemisphere ambient weight (0 = key light only)
+    bool showFlames = true;      // false hides FX_Thruster_* / FX_PodJet_* plumes
 };
 
 /// Model matrix placing a mesh-authored ship (nose +Y, right +X, top +Z) at
@@ -75,6 +77,9 @@ private:
         std::uint16_t vertexBuffer = 0xFFFF;
         std::uint16_t indexBuffer = 0xFFFF;
         std::uint32_t indexCount = 0;
+        float opacity = 1.0f;   // material baseColor alpha (glass, plumes, halos)
+        bool unlit = false;     // emissive-only FX material (no diffuse/spec/rim)
+        bool blended = false;   // opacity < 1: drawn after opaque meshes, no Z write
     };
 
     std::vector<GpuMesh> meshes_;

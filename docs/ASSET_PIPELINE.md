@@ -119,32 +119,38 @@ Do not use unlicensed assets in a distributable build.
   `GameScene` now prefers the 256 px rasters (`_256.png`) and logs
   `loaded sprite art: ... (256x256, 9 mips)`.
 
-### Player Raptor 3D model — `assets/models/player_raptor.glb` (TD-030)
-- The player ship is a Blender-authored, high-detail 3D mesh: 19 named parts,
-  86 primitives, 33,352 triangles, 15 PBR materials (1.89 MB GLB). It follows
-  the `player_raptor` SVG art: bevelled layered hull plates, faceted almond
-  glass canopy in a raised dark frame, delta wings with pale leading-edge
-  bevels, cyan light strips, inset panels, service seams, wingtip lamps, twin
-  outrigger pods, hollow twin nozzles with turbine vanes, swept tail fins,
-  vent slats, spine chevrons and bolted greebles. Colours live in the
-  materials (hull steel `#91A9C0 → #202936`, bevel `#D1E1F0`, cyan trim,
-  four glass tones, three emissive lamp materials); `Blue_*` and `Lamp_*`
-  materials are re-tinted to the player accent colour at draw time.
-- Reproduce in three steps:
-  1. `blender -b --factory-startup --python tools/make_raptor_blender.py`
-     (Blender 4.x; `RAPTOR_OUTPUT_DIR` selects the output directory) builds
-     the model, exports `player_raptor.glb` (glTF Y-up) and renders the
-     4-view studio sheet `raptor_4view_sheet.png`.
-  2. `python tools/prep_raptor_glb.py [src.glb] [dest.glb]` rotates every
-     POSITION/NORMAL accessor by +90° about X — `(x, y, z) → (x, −z, y)` —
-     from glTF Y-up (nose −Z) into engine mesh space (nose +Y, up +Z, right
-     +X) and writes `assets/models/player_raptor.glb`.
-  3. `GameScene::loadShipModel()` loads the committed `.glb`; a missing or
-     invalid file logs a warning and falls back to the 2D Raptor sprite
-     (with its lamp map). Blender is not a build dependency.
-- Meshes without `COLOR_0` take their gloss from the material roughness
-  (`1 − roughnessFactor`, passed in `u_meshColor.a`); meshes with authored
-  paint colours keep the per-vertex gloss (`COLOR_0.a`).
+### Player Raptor 3D model — `assets/models/player_raptor.glb` (TD-030, replaced in TD-031)
+- The player ship is a Blender-authored, high-detail 3D mesh: 22 nodes, 84
+  primitives, 19,172 triangles, 15 PBR materials, a baked 1024 px AO map
+  (1.92 MB GLB). It follows the `player_raptor` SVG art: bevelled layered hull,
+  translucent glass canopy with vertex-colour gradient, delta wings with pale
+  leading-edge bevels, glowing rune lines, inset panels and service seams,
+  wingtip lamps, twin outrigger pods, hollow nozzles, swept tail fins, vent
+  slats, greebles — plus separate emissive FX objects (`FX_Thruster_L/R`,
+  `FX_PodJet_L/R`, `FX_Ring_L/R`, `FX_Runes`, `FX_Crystals`, `FX_Halos`) and
+  six 2 s looping clips (plume scale, pod-jet scale, ring rotation).
+- Colours live in the materials (hull steel `#91A9C0 → #202936`, bevel
+  `#D1E1F0`, glass `#1979B5`, glow cyan/core, FX flame/energy/rune/halo).
+  `Blue_*`, `Lamp_*`, `Raptor_Glow_*` and `Raptor_FX_*` materials are
+  re-tinted to the player accent colour at draw time (P1 cyan, P2 amber).
+- Reproduce: `blender -b --factory-startup --python tools/make_raptor_blender.py`
+  (Blender 4.x, Cycles CPU for the AO bake; the script has `EXPORT_YUP = False`
+  so the GLB is written directly in engine mesh space: nose +Y, up +Z, right
+  +X, matching node translations and animation axes; `FANTASY_FX = False`
+  builds the hull without the FX objects; `BAKE_AO = False` skips the AO bake).
+  It writes `assets/models/player_raptor.glb`. Blender is not a build
+  dependency. The earlier ChatGPT-authored model (33k triangles, TD-030) was
+  replaced.
+- Rendering (`MeshRenderer`): two passes — opaque meshes first, then
+  translucent meshes (glass alpha 0.85, flames, halos) with alpha blending and
+  no depth write. Meshes with `Raptor_FX_*` materials are unlit
+  (`u_meshMaterial.y = 1`): the shader outputs only their emissive colour
+  (which feeds the HDR bloom), skipping diffuse/specular/rim. Meshes without
+  `COLOR_0` take their gloss from material roughness (`1 − roughnessFactor`).
+  `MeshRenderParams::showFlames = false` hides `FX_Thruster_*`/`FX_PodJet_*`
+  nodes. The ship is the only renderer for players — no 2D sprite or
+  procedural fallback exists; if the GLB is missing the scene logs a warning
+  and draws no ship.
 
 ### Lamp maps — `tools/make_lamp_masks.py`
 - Generates `assets/art/png/<stem>_lamps_512.png` for the player Raptor
@@ -223,14 +229,15 @@ batch has none and the flag is 0).
 `fs_parallax` uses `u_parallaxParams = (time, aspect, drift scale, 0)` and
 samplers `s_farLayer`, `s_midLayer`, `s_nearLayer`.
 
-**Mesh shading channels (TD-029 / TD-030):** `vs_mesh` passes `a_color0` (paint rgb,
+**Mesh shading channels (TD-029 / TD-030 / TD-031):** `vs_mesh` passes `a_color0` (paint rgb,
 gloss alpha) as `v_color0` and `a_color1` (accent tint weight, lamp blink
 weight, blink phase, emissive pulse weight) as `v_accent : COLOR2`.
 `fs_mesh` uniforms: `u_meshColor` (material base rgb, gloss multiplier a),
 `u_lightDir` (xyz key
 light, w ambient), `u_meshEmissive` (material emissive rgb, gain),
 `u_meshParams` (rim rgb, strength), `u_meshParams2` (time, blink strength,
-cel bands, specular gain), `u_meshAccent` (accent rgb, tint strength).
+cel bands, specular gain), `u_meshAccent` (accent rgb, tint strength),
+`u_meshMaterial` (output alpha, unlit emissive-only FX flag, 0, 0).
 
 **View layout (presentation pipeline, TD-022 / TD-027):** view 0 background and
 view 1 world render into the offscreen scene target (RGBA16F when the backend

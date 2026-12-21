@@ -463,32 +463,26 @@ bool GltfAsset::loadFromMemory(const void* data, std::size_t size, const char* b
     return true;
 }
 
-void GltfAsset::evaluateAnimation(int animationIndex, float timeSeconds) {
-    if (nodes_.empty()) {
-        return;
-    }
-    if (animationIndex < 0 || static_cast<std::size_t>(animationIndex) >= animations_.size()) {
-        nodes_ = restPose_;
-        updateWorldMatrices();
-        return;
-    }
+namespace {
 
-    nodes_ = restPose_;
-    const Animation& animation = animations_[static_cast<std::size_t>(animationIndex)];
-    float localTime = 0.0f;
+float loopedLocalTime(const Animation& animation, float timeSeconds) {
     if (animation.duration > 0.0f && std::isfinite(timeSeconds)) {
-        localTime = std::fmod(timeSeconds, animation.duration);
+        float localTime = std::fmod(timeSeconds, animation.duration);
         if (localTime < 0.0f) {
             localTime += animation.duration;
         }
+        return localTime;
     }
+    return 0.0f;
+}
 
+void applyChannels(const Animation& animation, float localTime, std::vector<Node>& nodes) {
     for (const AnimationChannel& channel : animation.channels) {
-        if (channel.node < 0 || static_cast<std::size_t>(channel.node) >= nodes_.size()) {
+        if (channel.node < 0 || static_cast<std::size_t>(channel.node) >= nodes.size()) {
             continue;
         }
-        Node& node = nodes_[static_cast<std::size_t>(channel.node)];
-        const glm::vec4 sampled = sampleChannel(channel, localTime);
+        Node& node = nodes[static_cast<std::size_t>(channel.node)];
+        const glm::vec4 sampled = GltfAsset::sampleChannel(channel, localTime);
         switch (channel.path) {
             case AnimationPath::Translation:
                 node.translation = glm::vec3(sampled.x, sampled.y, sampled.z);
@@ -504,7 +498,34 @@ void GltfAsset::evaluateAnimation(int animationIndex, float timeSeconds) {
                 break;
         }
     }
+}
 
+}  // namespace
+
+void GltfAsset::evaluateAnimation(int animationIndex, float timeSeconds) {
+    if (nodes_.empty()) {
+        return;
+    }
+    if (animationIndex < 0 || static_cast<std::size_t>(animationIndex) >= animations_.size()) {
+        nodes_ = restPose_;
+        updateWorldMatrices();
+        return;
+    }
+
+    nodes_ = restPose_;
+    const Animation& animation = animations_[static_cast<std::size_t>(animationIndex)];
+    applyChannels(animation, loopedLocalTime(animation, timeSeconds), nodes_);
+    updateWorldMatrices();
+}
+
+void GltfAsset::evaluateAllAnimations(float timeSeconds) {
+    if (nodes_.empty()) {
+        return;
+    }
+    nodes_ = restPose_;
+    for (const Animation& animation : animations_) {
+        applyChannels(animation, loopedLocalTime(animation, timeSeconds), nodes_);
+    }
     updateWorldMatrices();
 }
 

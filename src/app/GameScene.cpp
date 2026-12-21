@@ -270,11 +270,6 @@ bool GameScene::initialize(const renderer::ShaderHandles& shaders, const gamepla
 }
 
 bool GameScene::createTextures(std::string* errorOut) {
-    constexpr int kShipSize = 96;
-    const std::vector<std::uint8_t> ship = makeShipTexture(kShipSize, kShipSize);
-    if (!shipTexture_.createRGBA8(kShipSize, kShipSize, ship.data(), errorOut)) {
-        return false;
-    }
     constexpr int kEnemySize = 96;
     const std::vector<std::uint8_t> drone =
         makeEnemyTexture(EnemyShape::Drone, kEnemySize, kEnemySize);
@@ -357,19 +352,6 @@ bool GameScene::createTextures(std::string* errorOut) {
                                               gameplay::weaponId(type));
         }
     }
-    // Ships: P1 cyan Raptor and P2 amber Raptor (identical geometry, different
-    // emissive family); a missing PNG keeps the procedural ship for that slot.
-    shipArt_.fill(false);
-    shipLampArt_.fill(false);
-    for (int slot = 0; slot < 2; ++slot) {
-        const std::string stem = slot == 0 ? "player_raptor" : "player_raptor_2";
-        shipArt_[static_cast<std::size_t>(slot)] = loadArtTexture(
-            shipTextures_[static_cast<std::size_t>(slot)], stem, {"_1024.png"}, "player ship");
-        shipLampArt_[static_cast<std::size_t>(slot)] =
-            loadArtTexture(shipLampTextures_[static_cast<std::size_t>(slot)], stem,
-                           {"_lamps_512.png"}, "player ship lamps");
-    }
-
     // Enemies: delivered chicken-trooper art per archetype.
     enemyArt_.fill(false);
     enemyArt_[0] = loadArtTexture(enemyDroneTexture_, "enemy_drone", {"_1024.png"}, "drone");
@@ -446,25 +428,22 @@ bool GameScene::loadShipModel() {
     const std::filesystem::path path = findAssetPath("assets/models/player_raptor.glb");
     if (path.empty()) {
         core::Log::warn(kLogCategory,
-                        "player ship model assets/models/player_raptor.glb not found; using 2D sprite");
+                        "player ship model assets/models/player_raptor.glb not found; the ship cannot be drawn");
         return false;
     }
     std::string error;
     if (!shipModel_.loadFromFile(path, &error)) {
-        core::Log::warn(kLogCategory, "player ship model failed to load (" + error +
-                                          "); using 2D Raptor sprite");
+        core::Log::warn(kLogCategory, "player ship model failed to load (" + error + ")");
         return false;
     }
     if (!shipMeshRenderer_.initialize(shipModel_, &error)) {
-        core::Log::warn(kLogCategory, "player ship model upload failed (" + error +
-                                          "); using 2D Raptor sprite");
+        core::Log::warn(kLogCategory, "player ship model upload failed (" + error + ")");
         shipModel_.clear();
         return false;
     }
     const std::uint8_t white[4] = {255, 255, 255, 255};
     if (!shipWhiteTexture_.createRGBA8(1, 1, white, &error)) {
-        core::Log::warn(kLogCategory, "player ship white texture failed (" + error +
-                                          "); using 2D Raptor sprite");
+        core::Log::warn(kLogCategory, "player ship white texture failed (" + error + ")");
         shipMeshRenderer_.shutdown();
         shipModel_.clear();
         return false;
@@ -484,10 +463,6 @@ void GameScene::shutdown() noexcept {
     shipModel_.clear();
     shipWhiteTexture_.destroy();
     shipMeshReady_ = false;
-    for (renderer::Texture& texture : shipLampTextures_) {
-        texture.destroy();
-    }
-    shipLampArt_.fill(false);
     for (renderer::Texture& texture : enemyLampTextures_) {
         texture.destroy();
     }
@@ -501,10 +476,6 @@ void GameScene::shutdown() noexcept {
     for (renderer::Texture& texture : playerBoltTextures_) {
         texture.destroy();
     }
-    for (renderer::Texture& texture : shipTextures_) {
-        texture.destroy();
-    }
-    shipArt_.fill(false);
     enemyArt_.fill(false);
     playerBoltArt_.fill(false);
     enemyEggArt_.fill(false);
@@ -529,7 +500,6 @@ void GameScene::shutdown() noexcept {
         layers.headLamp.destroy();
         layers.hasBaseLamp = layers.hasWingLamp = layers.hasOverLamp = layers.hasHeadLamp = false;
     }
-    shipTexture_.destroy();
     particles_.shutdown();
     batch_.shutdown();
     background_.shutdown();
@@ -833,54 +803,6 @@ void GameScene::emitEffects(float dt) {
     }
 }
 
-void GameScene::drawShip(const gameplay::Player& player, float timeSeconds) {
-    if (!player.isAlive()) {
-        return;
-    }
-    const PlayerVisuals visuals = visualsFor(player.index());
-
-    // Invulnerable ships blink gently so protection reads clearly.
-    std::uint8_t alpha = 255;
-    if (player.isInvulnerable()) {
-        const float blink = 0.55f + 0.45f * std::sin(timeSeconds * 22.0f);
-        alpha = static_cast<std::uint8_t>(std::clamp(blink, 0.0f, 1.0f) * 255.0f);
-    }
-
-    renderer::SpriteDraw sprite;
-    sprite.position = player.position();
-    sprite.size = glm::vec2(kShipSize, kShipSize);
-    sprite.rotation = 0.0f;
-    sprite.depth = 0.0f;
-    // Pseudo-3D attitude: the hull banks into lateral movement and pitches
-    // slightly with vertical movement, with a lit/unlit side from the light
-    // and the nose yawing gently into the turn.
-    const PlayerFx& playerFx = fx_[static_cast<std::size_t>(player.index())];
-    sprite.bank = playerFx.bank;
-    sprite.pitch = playerFx.pitch;
-    sprite.perspective = kSpritePerspective;
-    sprite.rotation = playerFx.bank * kBankYawFactor;
-    if (shipArt_[static_cast<std::size_t>(player.index())]) {
-        // Delivered Raptor art carries its own palette (P1 cyan, P2 amber):
-        // draw untinted, cel-band the hull, light the emissive lamps (pulsing
-        // hotter during overdrive) and outline the silhouette in the player
-        // colour. Blink and emissive are restricted to the lamp map bound to
-        // the batch, so the cockpit glass stays dark and steady.
-        const bool overdrive = player.isOverdriveActive();
-        sprite.color = renderer::packRgba(255, 255, 255, alpha);
-        sprite.fx.posterize = 6.0f;
-        sprite.fx.saturation = 1.08f;
-        sprite.fx.emissive = overdrive ? 0.95f : 0.42f;
-        sprite.fx.pulse = overdrive ? 0.55f : 0.12f;
-        sprite.fx.rimStrength = 0.85f;
-        sprite.fx.rimColor = renderer::packRgba(visuals.r, visuals.g, visuals.b, 255);
-        sprite.fx.blink = overdrive ? 0.80f : 0.55f;
-        sprite.fx.blinkSpeed = overdrive ? 4.6f : 3.0f;
-    } else {
-        sprite.color = renderer::packRgba(visuals.r, visuals.g, visuals.b, alpha);
-    }
-    batch_.draw(sprite);
-}
-
 void GameScene::drawShipMesh(const renderer::ShaderHandles& shaders, const gameplay::Player& player,
                              float timeSeconds) {
     if (!shipMeshReady_) {
@@ -894,16 +816,24 @@ void GameScene::drawShipMesh(const renderer::ShaderHandles& shaders, const gamep
     const glm::mat4 root = renderer::meshShipRootTransform(player.position(), playerFx.bank,
                                                            playerFx.pitch, yaw);
     const glm::vec4 accent(visuals.r / 255.0f, visuals.g / 255.0f, visuals.b / 255.0f, 1.0f);
+
+    // The Raptor GLB carries six 2 s looping clips (thruster + pod-jet plumes
+    // scaling, energy rings spinning); sample all of them together.
+    shipModel_.evaluateAllAnimations(timeSeconds);
+
     renderer::MeshRenderParams params;
     params.accent = accent;
-    params.rimColor = glm::vec4(accent.r, accent.g, accent.b, overdrive ? 0.65f : 0.30f);
-    params.emissiveGain = overdrive ? 2.4f : 1.55f;
-    params.blinkStrength = overdrive ? 1.0f : 0.75f;
-    // The Blender-built Raptor has bevelled hard-surface detail, so keep the
-    // lighting smooth; the cel bands are reserved for the flatter fallback mesh.
+    // Strong player-coloured rim so the hull silhouette separates from the
+    // dark space background, plus a raised ambient fill for the steel palette.
+    params.rimColor = glm::vec4(accent.r, accent.g, accent.b, overdrive ? 1.05f : 0.70f);
+    params.emissiveGain = overdrive ? 1.55f : 1.0f;
+    params.blinkStrength = 0.0f;
+    // Smooth lighting for the bevelled hard-surface model (no cel banding).
     params.celBands = 0.0f;
-    params.specularGain = 1.0f;
+    params.specularGain = 1.1f;
+    params.ambient = 0.52f;
     params.timeSeconds = timeSeconds;
+    params.showFlames = true;
     shipMeshRenderer_.render(renderer::Renderer::kWorldView, shaders, shipModel_,
                              shipWhiteTexture_, root, params);
 }
@@ -1476,25 +1406,17 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
     background_.render(renderer::Renderer::kBackgroundView, shaders, timeSeconds, camera.aspect(),
                        1.0f, 1.0f);
 
-    // Player ships: real 3D Raptor mesh (opaque, depth-tested, banked and
-    // pitched from velocity) when the model is loaded; the 2D Raptor sprite
-    // path (with its lamp map) is the fallback.
-    for (int index = 0; index < session_.playerCount(); ++index) {
-        const gameplay::Player& player = session_.player(index);
-        if (!player.isAlive()) {
-            continue;
+    // Player ships: ONLY the real 3D Raptor mesh (depth-tested, banked and
+    // pitched from velocity, six FX clips looped together). There is no 2D
+    // sprite or procedural fallback: if the model failed to load, nothing is
+    // drawn for the ship and loadShipModel() has already logged the reason.
+    if (shipMeshReady_) {
+        for (int index = 0; index < session_.playerCount(); ++index) {
+            const gameplay::Player& player = session_.player(index);
+            if (player.isAlive()) {
+                drawShipMesh(shaders, player, timeSeconds);
+            }
         }
-        if (shipMeshReady_) {
-            drawShipMesh(shaders, player, timeSeconds);
-            continue;
-        }
-        const auto slot = static_cast<std::size_t>(index);
-        const bool art = shipArt_[slot];
-        const renderer::Texture* lamp = shipLampArt_[slot] ? &shipLampTextures_[slot] : nullptr;
-        batch_.begin(renderer::Renderer::kWorldView, shaders,
-                     art ? shipTextures_[slot] : shipTexture_, renderer::BlendMode::Alpha, lamp);
-        drawShip(player, timeSeconds);
-        batch_.end();
     }
 
     // Pickups (alpha blended, above ships and enemies).

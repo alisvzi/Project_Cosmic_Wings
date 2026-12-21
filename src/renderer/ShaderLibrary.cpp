@@ -147,7 +147,7 @@ void destroyUniforms(ShaderHandles& handles) noexcept {
         handles.samplerUniform,        handles.lampSamplerUniform,   handles.spriteParamsUniform,
         handles.bgParamsUniform,       handles.meshColorUniform,     handles.meshLightDirUniform,
         handles.meshEmissiveUniform,   handles.meshParamsUniform,    handles.meshParams2Uniform,
-        handles.meshAccentUniform,     handles.sceneColorUniform,    handles.bloomSourceUniform,
+        handles.meshAccentUniform,     handles.meshMaterialUniform,  handles.sceneColorUniform,    handles.bloomSourceUniform,
         handles.bloomHighUniform,      handles.bloomCombinedUniform, handles.bloomParamsUniform,
         handles.postParamsUniform,     handles.postParams2Uniform,   handles.postParams3Uniform,
         handles.sceneTexelUniform,     handles.spriteTexelUniform,   handles.parallaxParamsUniform,
@@ -222,6 +222,7 @@ bool ShaderLibrary::initialize(std::string* errorOut) {
     const bgfx::UniformHandle meshParams = createVec4("u_meshParams");
     const bgfx::UniformHandle meshParams2 = createVec4("u_meshParams2");
     const bgfx::UniformHandle meshAccent = createVec4("u_meshAccent");
+    const bgfx::UniformHandle meshMaterial = createVec4("u_meshMaterial");
     const bgfx::UniformHandle sceneColor = createSampler("s_sceneColor");
     const bgfx::UniformHandle bloomSource = createSampler("s_bloomSource");
     const bgfx::UniformHandle bloomHigh = createSampler("s_bloomHigh");
@@ -248,7 +249,8 @@ bool ShaderLibrary::initialize(std::string* errorOut) {
                          bgfx::isValid(postParams2) && bgfx::isValid(postParams3) &&
                          bgfx::isValid(sceneTexel) && bgfx::isValid(spriteTexel) &&
                          bgfx::isValid(parallaxParams) && bgfx::isValid(farLayer) &&
-                         bgfx::isValid(midLayer) && bgfx::isValid(nearLayer);
+                         bgfx::isValid(midLayer) && bgfx::isValid(nearLayer) &&
+                         bgfx::isValid(meshMaterial);
     if (!uniformsValid) {
         if (bgfx::isValid(sampler)) bgfx::destroy(sampler);
         if (bgfx::isValid(lampSampler)) bgfx::destroy(lampSampler);
@@ -260,6 +262,7 @@ bool ShaderLibrary::initialize(std::string* errorOut) {
         if (bgfx::isValid(meshParams)) bgfx::destroy(meshParams);
         if (bgfx::isValid(meshParams2)) bgfx::destroy(meshParams2);
         if (bgfx::isValid(meshAccent)) bgfx::destroy(meshAccent);
+        if (bgfx::isValid(meshMaterial)) bgfx::destroy(meshMaterial);
         if (bgfx::isValid(sceneColor)) bgfx::destroy(sceneColor);
         if (bgfx::isValid(bloomSource)) bgfx::destroy(bloomSource);
         if (bgfx::isValid(bloomHigh)) bgfx::destroy(bloomHigh);
@@ -289,6 +292,7 @@ bool ShaderLibrary::initialize(std::string* errorOut) {
     handles.meshParamsUniform = meshParams.idx;
     handles.meshParams2Uniform = meshParams2.idx;
     handles.meshAccentUniform = meshAccent.idx;
+    handles.meshMaterialUniform = meshMaterial.idx;
     handles.sceneColorUniform = sceneColor.idx;
     handles.bloomSourceUniform = bloomSource.idx;
     handles.bloomHighUniform = bloomHigh.idx;

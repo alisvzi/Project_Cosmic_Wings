@@ -17,6 +17,9 @@ uniform vec4 u_meshParams;
 uniform vec4 u_meshParams2;
 // rgb = player accent colour, w = accent tint strength (COLOR_1.x)
 uniform vec4 u_meshAccent;
+// x = output alpha / opacity, y = unlit emissive-only FX flag (flames, halos,
+// energy rings: no diffuse, specular or rim - just their emissive colour)
+uniform vec4 u_meshMaterial;
 
 // Vertex channels (see assets::Vertex):
 //   v_color0.rgb = paint colour, v_color0.a = gloss (0 matte .. 1 mirror)
@@ -26,6 +29,24 @@ uniform vec4 u_meshAccent;
 
 void main()
 {
+    // Emissive lamps / FX: material emissive * paint, with a gentle pulse
+    // (v_accent.w) and optional asynchronous on/off blink (y/z).
+    vec3 emissive = u_meshEmissive.rgb * u_meshEmissive.w * v_color0.rgb;
+    emissive = mix(emissive, emissive * u_meshAccent.rgb, v_accent.x * u_meshAccent.w);
+    float time = u_meshParams2.x;
+    float pulse = 1.0 + v_accent.w * 0.14 * sin(time * 7.0 + v_accent.z * 6.2831853);
+    float wave = 0.5 + 0.5 * sin(time * 3.2 + v_accent.z * 6.2831853);
+    float gate = smoothstep(0.30, 0.70, wave);
+    float blink = mix(1.0, mix(0.22, 1.55, gate), clamp(v_accent.y * u_meshParams2.y, 0.0, 1.0));
+    vec3 glow = emissive * pulse * blink;
+
+    if (u_meshMaterial.y > 0.5)
+    {
+        // Unlit FX (engine plumes, energy rings, runes, halos).
+        gl_FragColor = vec4(glow, u_meshMaterial.x);
+        return;
+    }
+
     vec3 n = normalize(v_normal);
     vec3 l = normalize(u_lightDir.xyz);
 
@@ -69,16 +90,7 @@ void main()
     float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * u_meshParams.w;
     color += u_meshParams.rgb * rim * (0.35 + 0.65 * light);
 
-    // Emissive lamps: material emissive * lamp paint * accent, with a gentle
-    // pulse (v_accent.w) and optional asynchronous on/off blink (y/z).
-    vec3 emissive = u_meshEmissive.rgb * u_meshEmissive.w * v_color0.rgb;
-    emissive = mix(emissive, emissive * u_meshAccent.rgb, v_accent.x * u_meshAccent.w);
-    float time = u_meshParams2.x;
-    float pulse = 1.0 + v_accent.w * 0.14 * sin(time * 7.0 + v_accent.z * 6.2831853);
-    float wave = 0.5 + 0.5 * sin(time * 3.2 + v_accent.z * 6.2831853);
-    float gate = smoothstep(0.30, 0.70, wave);
-    float blink = mix(1.0, mix(0.22, 1.55, gate), clamp(v_accent.y * u_meshParams2.y, 0.0, 1.0));
-    color += emissive * pulse * blink;
+    color += glow;
 
-    gl_FragColor = vec4(color, 1.0);
+    gl_FragColor = vec4(color, u_meshMaterial.x);
 }

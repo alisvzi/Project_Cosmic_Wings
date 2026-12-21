@@ -486,4 +486,8 @@ TEST(MeshRenderParams, DefaultsAreNeutral) {
     EXPECT_GT(params.specularGain, 0.0f);
     EXPECT_GT(params.rimColor.w, 0.0f);
     EXPECT_LT(params.rimColor.w, 1.0f);
+    // Engine plumes show by default; ambient stays below the key light.
+    EXPECT_TRUE(params.showFlames);
+    EXPECT_GT(params.ambient, 0.0f);
+    EXPECT_LT(params.ambient, 1.0f);
 }
