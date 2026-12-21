@@ -183,6 +183,29 @@ bool GameScene::createTextures(std::string* errorOut) {
     if (!pickupRibbonTexture_.createRGBA8(kPickupSize, kPickupSize, ribbon.data(), errorOut)) {
         return false;
     }
+    // One final-art texture per weapon; a missing or broken PNG keeps that
+    // weapon's procedural crate + ribbon stand-in.
+    pickupBeaconArt_.fill(false);
+    for (int w = 0; w < gameplay::kWeaponCount; ++w) {
+        const auto type = static_cast<gameplay::WeaponType>(w);
+        const std::string relative =
+            std::string("assets/art/png/pickup_beacon_") + gameplay::weaponId(type) + "_64.png";
+        const std::filesystem::path art = findAssetPath(relative);
+        if (art.empty()) {
+            continue;
+        }
+        renderer::Texture artTexture;
+        std::string artError;
+        if (artTexture.loadFromFile(art, &artError)) {
+            pickupBeaconTextures_[static_cast<std::size_t>(w)] = std::move(artTexture);
+            pickupBeaconArt_[static_cast<std::size_t>(w)] = true;
+            core::Log::info(kLogCategory, "loaded sprite art: " + art.generic_string());
+        } else {
+            core::Log::warn(kLogCategory, "sprite art failed to load (" + artError +
+                                              "); keeping procedural beacon for " +
+                                              gameplay::weaponId(type));
+        }
+    }
     return true;
 }
 
@@ -190,6 +213,9 @@ void GameScene::shutdown() noexcept {
     titleText_.shutdown();
     hudText_.shutdown();
     glowTexture_.destroy();
+    for (renderer::Texture& texture : pickupBeaconTextures_) {
+        texture.destroy();
+    }
     pickupRibbonTexture_.destroy();
     pickupBeaconTexture_.destroy();
     pickupCoreTexture_.destroy();
@@ -640,41 +666,93 @@ void GameScene::drawPickups(const renderer::ShaderHandles& shaders, float timeSe
 
     if (anyBeacon) {
         const float spin = timeSeconds * 1.1f;
-        batch_.begin(renderer::Renderer::kWorldView, shaders, pickupBeaconTexture_,
-                     renderer::BlendMode::Alpha);
-        for (const gameplay::Pickup& pickup : pickups) {
-            if (!pickup.alive || pickup.type != gameplay::PickupType::WeaponBeacon) {
-                continue;
-            }
-            const gameplay::WeaponDef& def =
-                session_.config().weapons.forType(pickup.weapon);
-            renderer::SpriteDraw sprite;
-            sprite.position = pickup.position;
-            sprite.size = glm::vec2(1.6f, 1.6f);
-            sprite.rotation = spin + pickup.phase;
-            sprite.color = rgbFrom(def.box, 250);
-            sprite.depth = 0.03f;
-            batch_.draw(sprite);
-        }
-        batch_.end();
+        constexpr float kBeaconArtSize = 1.8f;  // art content fills 66% of the canvas
 
-        batch_.begin(renderer::Renderer::kWorldView, shaders, pickupRibbonTexture_,
-                     renderer::BlendMode::Alpha);
-        for (const gameplay::Pickup& pickup : pickups) {
-            if (!pickup.alive || pickup.type != gameplay::PickupType::WeaponBeacon) {
+        // Final art: one untinted texture per weapon, spun around its centre.
+        for (int w = 0; w < gameplay::kWeaponCount; ++w) {
+            if (!pickupBeaconArt_[static_cast<std::size_t>(w)]) {
                 continue;
             }
-            const gameplay::WeaponDef& def =
-                session_.config().weapons.forType(pickup.weapon);
-            renderer::SpriteDraw sprite;
-            sprite.position = pickup.position;
-            sprite.size = glm::vec2(1.6f, 1.6f);
-            sprite.rotation = spin + pickup.phase;
-            sprite.color = rgbFrom(def.ribbon, 250);
-            sprite.depth = 0.032f;
-            batch_.draw(sprite);
+            const auto type = static_cast<gameplay::WeaponType>(w);
+            bool anyForWeapon = false;
+            for (const gameplay::Pickup& pickup : pickups) {
+                if (pickup.alive && pickup.type == gameplay::PickupType::WeaponBeacon &&
+                    pickup.weapon == type) {
+                    anyForWeapon = true;
+                    break;
+                }
+            }
+            if (!anyForWeapon) {
+                continue;
+            }
+            batch_.begin(renderer::Renderer::kWorldView, shaders,
+                         pickupBeaconTextures_[static_cast<std::size_t>(w)],
+                         renderer::BlendMode::Alpha);
+            for (const gameplay::Pickup& pickup : pickups) {
+                if (!pickup.alive || pickup.type != gameplay::PickupType::WeaponBeacon ||
+                    pickup.weapon != type) {
+                    continue;
+                }
+                renderer::SpriteDraw sprite;
+                sprite.position = pickup.position;
+                sprite.size = glm::vec2(kBeaconArtSize, kBeaconArtSize);
+                sprite.rotation = spin + pickup.phase;
+                sprite.color = renderer::packRgba(255, 255, 255, 250);
+                sprite.depth = 0.03f;
+                batch_.draw(sprite);
+            }
+            batch_.end();
         }
-        batch_.end();
+
+        // Procedural stand-ins for any weapon whose beacon art has not been delivered.
+        const auto usesStandIn = [this](const gameplay::Pickup& pickup) {
+            return pickup.alive && pickup.type == gameplay::PickupType::WeaponBeacon &&
+                   !pickupBeaconArt_[static_cast<std::size_t>(pickup.weapon)];
+        };
+        bool anyStandIn = false;
+        for (const gameplay::Pickup& pickup : pickups) {
+            if (usesStandIn(pickup)) {
+                anyStandIn = true;
+                break;
+            }
+        }
+        if (anyStandIn) {
+            batch_.begin(renderer::Renderer::kWorldView, shaders, pickupBeaconTexture_,
+                         renderer::BlendMode::Alpha);
+            for (const gameplay::Pickup& pickup : pickups) {
+                if (!usesStandIn(pickup)) {
+                    continue;
+                }
+                const gameplay::WeaponDef& def =
+                    session_.config().weapons.forType(pickup.weapon);
+                renderer::SpriteDraw sprite;
+                sprite.position = pickup.position;
+                sprite.size = glm::vec2(1.6f, 1.6f);
+                sprite.rotation = spin + pickup.phase;
+                sprite.color = rgbFrom(def.box, 250);
+                sprite.depth = 0.03f;
+                batch_.draw(sprite);
+            }
+            batch_.end();
+
+            batch_.begin(renderer::Renderer::kWorldView, shaders, pickupRibbonTexture_,
+                         renderer::BlendMode::Alpha);
+            for (const gameplay::Pickup& pickup : pickups) {
+                if (!usesStandIn(pickup)) {
+                    continue;
+                }
+                const gameplay::WeaponDef& def =
+                    session_.config().weapons.forType(pickup.weapon);
+                renderer::SpriteDraw sprite;
+                sprite.position = pickup.position;
+                sprite.size = glm::vec2(1.6f, 1.6f);
+                sprite.rotation = spin + pickup.phase;
+                sprite.color = rgbFrom(def.ribbon, 250);
+                sprite.depth = 0.032f;
+                batch_.draw(sprite);
+            }
+            batch_.end();
+        }
     }
 }
 

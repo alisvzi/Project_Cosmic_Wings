@@ -99,6 +99,11 @@ private:
     /// (assets/art/png/pickup_star_core_64.png) instead of the procedural
     /// stand-in; the sprite carries its own motes and halo in that case.
     bool pickupCoreArt_ = false;
+    /// Per-weapon beacon art (assets/art/png/pickup_beacon_<id>_64.png). An
+    /// entry with pickupBeaconArt_[w] == false falls back to the procedural
+    /// crate + ribbon stand-in drawn from pickupBeaconTexture_/pickupRibbonTexture_.
+    std::array<renderer::Texture, gameplay::kWeaponCount> pickupBeaconTextures_;
+    std::array<bool, gameplay::kWeaponCount> pickupBeaconArt_{};
 };
 
 }  // namespace cw::app
