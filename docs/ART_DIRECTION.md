@@ -98,6 +98,25 @@ Weapon readability rules: one obvious orange aperture on the Drone, a prominent
 green optic on the Weaver, three bright purple muzzles on the Lancer. Enemy eggs
 are sci-fi energy bolts — no realistic eggshell texture, cracks or spots.
 
+Phase 6d-2 hazard art (Document #2 §7; SVGs in `assets/art/svg/`, manifest entries and
+`ASYMMETRIC` exemption in `tools/review_sprite.py`):
+
+| File | Canvas | Facing | Role / concept | Key colours |
+| --- | --- | --- | --- | --- |
+| `enemy_asteroid_big.svg` | 512 | — (rotation-neutral) | Large cold mineral mass: faceted asymmetric blue-grey rock, three major craters + minor ones, lit upper-left shelf, shadowed lower-right fracture face | `#202B40` `#2A374F` `#40516B` `#617690` `#8499AF` `#B9CCDB` |
+| `enemy_asteroid_small.svg` | 512 | — (rotation-neutral) | Compact angular broken stone, one deep crater, stronger relative outline than the big rock | same cold-rock palette |
+| `fx_asteroid_heat_big.svg` | 512 | — (overlay) | Ember fissure overlay registered to `enemy_asteroid_big.svg`: branching orange cracks inside the rock only | `#A83D24` `#F36B2D` `#FFB34E` `#FFE39A` |
+| `fx_asteroid_heat_small.svg` | 512 | — (overlay) | Ember fissure overlay registered to `enemy_asteroid_small.svg`: one branching fissure | same fissure palette |
+| `enemy_courier.svg` | 512 | ↓ | "Orivyn Relay" bonus courier: inverted-horseshoe cargo skiff, two curved cargo arms around a suspended cyan-white cargo module, rear bridge, vent slits, lower muzzle | `#371F43` `#49254F` `#8D3467` `#D94C87` `#FF609D` `#FFAFCA` `#7187A0` `#234B62` `#5BE5F2` `#C5F8FF` |
+| `bolt_courier.svg` | 64 | ↓ | Courier shot: short tapered pink energy pellet (no cyan cargo colours) | `#B13F72` `#FF7BAE` `#FFE0EE` |
+
+Hazard-art notes: asteroids, overlays and the courier are intentionally asymmetric, so the
+left/right alpha-symmetry expectation is skipped for them (`ASYMMETRIC` in the review tool);
+`fx_asteroid_heat_*` are registered overlays drawn on the same 512² canvas as their base rock
+(composite check: fissures stay inside the rock silhouette, coverage 7–10 %). Ember/solar
+temperature variants reuse the same geometry via palette substitution + these overlays
+(Document #2 §7.4), so no separate heated rock silhouettes are drawn.
+
 ## 3. SVG production rules (for the authoring model)
 
 These constraints were sent to the design model and worked; reuse them for every
@@ -152,7 +171,7 @@ Automated (run `tools/review_sprite.py`; every item must pass):
 | Clipping | Opaque pixels never touch the canvas edge (≥ 2 px margin) |
 | Content | Not fully transparent; coverage typically 25–55% of the canvas |
 | Centring | Visual centre within 5% of the canvas centre |
-| Symmetry | Left/right alpha symmetry ≥ 97% for ships and enemies (eggs exempt: check by eye) |
+| Symmetry | Left/right alpha symmetry ≥ 97% for ships and enemies (eggs, asteroids, overlays and the courier exempt via `ASYMMETRIC`: check by eye) |
 | Signature colour | Signature hue covers ≥ 2% of opaque pixels (typically 4–10%) |
 
 Manual (open the previews the tool writes):
@@ -206,6 +225,12 @@ Engine constraints to keep in mind when integrating:
 | `pickup_beacon_prism_lance.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — identical structure to the master (6,172 bytes); coverage 41.5%; margins 22 px; symmetry 100%; centre offset (0, 0) px; signature magenta 22.2% of opaque pixels | Master geometry recoloured to the Prism Lance family: box `#5C1E4C` (shades `#87316F` / `#A44388` / `#C365A9` / `#3D1232` / `#290B21`), ribbon `#FFB3EC` (highlight `#FFE5F9`, shade `#D17DBD` / `#A44E91`), accent `#FF6BD6`. Reads clearly at 64 px. |
 | `pickup_beacon_cinder_mortar.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — identical structure to the master (6,174 bytes); coverage 41.5%; margins 22 px; symmetry 100%; centre offset (0, 0) px; signature ember 16.9% of opaque pixels (lowest of the set, still well above the 2% gate) | Master geometry recoloured to the Cinder Mortar family: box `#5E1E14` (shades `#8B3020` / `#A94530` / `#CB654C` / `#40130D` / `#2B0C08`), ribbon `#FFB39E` (highlight `#FFE6DD`, shade `#D7826F` / `#A85442`), accent `#FF6A4A`. Closest pair to Nova Scatter in hue; at 64 px the coral ribbon and deeper red body still separate it from the amber beacon. |
 | `pickup_beacon_arc_coil.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — identical structure to the master (6,169 bytes); coverage 41.5%; margins 22 px; symmetry 100%; centre offset (0, 0) px; signature teal 20.0% of opaque pixels | Master geometry recoloured to the Arc Coil family: box `#125248` (shades `#20796A` / `#309580` / `#51B49E` / `#0B372F` / `#06251F`), ribbon `#B8FFEE` (highlight `#E5FFF8`, shade `#80D5C1` / `#4CA997`), accent `#5CF2C8`. Reads clearly at 64 px; the four non-starter weapons plus the cyan starter beacon are all distinguishable by colour pair. |
+| `enemy_asteroid_big.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 78 shapes, 0 gradients, 0 `<use>`, 7.5 KB; coverage 57.0%; bbox (27,33)–(483,474); margins 27/33/28/37 px; centre offset (−0.5, −2.0) px; signature cold stone `#617690` 46.8% of opaque pixels; 64 px preview still reads as rock with craters | Batch 1 (6d-2 hazards P0). Three value planes and 3 major + minor craters as briefed; slightly round overall but the faceted contour and craters keep it a rock, not a circle. Asymmetric (95.6% alpha symmetry) — exempt from the symmetry check. |
+| `enemy_asteroid_small.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 34 shapes, 0 gradients, 0 `<use>`, 3.3 KB; coverage 50.9%; bbox (35,37)–(475,469); margins 35/37/36/42 px; centre offset (−0.5, −2.5) px; signature 41.6% | Distinct angular broken chunk with one deep crater; not a scaled copy of the big rock; stronger relative outline reads at 64 px. |
+| `fx_asteroid_heat_big.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 39 shapes, 0 gradients, 0 `<use>`, 4.7 KB; coverage 10.1%; bbox (65,50)–(454,452); margins 65/50/57/59 px; centre offset (+4.0, −4.5) px; fissure orange `#F36B2D` 22.3% | Registered overlay: composited over `enemy_asteroid_big.svg` the branching fissures sit inside the rock silhouette with no outer halo. |
+| `fx_asteroid_heat_small.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 13 shapes, 0 gradients, 0 `<use>`, 1.9 KB; coverage 7.4%; bbox (82,64)–(435,416); margins 82/64/76/95 px; centre offset (+3.0, −15.5) px; fissure orange 27.8% | One branching fissure + offshoot, inside the small-rock silhouette when composited. |
+| `enemy_courier.svg` | 2026-12-21 | **Accepted** (good) | PASS — 121 shapes, 2 gradients, 0 `<use>`, 13.2 KB; coverage 46.2%; bbox (35,40)–(471,455); margins 35/40/40/56 px; symmetry 93.4%; centre offset (−2.5, −8.0) px; signature pink `#FF609D` 28.0% | Inverted-horseshoe skiff: two curved cargo arms around the suspended cyan-white cargo, rear bridge, vents, lower muzzle. Reads as a vehicle at 64 px (pink hull + cyan cargo clear). Note: slightly more enclosed/round than the brief's open-sided crescent — accepted; a v2 could widen the lower opening if a rounder reading ever becomes a problem. |
+| `bolt_courier.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 5 shapes, 0 gradients, 0 `<use>`, 615 bytes; coverage 33.4%; bbox (16,4)–(47,60); margins 16/4/16/3 px; symmetry 99.9%; centre offset (0, +0.5) px; signature `#FF7BAE` 32.9% | Short tapered pink pellet pointing down; no cyan cargo colours; crisp at 64 px. |
 
 ## 6. Lessons and next steps
 
@@ -257,6 +282,16 @@ Engine constraints to keep in mind when integrating:
 - After each accepted asset: rasterize the runtime PNG into `assets/art/png/`,
   wire it into `GameScene` with procedural fallback, rebuild, re-run
   `ctest --preset windows-mingw`, and refresh the README screenshots.
+- **Phase 6d-2 hazard art — Batch 1 (P0) accepted 2026-12-21:** the six P0 hazard SVGs
+  (`enemy_asteroid_big/small`, `fx_asteroid_heat_big/small`, `enemy_courier`, `bolt_courier`)
+  are stored in `assets/art/svg/` and pass `review_sprite.py` (see §5); they are **not wired**
+  into `GameScene` yet because Phase 6d-2 gameplay does not exist (procedural fallbacks stay
+  the runtime path). Remaining art batches (prompts issued 2026-12-21): Batch 2–3 = hazard P1/P2
+  (fragment, cracks, Sentinel + armour, sentinel bolt, exposed overlay, courier debris);
+  Batch 4–5 = `boss_warden*` (10) and `boss_hive*` (11); Batch 6–10 = `boss_final*` / `fx_final_*`
+  (44); Batch 11 = ten 256² `map_*.svg` chapter nodes. The manifest entries for those names are
+  already listed in `tools/review_sprite.py` (canvas + signature colour); boss parts are
+  registered overlays on a shared 512² canvas and will need an overlay review mode.
 - **Phase 6a pickup briefs (§2 rows `pickup_*`)** are the current art request:
   six 128 px sprites (`pickup_star_core.svg` + five `pickup_beacon_<weapon>.svg`).
   `tools/review_sprite.py` already lists them in `MANIFEST` (canvas 128,

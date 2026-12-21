@@ -45,6 +45,40 @@ MANIFEST = {
     "pickup_beacon_prism_lance.svg": (128, "#FF6BD6"),
     "pickup_beacon_cinder_mortar.svg": (128, "#FF6A4A"),
     "pickup_beacon_arc_coil.svg": (128, "#5CF2C8"),
+    # Phase 6d-2 hazard art (Document #2 section 7)
+    "enemy_asteroid_big.svg": (512, "#617690"),
+    "enemy_asteroid_small.svg": (512, "#617690"),
+    "enemy_asteroid_fragment.svg": (512, "#617690"),
+    "fx_asteroid_heat_big.svg": (512, "#F36B2D"),
+    "fx_asteroid_heat_small.svg": (512, "#F36B2D"),
+    "fx_asteroid_heat_fragment.svg": (512, "#F36B2D"),
+    "fx_asteroid_cracks_big.svg": (512, "#2A374F"),
+    "enemy_courier.svg": (512, "#FF609D"),
+    "enemy_sentinel.svg": (512, "#38D6E8"),
+    "enemy_sentinel_armor.svg": (512, "#38D6E8"),
+    "fx_sentinel_exposed.svg": (512, "#A4F5FA"),
+    "fx_courier_hull_left.svg": (512, "#FF609D"),
+    "fx_courier_hull_right.svg": (512, "#FF609D"),
+    "fx_courier_cradle.svg": (512, "#5BE5F2"),
+    "bolt_courier.svg": (64, "#FF7BAE"),
+    "bolt_sentinel.svg": (64, "#42DBE6"),
+}
+
+# Assets that are deliberately asymmetric or are registered overlays: the
+# near-100 % left/right alpha-symmetry expectation only applies to ships.
+ASYMMETRIC = {
+    "enemy_asteroid_big.svg",
+    "enemy_asteroid_small.svg",
+    "enemy_asteroid_fragment.svg",
+    "fx_asteroid_heat_big.svg",
+    "fx_asteroid_heat_small.svg",
+    "fx_asteroid_heat_fragment.svg",
+    "fx_asteroid_cracks_big.svg",
+    "enemy_courier.svg",
+    "fx_sentinel_exposed.svg",
+    "fx_courier_hull_left.svg",
+    "fx_courier_hull_right.svg",
+    "fx_courier_cradle.svg",
 }
 
 FORBIDDEN_TAGS = {"text", "tspan", "image", "script", "foreignObject", "iframe"}
@@ -161,7 +195,8 @@ def load_rgba(png: Path, ffmpeg: str) -> tuple[int, int, bytes] | None:
     return side, side, probe.stdout
 
 
-def analyse(png: Path, ffmpeg: str, signature: str | None, errors: list[str], warnings: list[str]) -> dict:
+def analyse(png: Path, ffmpeg: str, signature: str | None, errors: list[str], warnings: list[str],
+            expect_symmetry: bool = True) -> dict:
     result: dict = {}
     loaded = load_rgba(png, ffmpeg)
     if loaded is None:
@@ -229,7 +264,7 @@ def analyse(png: Path, ffmpeg: str, signature: str | None, errors: list[str], wa
     if abs(result["center_offset"][0]) > width * 0.05 or abs(result["center_offset"][1]) > height * 0.05:
         warnings.append(f"visual centre offset from canvas centre by ({result['center_offset'][0]:+.1f}, "
                         f"{result['center_offset'][1]:+.1f}) px")
-    if result["symmetry"] < 97.0:
+    if expect_symmetry and result["symmetry"] < 97.0:
         warnings.append(f"left/right alpha symmetry is {result['symmetry']:.1f}% (expected near 100% for ships)")
     if signature is not None and result["signature_share"] < 2.0:
         warnings.append(f"signature colour {signature} covers only {result['signature_share']:.1f}% of opaque pixels")
@@ -294,7 +329,8 @@ def main() -> int:
     sizes = [canvas, 256, 128, 64] if canvas == 512 else sorted({canvas, 64}, reverse=True)
     renders = rasterize(svg, out_dir, sizes, rsvg, errors)
     if canvas in renders and ffmpeg is not None:
-        stats = analyse(renders[canvas], ffmpeg, signature, errors, warnings)
+        stats = analyse(renders[canvas], ffmpeg, signature, errors, warnings,
+                        expect_symmetry=svg.name not in ASYMMETRIC)
         if stats:
             bx0, by0, bx1, by1 = stats["bbox"]
             print(f"  coverage: {stats['coverage']:.1f}% of canvas, bbox=({bx0},{by0})-({bx1},{by1}), "
