@@ -1,5 +1,8 @@
 #pragma once
 
+#include "gameplay/Enemy.h"
+#include "gameplay/Wave.h"
+
 #include <filesystem>
 #include <string>
 
@@ -36,6 +39,11 @@ struct GameplayTuning {
     float specialCooldown = 8.0f;
     float overdriveFireRateMultiplier = 2.0f;
     float overdriveDamageMultiplier = 1.5f;
+
+    // Enemies (Phase 5)
+    int enemyPoolCapacity = 128;
+    int enemyShotPoolCapacity = 128;
+    int enemyCollisionDamage = 30;  // damage when an enemy rams a ship
 };
 
 /// Co-op session rules (see docs/MULTIPLAYER_DESIGN.md — Phase 3 defaults).
@@ -54,9 +62,42 @@ struct SessionRules {
     bool trackContributions = true;
 };
 
+/// Per-archetype enemy tuning (Phase 5).
+struct EnemyTunings {
+    EnemyTuning drone = defaultEnemyTuning(EnemyArchetype::Drone);
+    EnemyTuning weaver = defaultEnemyTuning(EnemyArchetype::Weaver);
+    EnemyTuning lancer = defaultEnemyTuning(EnemyArchetype::Lancer);
+
+    const EnemyTuning& forArchetype(EnemyArchetype archetype) const noexcept {
+        switch (archetype) {
+            case EnemyArchetype::Drone:
+                return drone;
+            case EnemyArchetype::Weaver:
+                return weaver;
+            case EnemyArchetype::Lancer:
+                return lancer;
+        }
+        return drone;
+    }
+
+    EnemyTuning& forArchetype(EnemyArchetype archetype) noexcept {
+        switch (archetype) {
+            case EnemyArchetype::Drone:
+                return drone;
+            case EnemyArchetype::Weaver:
+                return weaver;
+            case EnemyArchetype::Lancer:
+                return lancer;
+        }
+        return drone;
+    }
+};
+
 struct GameplayConfig {
     GameplayTuning tuning{};
     SessionRules rules{};
+    EnemyTunings enemies{};
+    WaveConfig wave = defaultWaveConfig();
 
     static GameplayConfig defaults() noexcept { return GameplayConfig{}; }
 

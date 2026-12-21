@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,32 @@ PlayerVisuals visualsFor(int playerIndex) {
             glm::vec4(0.85f, 0.25f, 0.15f, 0.0f)};
 }
 
+/// Hostile accent colour per archetype (used for explosions, hit flashes and
+/// enemy bolts).
+std::uint32_t enemyRgb(gameplay::EnemyArchetype archetype) {
+    switch (archetype) {
+        case gameplay::EnemyArchetype::Drone:
+            return renderer::packRgba(255, 118, 88, 255);
+        case gameplay::EnemyArchetype::Weaver:
+            return renderer::packRgba(110, 255, 188, 255);
+        case gameplay::EnemyArchetype::Lancer:
+            return renderer::packRgba(214, 140, 255, 255);
+    }
+    return renderer::packRgba(255, 255, 255, 255);
+}
+
+float enemyDrawSize(gameplay::EnemyArchetype archetype) {
+    switch (archetype) {
+        case gameplay::EnemyArchetype::Drone:
+            return 1.45f;
+        case gameplay::EnemyArchetype::Weaver:
+            return 1.75f;
+        case gameplay::EnemyArchetype::Lancer:
+            return 2.25f;
+    }
+    return 1.5f;
+}
+
 }  // namespace
 
 GameScene::~GameScene() {
@@ -44,13 +71,14 @@ GameScene::~GameScene() {
 
 bool GameScene::initialize(const renderer::ShaderHandles& shaders, const gameplay::GameplayConfig& config,
                            int playerCount, localization::Localization* localization,
-                           std::string* errorOut) {
+                           audio::AudioMixer* audio, std::string* errorOut) {
     if (ready_) {
         return true;
     }
     shutdown();
     (void)shaders;
     localization_ = localization;
+    audio_ = audio;
 
     if (!background_.initialize(errorOut)) {
         return false;
@@ -99,6 +127,22 @@ bool GameScene::createTextures(std::string* errorOut) {
     if (!shipTexture_.createRGBA8(kShipSize, kShipSize, ship.data(), errorOut)) {
         return false;
     }
+    constexpr int kEnemySize = 96;
+    const std::vector<std::uint8_t> drone =
+        makeEnemyTexture(EnemyShape::Drone, kEnemySize, kEnemySize);
+    if (!enemyDroneTexture_.createRGBA8(kEnemySize, kEnemySize, drone.data(), errorOut)) {
+        return false;
+    }
+    const std::vector<std::uint8_t> weaver =
+        makeEnemyTexture(EnemyShape::Weaver, kEnemySize, kEnemySize);
+    if (!enemyWeaverTexture_.createRGBA8(kEnemySize, kEnemySize, weaver.data(), errorOut)) {
+        return false;
+    }
+    const std::vector<std::uint8_t> lancer =
+        makeEnemyTexture(EnemyShape::Lancer, kEnemySize, kEnemySize);
+    if (!enemyLancerTexture_.createRGBA8(kEnemySize, kEnemySize, lancer.data(), errorOut)) {
+        return false;
+    }
     constexpr int kGlowSize = 64;
     const std::vector<std::uint8_t> glow = makeGlowTexture(kGlowSize);
     if (!glowTexture_.createRGBA8(kGlowSize, kGlowSize, glow.data(), errorOut)) {
@@ -111,11 +155,15 @@ void GameScene::shutdown() noexcept {
     titleText_.shutdown();
     hudText_.shutdown();
     glowTexture_.destroy();
+    enemyLancerTexture_.destroy();
+    enemyWeaverTexture_.destroy();
+    enemyDroneTexture_.destroy();
     shipTexture_.destroy();
     particles_.shutdown();
     batch_.shutdown();
     background_.shutdown();
     localization_ = nullptr;
+    audio_ = nullptr;
     fx_ = {};
     ready_ = false;
 }
@@ -128,8 +176,103 @@ void GameScene::update(float dt,
         return;
     }
     session_.update(dt, inputs);
+    processSessionEvents();
+    session_.clearEvents();
     emitEffects(dt);
     particles_.update(dt);
+}
+
+void GameScene::emitBurst(const glm::vec2& position, std::uint32_t rgb, int count, float speedMax,
+                          float size, float lifetime) {
+    renderer::ParticleSpawnParams params;
+    params.position = position;
+    params.depth = 0.04f;
+    params.lifetimeMin = lifetime * 0.5f;
+    params.lifetimeMax = lifetime;
+    params.speedMin = speedMax * 0.3f;
+    params.speedMax = speedMax;
+    params.directionRad = 0.0f;
+    params.spreadRad = 2.0f * kPi;
+    params.sizeStart = size;
+    params.sizeEnd = 0.05f;
+    const float r = static_cast<float>((rgb >> 0) & 0xFFu) / 255.0f;
+    const float g = static_cast<float>((rgb >> 8) & 0xFFu) / 255.0f;
+    const float b = static_cast<float>((rgb >> 16) & 0xFFu) / 255.0f;
+    params.colorStart = glm::vec4(r, g, b, 0.9f);
+    params.colorEnd = glm::vec4(r * 0.45f, g * 0.35f, b * 0.35f, 0.0f);
+    particles_.emit(params, static_cast<std::uint32_t>(std::max(0, count)));
+}
+
+void GameScene::processSessionEvents() {
+    for (const gameplay::GameEvent& event : session_.events()) {
+        switch (event.type) {
+            case gameplay::GameEventType::PlayerShot:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::PlayerShot, 0.5f);
+                }
+                break;
+
+            case gameplay::GameEventType::EnemyShot:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::EnemyShot, 0.4f);
+                }
+                break;
+
+            case gameplay::GameEventType::EnemyHit:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::EnemyHit, 0.5f);
+                }
+                emitBurst(event.position, 0xFFFFFFFFu, 5, 3.0f, 0.45f, 0.2f);
+                break;
+
+            case gameplay::GameEventType::EnemyDestroyed: {
+                const auto archetype = static_cast<gameplay::EnemyArchetype>(event.archetype);
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::EnemyDestroyed,
+                                 archetype == gameplay::EnemyArchetype::Lancer ? 0.8f : 0.65f);
+                }
+                const int count = archetype == gameplay::EnemyArchetype::Lancer ? 40 : 24;
+                emitBurst(event.position, enemyRgb(archetype), count, 7.0f,
+                          archetype == gameplay::EnemyArchetype::Lancer ? 1.2f : 0.9f, 0.55f);
+                break;
+            }
+
+            case gameplay::GameEventType::PlayerHit:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::PlayerHit, 0.7f);
+                }
+                emitBurst(event.position, 0xFF88AAFFu, 12, 4.5f, 0.8f, 0.35f);
+                break;
+
+            case gameplay::GameEventType::PlayerDestroyed: {
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::PlayerDestroyed, 0.85f);
+                }
+                const PlayerVisuals visuals = visualsFor(event.playerIndex);
+                const std::uint32_t rgb = renderer::packRgba(visuals.r, visuals.g, visuals.b, 255);
+                emitBurst(event.position, rgb, 46, 9.0f, 1.3f, 0.75f);
+                break;
+            }
+
+            case gameplay::GameEventType::WaveStarted:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::WaveStart, 0.6f);
+                }
+                break;
+
+            case gameplay::GameEventType::WaveCompleted:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::WaveClear, 0.7f);
+                }
+                break;
+
+            case gameplay::GameEventType::GameOver:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::GameOver, 0.8f);
+                }
+                break;
+        }
+    }
 }
 
 void GameScene::emitEffects(float dt) {
@@ -289,6 +432,75 @@ void GameScene::drawAdditiveEffects(const gameplay::Player& player, float timeSe
     }
 }
 
+void GameScene::drawEnemies(const renderer::ShaderHandles& shaders) {
+    const auto& enemies = session_.enemies().enemies();
+    for (int archetypeIndex = 0; archetypeIndex < gameplay::kEnemyArchetypeCount;
+         ++archetypeIndex) {
+        const auto archetype = static_cast<gameplay::EnemyArchetype>(archetypeIndex);
+        const renderer::Texture* texture = nullptr;
+        switch (archetype) {
+            case gameplay::EnemyArchetype::Drone:
+                texture = &enemyDroneTexture_;
+                break;
+            case gameplay::EnemyArchetype::Weaver:
+                texture = &enemyWeaverTexture_;
+                break;
+            case gameplay::EnemyArchetype::Lancer:
+                texture = &enemyLancerTexture_;
+                break;
+        }
+        if (texture == nullptr || !texture->isValid()) {
+            continue;
+        }
+        bool started = false;
+        for (const gameplay::Enemy& enemy : enemies) {
+            if (!enemy.alive || static_cast<int>(enemy.archetype) != archetypeIndex) {
+                continue;
+            }
+            if (!started) {
+                batch_.begin(renderer::Renderer::kWorldView, shaders, *texture,
+                             renderer::BlendMode::Alpha);
+                started = true;
+            }
+            renderer::SpriteDraw sprite;
+            sprite.position = enemy.position;
+            const float size = enemyDrawSize(enemy.archetype);
+            sprite.size = {size, size};
+            sprite.rotation = 0.0f;
+            sprite.color = renderer::packRgba(255, 255, 255, 255);
+            sprite.depth = 0.01f;
+            batch_.draw(sprite);
+        }
+        if (started) {
+            batch_.end();
+        }
+    }
+}
+
+void GameScene::drawEnemyShots() {
+    for (const gameplay::EnemyShot& shot : session_.enemyShots().shots()) {
+        if (!shot.alive) {
+            continue;
+        }
+        const float rotation = std::atan2(shot.velocity.y, shot.velocity.x) - kPi * 0.5f;
+        renderer::SpriteDraw bolt;
+        bolt.position = shot.position;
+        bolt.size = {0.62f, 1.3f};
+        bolt.rotation = rotation;
+        bolt.color = renderer::packRgba(255, 110, 84, 235);
+        bolt.depth = 0.07f;
+        batch_.draw(bolt);
+
+        renderer::SpriteDraw core;
+        core.position = shot.position;
+        core.size = {0.28f, 0.62f};
+        core.rotation = rotation;
+        core.color = renderer::packRgba(255, 240, 220, 235);
+        core.depth = 0.08f;
+        batch_.draw(core);
+    }
+}
+
 void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::Camera2D& camera,
                        float timeSeconds) {
     if (!ready_) {
@@ -306,11 +518,29 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
     }
     batch_.end();
 
-    // Shield/overdrive halos and projectiles (additive).
+    // Enemies, grouped per archetype texture.
+    drawEnemies(shaders);
+
+    // Shield/overdrive halos, enemy hit flashes, projectiles and enemy shots
+    // (additive).
     batch_.begin(renderer::Renderer::kWorldView, shaders, glowTexture_,
                  renderer::BlendMode::Additive);
     for (int index = 0; index < session_.playerCount(); ++index) {
         drawAdditiveEffects(session_.player(index), timeSeconds);
+    }
+    for (const gameplay::Enemy& enemy : session_.enemies().enemies()) {
+        if (!enemy.alive || enemy.hitFlash <= 0.0f) {
+            continue;
+        }
+        renderer::SpriteDraw flash;
+        flash.position = enemy.position;
+        const float size = enemyDrawSize(enemy.archetype) * 1.5f;
+        flash.size = {size, size};
+        const float strength = std::clamp(enemy.hitFlash / 0.12f, 0.0f, 1.0f);
+        flash.color =
+            renderer::packRgba(255, 255, 255, static_cast<std::uint8_t>(200.0f * strength));
+        flash.depth = 0.04f;
+        batch_.draw(flash);
     }
     for (const gameplay::Projectile& projectile : session_.projectiles().projectiles()) {
         if (!projectile.alive) {
@@ -331,6 +561,7 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
         core.depth = 0.06f;
         batch_.draw(core);
     }
+    drawEnemyShots();
     batch_.end();
 
     particles_.render(batch_, renderer::Renderer::kWorldView, shaders, glowTexture_,
@@ -385,8 +616,8 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
         drawText(hudText_, scoreLine, {kLeft, kTop}, alignLeft, white);
     }
 
-    drawText(hudText_, loc.format("HUD_WAVE", {{"number", "1"}}), {0.0f, kTop},
-             renderer::TextAlign::Center, white);
+    drawText(hudText_, loc.format("HUD_WAVE", {{"number", std::to_string(session_.wave())}}),
+             {0.0f, kTop}, renderer::TextAlign::Center, white);
 
     const std::string livesLine =
         std::string(loc.translate("HUD_LIVES")) + ": " + std::to_string(session_.lives());
@@ -396,7 +627,8 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
         drawText(hudText_, livesLine, {kRight, kTop}, alignRight, white);
     }
 
-    // Row 2: per-player labels (with overdrive state) under their corners.
+    // Row 2: independent per-player state (health/shield, respawn countdown,
+    // overdrive) under each player's side of the HUD.
     const float lineStep = hudText_.shaper().lineHeight() / pixelsPerWorldUnit;
     const float rowTwo = kTop - lineStep * 1.15f;
     // Text anchors mark the top edge of a block, so the bottom row starts one
@@ -404,11 +636,30 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
     const float bottomRow = kBottom + lineStep;
     for (int index = 0; index < session_.playerCount(); ++index) {
         const gameplay::Player& player = session_.player(index);
-        std::string label = std::string(
-            loc.translate(index == 0 ? "HUD_PLAYER_ONE" : "HUD_PLAYER_TWO"));
-        if (player.isOverdriveActive()) {
-            label += " \xE2\x80\xA2 ";
-            label += loc.translate("HUD_OVERDRIVE");
+        std::string label =
+            std::string(loc.translate(index == 0 ? "HUD_PLAYER_ONE" : "HUD_PLAYER_TWO"));
+        if (player.state() == gameplay::PlayerLifeState::Defeated) {
+            label += "  ";
+            label += loc.translate("HUD_DEFEATED");
+        } else if (player.state() == gameplay::PlayerLifeState::Respawning) {
+            char seconds[16];
+            std::snprintf(seconds, sizeof(seconds), "%.1f",
+                          std::max(0.0f, player.respawnTimer()));
+            label += "  ";
+            label += loc.format("HUD_RESPAWN", {{"seconds", seconds}});
+        } else {
+            label += "  ";
+            label += loc.translate("HUD_HP");
+            label += " ";
+            label += std::to_string(player.health());
+            label += "  ";
+            label += loc.translate("HUD_SHIELD");
+            label += " ";
+            label += std::to_string(player.shield());
+            if (player.isOverdriveActive()) {
+                label += " \xE2\x80\xA2 ";
+                label += loc.translate("HUD_OVERDRIVE");
+            }
         }
         const std::uint32_t color = index == 0 ? p1Color : p2Color;
         const bool onStartSide = (index == 0) != rtl;
@@ -434,6 +685,26 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
     if (session_.isGameOver() && titleText_.isReady()) {
         drawText(titleText_, std::string(loc.translate("GAME_OVER")), {0.0f, 1.4f},
                  renderer::TextAlign::Center, titleColor);
+    } else if (session_.waveState() == gameplay::WaveState::Intermission &&
+               !session_.isGameOver()) {
+        // Wave-clear banner with the shared bonus, shown during the intermission.
+        // Text anchors mark the top edge of a block, so the bonus line is placed
+        // one title line height below the title anchor to avoid overlap.
+        constexpr float kTitleTop = 2.45f;
+        const float titleStep = titleText_.isReady()
+                                    ? titleText_.shaper().lineHeight() / pixelsPerWorldUnit
+                                    : 1.6f;
+        const float bonusTop = kTitleTop - titleStep - 0.2f;
+        if (titleText_.isReady()) {
+            drawText(titleText_, std::string(loc.translate("WAVE_CLEAR")), {0.0f, kTitleTop},
+                     renderer::TextAlign::Center, titleColor);
+        }
+        if (hudText_.isReady()) {
+            drawText(hudText_,
+                     loc.format("WAVE_CLEAR_BONUS",
+                                {{"points", std::to_string(session_.config().wave.clearBonus)}}),
+                     {0.0f, bonusTop}, renderer::TextAlign::Center, dim);
+        }
     }
 }
 

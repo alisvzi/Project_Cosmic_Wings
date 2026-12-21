@@ -3,7 +3,7 @@
 Automated tests live here and are built by CMake when GoogleTest is available
 (`find_package(GTest CONFIG QUIET)`).
 
-Current suites (70 tests total):
+Current suites (92 tests total):
 - `core_tests.cpp` (9) — Config defaults/load/save/malformed JSON, FixedTimestep
   stepping/cap/negative delta, WallClock monotonicity, Log level setter.
 - `assets_tests.cpp` (5) — glTF loading (meshes, node hierarchy, materials, data
@@ -34,11 +34,28 @@ Current suites (70 tests total):
   visual order; Persian contextual joining and fallback font selection; BiDi
   reordering of mixed Persian/Latin/digits; punctuation and numbers; multi-line
   + CRLF metrics; glyph rasterization; no-shaping-library fallback report.
+- `enemy_tests.cpp` (17) — formation offsets for Line/V/Arc; `GameplayConfig`
+  defaults include enemy tunings and the wave script and JSON loading of the
+  `enemies`/`wave` sections; formations spawn on schedule; Drone fires straight
+  down; Weaver weaves and fires a single aimed shot at the nearest active
+  player; Lancer fires a 3-way spread; player projectile damages/destroys an
+  enemy and awards score; enemy shot hits a player and is retired; invulnerable
+  players ignore shots and body collisions; enemy body collision damages the
+  player and destroys the enemy without score; wave completion awards the
+  bonus and starts the next wave with scaled enemy health; single-player
+  completes a wave without a co-op partner; two-player co-op tracks
+  contributions independently; enemies leaving the bottom despawn without
+  score; game over freezes wave simulation and emits events; `EnemyPool`
+  respects capacity and reuses retired slots.
+- `audio_tests.cpp` (5) — `SoundBank` generates deterministic audible buffers
+  for every effect; `AudioMixer` play/mix retires finished voices; master
+  volume, polyphony recycling and invalid input handling; output clamping when
+  voices stack; safe behaviour while uninitialized.
 
-Status (2026-12-20): `ctest --preset windows-mingw` passes **70/70** (GCC 16.2.0,
+Status (2026-12-20): `ctest --preset windows-mingw` passes **92/92** (GCC 16.2.0,
 SDL3 3.4.22, bgfx 1.178.9690 D3D12, FreeType 2.15.0, HarfBuzz 15.2.0,
 FriBidi 1.0.18). The `windows-vcpkg` / Visual Studio path has not been run.
-See `docs/TECHNICAL_DECISIONS.md` TD-011/012/013/014.
+See `docs/TECHNICAL_DECISIONS.md` TD-011–015.
 
 Run after building:
 ```powershell
@@ -47,7 +64,8 @@ ctest --preset windows-debug   # Visual Studio + vcpkg path
 ```
 
 Future test priorities:
-- Enemy archetypes, formations and collision resolution (Phase 5).
-- Shared wave progression and score persistence.
-- Locale preference persistence and pluralization.
-- Visual regression captures for RTL layouts (using `--screenshot`).
+- Weapons/upgrades, power-ups and boss phases (Phase 6).
+- Wave variety and difficulty/scoring curves.
+- Locale preference persistence, high scores and pluralization.
+- Visual regression captures for RTL layouts (using `--screenshot` /
+  `--screenshot-frame`).

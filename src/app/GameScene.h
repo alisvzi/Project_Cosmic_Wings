@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/Audio.h"
 #include "gameplay/GameSession.h"
 #include "input/InputRouter.h"
 #include "localization/Localization.h"
@@ -12,14 +13,18 @@
 #include "renderer/Texture.h"
 
 #include <array>
+#include <cstdint>
 #include <string>
+
+#include <glm/glm.hpp>
 
 namespace cw::app {
 
-/// Playable co-op scene: renders the shared session (up to two ships, their
-/// projectiles, engine trails, shield/overdrive feedback) on top of the
-/// procedural space background, plus a localized HUD (Phase 4). Simulation
-/// lives entirely in GameSession; text is shaped through localization.
+/// Playable co-op scene: renders the shared session (up to two ships, enemy
+/// formations, player/enemy projectiles, trails, shields, explosions) on top
+/// of the procedural space background, plus a localized HUD. Simulation lives
+/// entirely in GameSession; text is shaped through localization; sound
+/// requests go through the optional audio mixer.
 class GameScene final {
 public:
     GameScene() = default;
@@ -28,15 +33,17 @@ public:
     GameScene(const GameScene&) = delete;
     GameScene& operator=(const GameScene&) = delete;
 
-    /// `localization` is borrowed and must outlive the scene (may be null to
-    /// disable HUD text). Text rendering failure is non-fatal.
+    /// `localization` and `audio` are borrowed and must outlive the scene
+    /// (either may be null to disable HUD text or sound). Text rendering and
+    /// audio failures are non-fatal.
     bool initialize(const renderer::ShaderHandles& shaders, const gameplay::GameplayConfig& config,
                     int playerCount, localization::Localization* localization,
-                    std::string* errorOut = nullptr);
+                    audio::AudioMixer* audio = nullptr, std::string* errorOut = nullptr);
     void shutdown() noexcept;
     bool isReady() const noexcept { return ready_; }
 
-    /// Advances the session and spawns visual effects for new events.
+    /// Advances the session, consumes simulation events for effects/sound and
+    /// updates particles.
     void update(float dt, const std::array<input::PlayerInput, input::InputRouter::kMaxPlayers>& inputs,
                 float timeSeconds);
 
@@ -57,20 +64,29 @@ private:
     };
 
     bool createTextures(std::string* errorOut);
+    void processSessionEvents();
     void emitEffects(float dt);
+    void emitBurst(const glm::vec2& position, std::uint32_t rgb, int count, float speedMax,
+                   float size, float lifetime);
     void drawShip(const gameplay::Player& player, float timeSeconds);
     void drawAdditiveEffects(const gameplay::Player& player, float timeSeconds);
+    void drawEnemies(const renderer::ShaderHandles& shaders);
+    void drawEnemyShots();
     void drawHud(const renderer::ShaderHandles& shaders, const renderer::Camera2D& camera);
 
     renderer::Background background_;
     renderer::SpriteBatch batch_;
     renderer::ParticleSystem particles_;
     renderer::Texture shipTexture_;
+    renderer::Texture enemyDroneTexture_;
+    renderer::Texture enemyWeaverTexture_;
+    renderer::Texture enemyLancerTexture_;
     renderer::Texture glowTexture_;
     renderer::TextRenderer hudText_;
     renderer::TextRenderer titleText_;
 
     localization::Localization* localization_ = nullptr;
+    audio::AudioMixer* audio_ = nullptr;
     gameplay::GameSession session_;
     std::array<PlayerFx, gameplay::GameSession::kMaxPlayers> fx_{};
     bool ready_ = false;

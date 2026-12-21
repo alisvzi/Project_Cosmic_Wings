@@ -52,3 +52,10 @@ The Phase 3 decision gate adopted the proposals below as the current rules, impl
 - **Initial invulnerability:** Both ships start with 1.5 s of invulnerability after spawn/reset.
 
 **Implementation status (Phase 3, verified 2026-12-20):** input isolation, simultaneous move/fire, shared lives, respawn and game-over rules are covered by `tests/input_tests.cpp` and `tests/gameplay_tests.cpp` (49/49 ctest pass on `windows-mingw`). Still open for the product owner: whether one player should be able to revive the other, and whether pickups need explicit fairness rules once waves exist (Phase 5).
+
+## Phase 5 status (cooperative vertical slice — TD-015)
+
+- **Shared score with per-player contribution:** destroying an enemy credits the shared score and the owning player's `damageDealt` counter (`GameSession::awardScore(points, playerIndex)`); the wave-clear bonus is shared and unattributed (`playerIndex = -1`). Covered by `TwoPlayerCoopTracksContributionsIndependently`.
+- **Independent player HUD states:** each player row shows its own `HUD_HP` / `HUD_SHIELD`, overdrive state, or `HUD_RESPAWN {seconds}` / `HUD_DEFEATED`; damage from enemy shots and enemy body collisions is applied per slot (`damagePlayer`), and invulnerable ships (initial spawn / respawn) ignore it. Both players share the same enemy waves, score and life pool; a single-player session uses the same code path with one active slot (`SinglePlayerCompletesWaveWithoutCoopPartner`).
+- **Shared lives unchanged:** 3 shared lives, 2.0 s respawn delay, 1.5 s invulnerability; a destroying hit consumes one shared life.
+- **Still open:** mid-wave revive, pickup ownership/fairness (no pickups yet — Phase 6), and per-player difficulty scaling (not planned for the vertical slice).

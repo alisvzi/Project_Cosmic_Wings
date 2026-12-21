@@ -1,12 +1,15 @@
 #pragma once
 
+#include "gameplay/Enemy.h"
 #include "gameplay/GameplayConfig.h"
 #include "gameplay/Player.h"
 #include "gameplay/ProjectilePool.h"
+#include "gameplay/Wave.h"
 #include "input/InputTypes.h"
 
 #include <array>
 #include <cstdint>
+#include <vector>
 
 namespace cw::gameplay {
 
@@ -15,12 +18,46 @@ enum class SessionState {
     GameOver,
 };
 
+/// Wave progression inside a session (Phase 5).
+enum class WaveState {
+    Spawning,      // formations are being released by the wave schedule
+    Clearing,      // every formation has spawned; waiting for the playfield to empty
+    Intermission,  // wave cleared: bonus awarded, next wave starts after clearDelay
+};
+
+/// Simulation events consumed by the presentation/audio layer (Phase 5).
+enum class GameEventType {
+    PlayerShot,
+    EnemyShot,
+    EnemyHit,
+    EnemyDestroyed,
+    PlayerHit,
+    PlayerDestroyed,
+    WaveStarted,
+    WaveCompleted,
+    GameOver,
+};
+
+/// One event emitted by the session. `value` carries the score for
+/// EnemyDestroyed, the damage for hit events, the wave number for WaveStarted
+/// and the clear bonus for WaveCompleted; `archetype` is the EnemyArchetype
+/// for enemy events.
+struct GameEvent {
+    GameEventType type = GameEventType::PlayerShot;
+    glm::vec2 position{0.0f, 0.0f};
+    int playerIndex = -1;
+    int value = 0;
+    int archetype = 0;
+};
+
 /// Shared local co-op session: owns both player slots, the shared life pool,
-/// the shared score and the projectile pool. One session serves single-player
-/// (one active slot) and two-player co-op (both slots) with the same code.
+/// the shared score, the projectile pool, the enemy/wave director and the
+/// enemy projectile pool. One session serves single-player (one active slot)
+/// and two-player co-op (both slots) with the same code.
 class GameSession final {
 public:
     static constexpr int kMaxPlayers = 2;
+    static constexpr int kMaxFormations = 16;
 
     GameSession() = default;
 
@@ -30,7 +67,8 @@ public:
     void reset();
 
     /// Advances the simulation by `dt` seconds using resolved per-player
-    /// intent. Inactive slots are ignored.
+    /// intent. Inactive slots are ignored. Events emitted during the tick are
+    /// appended to events(); the caller drains them with clearEvents().
     void update(float dt, const std::array<input::PlayerInput, kMaxPlayers>& inputs);
 
     /// Adds points to the shared score and optionally to one player's
@@ -51,27 +89,75 @@ public:
     bool isGameOver() const noexcept { return state_ == SessionState::GameOver; }
     std::uint32_t tickCount() const noexcept { return tickCount_; }
 
+    /// Current wave number (starts at 1 and increments after each clear).
+    int wave() const noexcept { return wave_; }
+    WaveState waveState() const noexcept { return waveState_; }
+    /// Seconds left until the next wave starts while in Intermission.
+    float intermissionRemaining() const noexcept { return intermissionTimer_; }
+    /// Alive enemies on the playfield.
+    std::uint32_t enemiesRemaining() const noexcept { return enemies_.activeCount(); }
+    /// Formations still waiting for their scheduled spawn time in this wave.
+    int pendingFormations() const noexcept;
+
     const Player& player(int index) const noexcept;
     Player& player(int index) noexcept;
 
     const ProjectilePool& projectiles() const noexcept { return projectiles_; }
     ProjectilePool& projectiles() noexcept { return projectiles_; }
 
+    const EnemyPool& enemies() const noexcept { return enemies_; }
+    EnemyPool& enemies() noexcept { return enemies_; }
+    const EnemyShotPool& enemyShots() const noexcept { return enemyShots_; }
+    EnemyShotPool& enemyShots() noexcept { return enemyShots_; }
+
+    /// Events emitted since the last clearEvents() call.
+    const std::vector<GameEvent>& events() const noexcept { return events_; }
+    void clearEvents() noexcept { events_.clear(); }
+
     /// Spawn position for a player slot.
     glm::vec2 spawnFor(int index) const noexcept;
 
 private:
+    struct FormationRuntime {
+        FormationSpec spec{};
+        glm::vec2 anchor{0.0f, 0.0f};
+        float elapsed = 0.0f;
+        int aliveCount = 0;
+        bool active = false;
+    };
+
     void updatePlayer(int index, const input::PlayerInput& intent, float dt);
     bool allPlayersDefeated() const noexcept;
+
+    void updateWave(float dt);
+    void spawnFormation(const FormationSpec& spec);
+    void updateEnemies(float dt);
+    void updateEnemyShots(float dt);
+    void resolveCollisions();
+    void checkWaveCleared();
+    void removeEnemy(std::uint32_t index);
+    void fireEnemyWeapons(const Enemy& enemy, const EnemyTuning& tuning);
+    int nearestActivePlayer(const glm::vec2& from) const noexcept;
 
     GameplayConfig config_{};
     std::array<Player, kMaxPlayers> players_{};
     ProjectilePool projectiles_{};
+    EnemyPool enemies_{};
+    EnemyShotPool enemyShots_{};
+    std::array<FormationRuntime, kMaxFormations> formations_{};
+    std::vector<GameEvent> events_;
+
     int playerCount_ = 1;
     int lives_ = 0;
     int score_ = 0;
     SessionState state_ = SessionState::Playing;
     std::uint32_t tickCount_ = 0;
+
+    int wave_ = 1;
+    float waveTime_ = 0.0f;
+    std::size_t nextFormation_ = 0;
+    WaveState waveState_ = WaveState::Spawning;
+    float intermissionTimer_ = 0.0f;
 };
 
 }  // namespace cw::gameplay

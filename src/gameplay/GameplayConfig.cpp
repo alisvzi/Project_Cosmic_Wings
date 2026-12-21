@@ -71,6 +71,77 @@ bool readVec2(const nlohmann::json& node, const char* key, glm::vec2* out,
     return true;
 }
 
+bool readEnemyTuning(const nlohmann::json& node, EnemyTuning* out, std::string* errorOut) {
+    if (!node.is_object()) {
+        setError(errorOut, "enemy tuning entries must be objects");
+        return false;
+    }
+    EnemyTuning tuning = *out;
+    if (!readInt(node, "health", &tuning.health, errorOut) ||
+        !readNumber(node, "speed", &tuning.speed, errorOut) ||
+        !readNumber(node, "radius", &tuning.radius, errorOut) ||
+        !readInt(node, "score", &tuning.score, errorOut) ||
+        !readNumber(node, "fireInterval", &tuning.fireInterval, errorOut) ||
+        !readNumber(node, "projectileSpeed", &tuning.projectileSpeed, errorOut) ||
+        !readInt(node, "projectileDamage", &tuning.projectileDamage, errorOut) ||
+        !readNumber(node, "swayAmplitude", &tuning.swayAmplitude, errorOut) ||
+        !readNumber(node, "swayFrequency", &tuning.swayFrequency, errorOut)) {
+        return false;
+    }
+    tuning.health = std::max(1, tuning.health);
+    tuning.speed = std::max(0.0f, tuning.speed);
+    tuning.radius = std::max(0.05f, tuning.radius);
+    tuning.score = std::max(0, tuning.score);
+    tuning.fireInterval = std::max(0.05f, tuning.fireInterval);
+    tuning.projectileSpeed = std::max(0.1f, tuning.projectileSpeed);
+    tuning.projectileDamage = std::max(1, tuning.projectileDamage);
+    tuning.swayAmplitude = std::max(0.0f, tuning.swayAmplitude);
+    tuning.swayFrequency = std::max(0.0f, tuning.swayFrequency);
+    *out = tuning;
+    return true;
+}
+
+bool readFormation(const nlohmann::json& node, FormationSpec* out, std::size_t index,
+                   std::string* errorOut) {
+    const std::string prefix = "wave.formations[" + std::to_string(index) + "]";
+    if (!node.is_object()) {
+        setError(errorOut, prefix + " must be an object");
+        return false;
+    }
+    FormationSpec spec;
+    if (!readNumber(node, "time", &spec.time, errorOut) ||
+        !readNumber(node, "spacing", &spec.spacing, errorOut) ||
+        !readNumber(node, "swayAmplitude", &spec.swayAmplitude, errorOut) ||
+        !readNumber(node, "swayFrequency", &spec.swayFrequency, errorOut) ||
+        !readInt(node, "count", &spec.count, errorOut) ||
+        !readVec2(node, "origin", &spec.origin, errorOut)) {
+        return false;
+    }
+    if (!node.contains("archetype") || !node.at("archetype").is_string()) {
+        setError(errorOut, prefix + ".archetype must be a string");
+        return false;
+    }
+    if (!parseArchetype(node.at("archetype").get<std::string>(), &spec.archetype)) {
+        setError(errorOut, prefix + ".archetype is unknown: " +
+                               node.at("archetype").get<std::string>());
+        return false;
+    }
+    if (node.contains("shape")) {
+        if (!node.at("shape").is_string() ||
+            !parseFormationShape(node.at("shape").get<std::string>(), &spec.shape)) {
+            setError(errorOut, prefix + ".shape must be one of line, v, arc");
+            return false;
+        }
+    }
+    spec.time = std::max(0.0f, spec.time);
+    spec.count = std::clamp(spec.count, 1, 64);
+    spec.spacing = std::max(0.05f, spec.spacing);
+    spec.swayAmplitude = std::max(0.0f, spec.swayAmplitude);
+    spec.swayFrequency = std::max(0.0f, spec.swayFrequency);
+    *out = spec;
+    return true;
+}
+
 bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* errorOut) {
     if (!root.is_object()) {
         setError(errorOut, "gameplay config root must be a JSON object");
@@ -106,7 +177,10 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
             !readNumber(node, "overdriveFireRateMultiplier", &t.overdriveFireRateMultiplier,
                         errorOut) ||
             !readNumber(node, "overdriveDamageMultiplier", &t.overdriveDamageMultiplier,
-                        errorOut)) {
+                        errorOut) ||
+            !readInt(node, "enemyPoolCapacity", &t.enemyPoolCapacity, errorOut) ||
+            !readInt(node, "enemyShotPoolCapacity", &t.enemyShotPoolCapacity, errorOut) ||
+            !readInt(node, "enemyCollisionDamage", &t.enemyCollisionDamage, errorOut)) {
             return false;
         }
     }
@@ -126,6 +200,50 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
         }
     }
 
+    if (root.contains("enemies")) {
+        const nlohmann::json& node = root.at("enemies");
+        if (!node.is_object()) {
+            setError(errorOut, "'enemies' must be an object");
+            return false;
+        }
+        if ((node.contains("drone") && !readEnemyTuning(node.at("drone"), &config.enemies.drone, errorOut)) ||
+            (node.contains("weaver") && !readEnemyTuning(node.at("weaver"), &config.enemies.weaver, errorOut)) ||
+            (node.contains("lancer") && !readEnemyTuning(node.at("lancer"), &config.enemies.lancer, errorOut))) {
+            return false;
+        }
+    }
+
+    if (root.contains("wave")) {
+        const nlohmann::json& node = root.at("wave");
+        if (!node.is_object()) {
+            setError(errorOut, "'wave' must be an object");
+            return false;
+        }
+        if (!readNumber(node, "clearDelay", &config.wave.clearDelay, errorOut) ||
+            !readInt(node, "clearBonus", &config.wave.clearBonus, errorOut) ||
+            !readNumber(node, "healthScalePerWave", &config.wave.healthScalePerWave, errorOut)) {
+            return false;
+        }
+        if (node.contains("formations")) {
+            const nlohmann::json& list = node.at("formations");
+            if (!list.is_array()) {
+                setError(errorOut, "'wave.formations' must be an array");
+                return false;
+            }
+            config.wave.formations.clear();
+            for (std::size_t i = 0; i < list.size(); ++i) {
+                FormationSpec spec;
+                if (!readFormation(list[i], &spec, i, errorOut)) {
+                    return false;
+                }
+                config.wave.formations.push_back(spec);
+            }
+        }
+        config.wave.clearDelay = std::max(0.0f, config.wave.clearDelay);
+        config.wave.clearBonus = std::max(0, config.wave.clearBonus);
+        config.wave.healthScalePerWave = std::max(0.0f, config.wave.healthScalePerWave);
+    }
+
     // Sanity clamps so bad data cannot break the simulation.
     t.playerSpeed = std::max(0.0f, t.playerSpeed);
     t.playerRadius = std::max(0.05f, t.playerRadius);
@@ -133,6 +251,9 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
     t.playerMaxShield = std::max(0, t.playerMaxShield);
     t.baseFireInterval = std::max(0.01f, t.baseFireInterval);
     t.projectilePoolCapacity = std::max(1, t.projectilePoolCapacity);
+    t.enemyPoolCapacity = std::max(1, t.enemyPoolCapacity);
+    t.enemyShotPoolCapacity = std::max(1, t.enemyShotPoolCapacity);
+    t.enemyCollisionDamage = std::max(0, t.enemyCollisionDamage);
     t.specialDuration = std::max(0.0f, t.specialDuration);
     t.specialCooldown = std::max(0.0f, t.specialCooldown);
     t.overdriveFireRateMultiplier = std::max(0.1f, t.overdriveFireRateMultiplier);

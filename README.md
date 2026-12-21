@@ -13,7 +13,7 @@ An original 2.5D arcade space shooter inspired by classic cooperative arcade sho
 - One shared camera / playfield; no split-screen in the initial release
 - English (LTR) and Persian (RTL) from the beginning
 
-## Current status (Phase 4 — Localization foundation)
+## Current status (Phase 5 — Cooperative vertical slice)
 
 Implemented and documented:
 
@@ -39,11 +39,18 @@ Implemented and documented:
   - `assets/fonts/` — `Oxanium.ttf` (Latin) and `Vazirmatn-Regular.ttf` (Persian fallback), both SIL OFL with license texts.
   - `renderer::TextRenderer` — shelf-packed mutable glyph atlas (created once, updated in place), direction-relative `TextAlign::{Start, Center, End}`, draws through `SpriteBatch`. `SpriteBatch` now uses per-flush transient vertex buffers so multiple batches/text runs can be submitted in one frame.
   - `app::GameScene` HUD (score, wave, lives, player labels + overdrive state, locale hint + language name, mixed-script sample) and `app::DemoScene` localized menu, both mirrored/anchored per text direction; `L` toggles language at runtime without restart; `--locale <en|fa>` selects the startup locale; `--screenshot <path>` captures an in-app frame (`.tga`).
-- Tests: `tests/core_tests.cpp` (9), `tests/assets_tests.cpp` (5), `tests/renderer_tests.cpp` (8), `tests/input_tests.cpp` (12), `tests/gameplay_tests.cpp` (15), `tests/localization_tests.cpp` (21 active + 1 no-shaping fallback).
+- Phase 5 cooperative vertical slice (verified, TD-015):
+  - `gameplay/Enemy.h` — `EnemyArchetype::{Drone, Weaver, Lancer}`, per-archetype `EnemyTuning` (health, speed, radius, score, fire interval, projectile speed/damage, weave), fixed-capacity `EnemyPool` and `EnemyShotPool` (128 each). Drones fire straight down, Weavers weave and aim single shots at the nearest active player, Lancers fire 3-way spreads.
+  - `gameplay/Wave.h` — `FormationShape::{Line, V, Arc}` with `formationOffsets()`, `FormationSpec`, `WaveConfig`; default script: V of 5 Drones (0.8 s), line of 4 Weavers (4.5 s), arc of 3 Lancers (8.5 s), `clearDelay` 2.5 s, `clearBonus` 250, enemy health scaling +15% per wave. Mirrored in the `enemies` and `wave` sections of `assets/data/gameplay.json`.
+  - `gameplay/GameSession` — wave director (`WaveState::{Spawning, Clearing, Intermission}`), enemy AI/firing, collision resolution (player shots vs enemies, enemy shots vs players, enemy ramming), shared score + per-player contribution, and a `GameEvent` queue (`PlayerShot`, `EnemyShot`, `EnemyHit`, `EnemyDestroyed`, `PlayerHit`, `PlayerDestroyed`, `WaveStarted`, `WaveCompleted`, `GameOver`) drained by the scene.
+  - `audio/` — `SoundBank` (procedural synthesis of 9 effects, no audio assets) and thread-safe `AudioMixer` (16 voices, oldest recycled, stereo S16, master volume); `platform::SdlAudio` opens a 44.1 kHz stereo `SDL_AudioStream` and pulls from the mixer. Config keys `audio.enabled` (default true) and `audio.volume` (default 60); audio failures are non-fatal.
+  - `app::ProceduralTextures` — procedural 96×96 enemy sprites (`EnemyShape::{Drone, Weaver, Lancer}`); `app::GameScene` draws enemies (grouped per archetype, additive hit flash), enemy bolts, explosion/impact particle bursts, per-player HUD states (`HUD_HP`, `HUD_SHIELD`, overdrive, `HUD_RESPAWN`, `HUD_DEFEATED`), the localized `WAVE_CLEAR` + `WAVE_CLEAR_BONUS` intermission banner and `GAME_OVER`; events drive sound and particles.
+  - Localization catalogs gained `HUD_HP`, `HUD_SHIELD`, `HUD_RESPAWN`, `HUD_DEFEATED`, `WAVE_CLEAR`, `WAVE_CLEAR_BONUS` in both `en` and `fa`.
+- Tests: `tests/core_tests.cpp` (9), `tests/assets_tests.cpp` (5), `tests/renderer_tests.cpp` (8), `tests/input_tests.cpp` (12), `tests/gameplay_tests.cpp` (15), `tests/localization_tests.cpp` (21 active + 1 no-shaping fallback), `tests/enemy_tests.cpp` (17), `tests/audio_tests.cpp` (5).
 
-Verification status (2026-12-20): the `windows-mingw` preset configures and builds cleanly (GCC 16.2.0, SDL3 3.4.22, bgfx 1.178.9690 D3D12, FreeType 2.15.0, HarfBuzz 15.2.0, FriBidi 1.0.18), `ctest --preset windows-mingw` passes **70/70**, and both the game scene (`cosmic_wings.exe`) and the showcase (`--demo`) run without errors. Phase 4 text rendering was visually verified with in-app screenshots for `--locale en` and `--locale fa` in both scenes (Persian shaping, RTL ordering, mixed Persian/Latin/digit lines, mirrored HUD). Interactive hands-on play and controller testing remain open, and the Visual Studio + vcpkg path is untested. See TD-011–014.
+Verification status (2026-12-20): the `windows-mingw` preset configures and builds cleanly (GCC 16.2.0, SDL3 3.4.22, bgfx 1.178.9690 D3D12, FreeType 2.15.0, HarfBuzz 15.2.0, FriBidi 1.0.18), `ctest --preset windows-mingw` passes **92/92**, and both the game scene (`cosmic_wings.exe`) and the showcase (`--demo`) run without errors. Phase 5 was visually verified with in-app screenshots: Drone V-formation, Weaver line, Lancers entering, enemy fire reducing each player's HP/SH independently, single-player HUD (`--players 1`), and the wave-clear banner in English and Persian (RTL). Audio output is unit-tested and initializes (`audio ready (volume 60%)`) but has not been listened to on a device. Interactive hands-on play and controller testing remain open, and the Visual Studio + vcpkg path is untested. See TD-011–015.
 
-Not yet implemented (do not assume otherwise): enemies/waves/collision, audio, menus/UI screens beyond the localized HUD/menu sample, settings and control-remapping screens, persistence (including persisted locale preference), pluralization. See `docs/ROADMAP.md` (next: Phase 5 — Cooperative vertical slice).
+Not yet implemented (do not assume otherwise): multiple distinct waves, bosses, weapons/upgrades, power-ups, menus/UI screens beyond the localized HUD/menu sample, pause/results screens, settings and control-remapping screens, persistence (including persisted locale preference and high scores), pluralization. See `docs/ROADMAP.md` (next: Phase 6 — Content and progression).
 
 ### Controls (default bindings)
 
@@ -124,32 +131,34 @@ Optional flags: `-DCOSMIC_WINGS_WARNINGS_AS_ERRORS=ON`, `-DCOSMIC_WINGS_BUILD_TE
 
 Runtime options:
 
-- `cosmic_wings.exe` — playable game scene (Phase 3), 2 players by default (`--players 1` for single-player; `game.players` in the config file is also honoured).
+- `cosmic_wings.exe` — playable game scene (Phases 3–5: ships, enemy waves, collisions, HUD, audio), 2 players by default (`--players 1` for single-player; `game.players` in the config file is also honoured).
 - `cosmic_wings.exe --players <1|2>` — number of active player slots.
 - `cosmic_wings.exe --demo` — Phase 2 renderer/asset showcase scene.
-- `cosmic_wings.exe --config path\to\config.json` — JSON config (missing file is non-fatal; defaults are used; `locale` key selects the startup language).
+- `cosmic_wings.exe --config path\to\config.json` — JSON config for the core `Config` (missing file is non-fatal; defaults are used; `locale` selects the startup language; `audio.enabled` / `audio.volume` (0–100, default 60) control sound; `game.players` sets the player count). It does **not** override the gameplay tuning file, which is always loaded from `assets/data/gameplay.json`.
 - `cosmic_wings.exe --locale <en|fa>` — startup language (English LTR or Persian RTL).
-- `cosmic_wings.exe --screenshot <path>` — captures an in-app frame after startup to `<path>.tga` and exits (useful for headless/CI visual checks).
+- `cosmic_wings.exe --screenshot <path>` — captures an in-app frame to `<path>.tga` and exits (useful for headless/CI visual checks).
+- `cosmic_wings.exe --screenshot-frame <n>` — frame to capture with `--screenshot` (default 30; the process exits 10 frames later; e.g. `--screenshot-frame 420` captures the Weaver wave).
 - Press `L` to toggle language at runtime, or `Esc` / close the window to exit.
 
-Text shaping requires FreeType, HarfBuzz and FriBidi at configure time (found via `find_path`/`find_library`; MSYS2 packages above). If they are absent the project still builds and runs, but text rendering is disabled (`COSMIC_WINGS_HAS_TEXT_SHAPING` not defined).
+Text shaping requires FreeType, HarfBuzz and FriBidi at configure time (found via `find_path`/`find_library`; MSYS2 packages above). If they are absent the project still builds and runs, but text rendering is disabled (`COSMIC_WINGS_HAS_TEXT_SHAPING` not defined). Audio uses SDL3's audio subsystem on the default playback device; if no device is available the game logs a warning and runs silently.
 
 > Note: the starter host has no Visual Studio and cannot install it, so the `windows-mingw` preset (MSYS2 UCRT64) is the verified build path. `windows-vcpkg` is kept for machines with Visual Studio + vcpkg but is untested here. See `docs/PHASE_0_ASSESSMENT.md` §7 and `docs/TECHNICAL_DECISIONS.md` TD-011.
 
 ## Repository map
 
 - `src/core/` — logging, configuration, timing (no SDL3/bgfx)
-- `src/platform/` — SDL3 window & native handle boundary, SDL → `input::` translation
+- `src/platform/` — SDL3 window & native handle boundary, SDL → `input::` translation, `SdlAudio` stream backend
+- `src/audio/` — procedural sound bank and software mixer (SDL-free, bgfx-free)
 - `src/assets/` — CPU-only glTF 2.0 loader (`GltfAsset`) and vendored `cgltf` binding
 - `src/renderer/` — bgfx device, camera, shaders (+ generated headers), textures, sprite batching, text renderer/glyph atlas, particles, background, mesh rendering
 - `src/input/` — player actions, remappable action maps, two-slot input router (SDL-free, bgfx-free)
-- `src/gameplay/` — gameplay config, player entity, projectile pool, co-op session rules (SDL-free, bgfx-free)
+- `src/gameplay/` — gameplay config, player entity, projectile pool, enemy archetypes and pools, wave/formation director, co-op session rules and collisions (SDL-free, bgfx-free)
 - `src/localization/` — locales/directions, catalog loader + validation, localization service, text shaping (FreeType/HarfBuzz/FriBidi) (SDL-free, bgfx-free)
-- `src/app/` — application composition root, event loop, `GameScene` (default playable scene with localized HUD), Phase 2 `DemoScene` (+ localized menu sample), procedural textures, asset path resolution
+- `src/app/` — application composition root, event loop, `GameScene` (default playable scene with enemies, effects, localized HUD and audio event mapping), Phase 2 `DemoScene` (+ localized menu sample), procedural ship/enemy textures, asset path resolution
 - `shaders/` — GLSL shader sources + `varying.def.sc`
-- `assets/data/` — gameplay tuning (`gameplay.json`); `assets/models/` — glTF demo model; `assets/localization/` — translation catalogs (`en`, `fa`); `assets/fonts/` — bundled OFL fonts (Oxanium, Vazirmatn) + licenses
+- `assets/data/` — gameplay tuning (`gameplay.json`: ship/weapon tuning, session rules, enemy tunings and wave script); `assets/models/` — glTF demo model; `assets/localization/` — translation catalogs (`en`, `fa`); `assets/fonts/` — bundled OFL fonts (Oxanium, Vazirmatn) + licenses
 - `docs/` — architecture, roadmap, decisions, co-op, localization, asset pipeline, Phase 0 assessment
-- `tests/` — GoogleTest suites (`core_tests.cpp`, `assets_tests.cpp`, `renderer_tests.cpp`, `input_tests.cpp`, `gameplay_tests.cpp`, `localization_tests.cpp`)
+- `tests/` — GoogleTest suites (`core_tests.cpp`, `assets_tests.cpp`, `renderer_tests.cpp`, `input_tests.cpp`, `gameplay_tests.cpp`, `localization_tests.cpp`, `enemy_tests.cpp`, `audio_tests.cpp`)
 - `tools/` — shader compiler script, demo asset generator, MinGW setup script
 - `third_party/` — vendored `cgltf`
 - `MASTER_PROMPT.md` — instruction set for Claude Code

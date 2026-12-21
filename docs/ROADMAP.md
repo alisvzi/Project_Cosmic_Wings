@@ -56,16 +56,16 @@ Acceptance: two players move and shoot simultaneously with no input cross-talk. 
 Acceptance: all sample strings render correctly, including mixed Persian/Latin text, punctuation and numbers; switching language does not restart the app. **Status: Phase 4 accepted on the MinGW/UCRT64 path (2026-12-20). Verified by automated tests (catalogs, validation, locale switch, shaping/BiDi cases) and in-app screenshots for both locales in the game scene and demo scene (`--screenshot`, TD-014). Remaining follow-ups: locale preference is not persisted yet, and pluralization is not implemented (both catalog files cover every current key with identical placeholders).**
 
 ## Phase 5 — Cooperative vertical slice
-- Three enemy archetypes.
-- Formations and projectiles.
-- Collision and destruction.
-- One complete wave.
-- Shared score and independent player HUD states.
-- Basic audio.
-- Both locales.
-- Single-player regression coverage.
+- [x] Three enemy archetypes — `gameplay::EnemyArchetype::{Drone, Weaver, Lancer}` with per-archetype tuning in `GameplayConfig::enemies` (`assets/data/gameplay.json` `enemies` section): Drone (straight-down shots, 20 HP, 100 pts), Weaver (sinusoidal weave, single aimed shot at the nearest active player, 30 HP, 150 pts), Lancer (3-way spread, 90 HP, 300 pts). Fixed-capacity `EnemyPool` / `EnemyShotPool` (128 each).
+- [x] Formations and projectiles — `gameplay::FormationShape::{Line, V, Arc}` + `formationOffsets()`, `FormationSpec`, `WaveConfig` and the `wave` JSON section; player shots vs enemies and enemy shots vs players, enemy body ramming, expiry/despawn without score.
+- [x] Collision and destruction — `GameSession::resolveCollisions()` credits destroying hits to the owning player (shared score + per-player damage), `hitFlash`, enemy ram damage (`enemyCollisionDamage`), invulnerable ships ignore shots and body collisions, `GameEvent` list drained by the presentation layer for particles/audio.
+- [x] One complete wave — wave director (`WaveState::{Spawning, Clearing, Intermission}`): a V of 5 Drones (0.8 s), a line of 4 Weavers (4.5 s), an arc of 3 Lancers (8.5 s); on clear the bonus (250, unattributed) is awarded and the same script loops after `clearDelay` (2.5 s) with enemy health scaled by `1 + 0.15·(wave-1)`.
+- [x] Shared score and independent player HUD states — one shared score plus per-player contribution stats; HUD shows `HUD_HP`/`HUD_SHIELD`, overdrive, or `HUD_RESPAWN {seconds}` / `HUD_DEFEATED` per player, plus the localized `WAVE_CLEAR` + `WAVE_CLEAR_BONUS` intermission banner and `GAME_OVER`.
+- [x] Basic audio — SDL-free `audio::SoundBank` (procedural synthesis of 9 effects) + thread-safe `audio::AudioMixer` (16 voices, oldest recycled, stereo S16, master volume) and `platform::SdlAudio` (SDL3 44.1 kHz stereo stream); config keys `audio.enabled` (default true) and `audio.volume` (default 60); failures are non-fatal.
+- [x] Both locales — new keys `HUD_HP`, `HUD_SHIELD`, `HUD_RESPAWN`, `HUD_DEFEATED`, `WAVE_CLEAR`, `WAVE_CLEAR_BONUS` in both catalogs; RTL layout verified in-app.
+- [x] Single-player regression coverage — `SinglePlayerCompletesWaveWithoutCoopPartner`, one-player HUD, `--players 1` launch.
 
-Acceptance: one complete playable segment for one and two players, in both languages.
+Acceptance: one complete playable segment for one and two players, in both languages. **Status: Phase 5 accepted on the MinGW/UCRT64 path (2026-12-20). Verified by automated tests (`tests/enemy_tests.cpp` 17, `tests/audio_tests.cpp` 5; ctest 92/92) and in-app screenshots of the game scene for one/two players in `en`/`fa` (Drones/Weavers/Lancers, enemy fire damaging each player independently, RTL HUD, wave-clear banner). Not verified: audible output on a physical device (mixer output is covered by tests; the SDL3 stream initializes and logs `audio ready`), and `--config` still does not override the gameplay data file (always `assets/data/gameplay.json`).**
 
 ## Phase 6 — Content and progression
 - Weapons and upgrades.

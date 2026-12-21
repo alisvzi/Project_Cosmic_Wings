@@ -17,7 +17,10 @@
     "specialDuration": 3.0,
     "specialCooldown": 8.0,
     "overdriveFireRateMultiplier": 2.0,
-    "overdriveDamageMultiplier": 1.5
+    "overdriveDamageMultiplier": 1.5,
+    "enemyPoolCapacity": 128,
+    "enemyShotPoolCapacity": 128,
+    "enemyCollisionDamage": 30
   },
   "rules": {
     "sharedLives": 3,
@@ -25,5 +28,77 @@
     "respawnInvulnerability": 1.5,
     "initialInvulnerability": 1.5,
     "trackContributions": true
+  },
+  "enemies": {
+    "drone": {
+      "health": 20,
+      "speed": 2.1,
+      "radius": 0.55,
+      "score": 100,
+      "fireInterval": 2.4,
+      "projectileSpeed": 8.0,
+      "projectileDamage": 10,
+      "swayAmplitude": 0.5,
+      "swayFrequency": 1.4
+    },
+    "weaver": {
+      "health": 30,
+      "speed": 2.6,
+      "radius": 0.55,
+      "score": 150,
+      "fireInterval": 1.9,
+      "projectileSpeed": 9.5,
+      "projectileDamage": 12,
+      "swayAmplitude": 2.2,
+      "swayFrequency": 2.0
+    },
+    "lancer": {
+      "health": 90,
+      "speed": 1.2,
+      "radius": 0.8,
+      "score": 300,
+      "fireInterval": 2.8,
+      "projectileSpeed": 9.0,
+      "projectileDamage": 15,
+      "swayAmplitude": 0.0,
+      "swayFrequency": 0.0
+    }
+  },
+  "wave": {
+    "clearDelay": 2.5,
+    "clearBonus": 250,
+    "healthScalePerWave": 0.15,
+    "formations": [
+      {
+        "time": 0.8,
+        "archetype": "drone",
+        "shape": "v",
+        "count": 5,
+        "origin": [0.0, 10.5],
+        "spacing": 1.7,
+        "swayAmplitude": 0.6,
+        "swayFrequency": 0.8
+      },
+      {
+        "time": 4.5,
+        "archetype": "weaver",
+        "shape": "line",
+        "count": 4,
+        "origin": [-6.0, 10.5],
+        "spacing": 2.4,
+        "swayAmplitude": 2.2,
+        "swayFrequency": 1.6
+      },
+      {
+        "time": 8.5,
+        "archetype": "lancer",
+        "shape": "arc",
+        "count": 3,
+        "origin": [5.5, 10.5],
+        "spacing": 2.6,
+        "swayAmplitude": 0.3,
+        "swayFrequency": 0.6
+      }
+    ]
   }
 }

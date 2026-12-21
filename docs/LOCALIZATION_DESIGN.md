@@ -40,3 +40,9 @@ Implemented and verified on `windows-mingw` (see TD-014):
 - **Mixed-script sample** — `HUD_SAMPLE_MIXED` (`امتیاز 1,250 — Cosmic Wings • موج 3 (Wave 3)` / `Cosmic Wings — Score 1,250 • 3 موج (Wave 3)`) is rendered on screen in both locales and verified via screenshots.
 
 Still open from the requirements above: persistent locale preference (Phase 7 persistence), pluralization support, and locale selection UI (Phase 7 settings).
+
+## Phase 5 additions (2026-12-20)
+
+- New keys in both catalogs: `HUD_HP`, `HUD_SHIELD`, `HUD_RESPAWN` (`Respawn {seconds}s` / `بازگشت {seconds} ثانیه`), `HUD_DEFEATED` (`Out` / `خارج`), `WAVE_CLEAR` (`Wave Clear!` / `موج تمام شد!`), `WAVE_CLEAR_BONUS` (`+{points} bonus` / `امتیاز جایزه: {points}`).
+- The Persian bonus line deliberately avoids a leading `+`: U+002B has bidi class ES, so in an RTL paragraph a leading `+` before digits resolves to the paragraph direction and is placed at the far right (`250+`). This is correct UBA behaviour; the phrase `امتیاز جایزه: {points}` reads naturally and keeps the number at the end of the RTL sentence.
+- The wave-clear banner is centered and identical in both directions; per-player HUD rows remain anchored to each player's side and mirror with the locale. Verified in-app for `en` and `fa`.

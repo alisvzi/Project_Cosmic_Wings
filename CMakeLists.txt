@@ -162,10 +162,14 @@ add_library(cosmic_core STATIC
     src/core/Log.cpp
     src/platform/Window.cpp
     src/platform/InputTranslation.cpp
+    src/platform/SdlAudio.cpp
+    src/audio/Audio.cpp
     src/input/InputTypes.cpp
     src/input/ActionMap.cpp
     src/input/InputRouter.cpp
     src/gameplay/GameplayConfig.cpp
+    src/gameplay/Enemy.cpp
+    src/gameplay/Wave.cpp
     src/gameplay/Player.cpp
     src/gameplay/ProjectilePool.cpp
     src/gameplay/GameSession.cpp
@@ -268,6 +272,8 @@ if(COSMIC_WINGS_BUILD_TESTS)
             tests/renderer_tests.cpp
             tests/input_tests.cpp
             tests/gameplay_tests.cpp
+            tests/enemy_tests.cpp
+            tests/audio_tests.cpp
             tests/localization_tests.cpp
         )
         target_link_libraries(cosmic_core_tests

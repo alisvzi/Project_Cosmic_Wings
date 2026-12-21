@@ -6,6 +6,7 @@
 #include "gameplay/GameplayConfig.h"
 #include "input/InputRouter.h"
 #include "localization/Localization.h"
+#include "platform/SdlAudio.h"
 #include "platform/Window.h"
 #include "renderer/Camera2D.h"
 #include "renderer/Renderer.h"
@@ -36,6 +37,7 @@ public:
     ///   --locale <en|fa>     initial language (default from config or "en")
     ///   --demo               run the showcase scene instead of gameplay
     ///   --screenshot <path>  save a back-buffer screenshot as <path>.tga and exit
+    ///   --screenshot-frame <n> frame to capture (default 30; exits 10 frames later)
     int run(int argc, char** argv);
 
 private:
@@ -61,8 +63,10 @@ private:
     std::string requestedLocale_;
     std::string screenshotPath_;
     int frameCounter_ = 0;
+    int screenshotFrame_ = 30;
     bool screenshotRequested_ = false;
     platform::Window window_;
+    platform::SdlAudio audio_;
     renderer::Renderer renderer_;
     renderer::ShaderLibrary shaders_;
     renderer::Camera2D camera_;

@@ -49,6 +49,8 @@ int Application::run(int argc, char** argv) {
             requestedLocale_ = argv[++i];
         } else if (std::strcmp(argv[i], "--screenshot") == 0 && i + 1 < argc) {
             screenshotPath_ = argv[++i];
+        } else if (std::strcmp(argv[i], "--screenshot-frame") == 0 && i + 1 < argc) {
+            screenshotFrame_ = std::clamp(std::atoi(argv[++i]), 1, 1000000);
         }
     }
 
@@ -118,12 +120,12 @@ int Application::run(int argc, char** argv) {
 
         ++frameCounter_;
         if (!screenshotPath_.empty()) {
-            if (!screenshotRequested_ && frameCounter_ >= 30) {
+            if (!screenshotRequested_ && frameCounter_ >= screenshotFrame_) {
                 renderer_.requestScreenshot(screenshotPath_);
                 screenshotRequested_ = true;
                 core::Log::info(kLogCategory,
                                 "screenshot requested: " + screenshotPath_ + ".tga");
-            } else if (screenshotRequested_ && frameCounter_ >= 40) {
+            } else if (screenshotRequested_ && frameCounter_ >= screenshotFrame_ + 10) {
                 running_ = false;
             }
         }
@@ -228,6 +230,21 @@ bool Application::initialize() {
     }
     sdlInitialized_ = true;
 
+    // Basic audio (Phase 5): non-fatal, the game runs silently when no audio
+    // device is available or when audio is disabled in the config.
+    if (config_.getBool("audio.enabled", true)) {
+        const int volumePercent = std::clamp(config_.getInt("audio.volume", 60), 0, 100);
+        std::string audioError;
+        if (audio_.initialize(static_cast<float>(volumePercent) / 100.0f, &audioError)) {
+            core::Log::info(kLogCategory,
+                            "audio ready (volume " + std::to_string(volumePercent) + "%)");
+        } else {
+            core::Log::warn(kLogCategory, "audio unavailable: " + audioError);
+        }
+    } else {
+        core::Log::info(kLogCategory, "audio disabled by config");
+    }
+
     platform::WindowDesc desc;
     desc.title = config_.getString("window.title", "Project Cosmic Wings");
     desc.width = config_.getInt("window.width", 1280);
@@ -272,7 +289,7 @@ bool Application::initialize() {
         } else {
             loadGameplayConfig();
             if (gameScene_.initialize(shaders_.handles(), gameConfig_, playerCount_,
-                                      &localization_, &sceneError)) {
+                                      &localization_, &audio_.mixer(), &sceneError)) {
                 gameSceneActive_ = true;
             } else {
                 core::Log::error(kLogCategory, "game scene init failed: " + sceneError);
@@ -291,6 +308,7 @@ bool Application::initialize() {
 void Application::shutdown() noexcept {
     gameScene_.shutdown();
     gameSceneActive_ = false;
+    audio_.shutdown();
     scene_.shutdown();
     sceneActive_ = false;
     for (OpenGamepad& gamepad : gamepads_) {
