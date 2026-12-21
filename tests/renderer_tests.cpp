@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "renderer/Camera2D.h"
+#include "renderer/MipChain.h"
 #include "renderer/ParticleSystem.h"
 #include "renderer/SpriteBatch.h"
 
@@ -181,4 +182,66 @@ TEST(ParticleSystem, RespectsPoolCapacityAndDeterminism) {
 TEST(SpriteBatch, PacksRgbaInLittleEndianByteOrder) {
     EXPECT_EQ(packRgba(0x11, 0x22, 0x33, 0x44), 0x44332211u);
     EXPECT_EQ(packRgba(255, 0, 0), 0xFF0000FFu);
+}
+
+TEST(MipChain, LevelCountsAndByteSizesMatchTheChain) {
+    EXPECT_EQ(mipLevelCount(0, 0), 0);
+    EXPECT_EQ(mipLevelCount(1, 1), 1);
+    EXPECT_EQ(mipLevelCount(256, 256), 9);    // 256,128,64,32,16,8,4,2,1
+    EXPECT_EQ(mipLevelCount(1024, 1024), 11);
+    EXPECT_EQ(mipLevelCount(256, 128), 9);    // driven by the larger side
+    EXPECT_EQ(mipLevelCount(2048, 1152), 12); // non-power-of-two height
+    EXPECT_EQ(mipChainBytes(256, 256), (256u * 256u + 128u * 128u + 64u * 64u + 32u * 32u +
+                                         16u * 16u + 8u * 8u + 4u * 4u + 2u * 2u + 1u) *
+                                            4u);
+    EXPECT_EQ(mipChainBytes(0, 10), 0u);
+}
+
+TEST(MipChain, BoxFiltersWithAlphaWeighting) {
+    // 2x2 source: two opaque red texels and two fully transparent black texels.
+    // A naive average would darken the result; alpha weighting must keep it red.
+    const std::vector<std::uint8_t> src = {
+        255, 0, 0, 255,   0, 0, 0, 0,
+        255, 0, 0, 255,   0, 0, 0, 0,
+    };
+    std::vector<std::uint8_t> chain;
+    ASSERT_TRUE(buildMipChainRGBA8(2, 2, src.data(), chain));
+    ASSERT_EQ(chain.size(), mipChainBytes(2, 2));
+    ASSERT_EQ(chain.size(), 4u * 4u + 4u);
+    // Level 0 is a verbatim copy.
+    for (std::size_t i = 0; i < 16; ++i) {
+        EXPECT_EQ(chain[i], src[i]);
+    }
+    // Level 1 (1x1): colour stays pure red, alpha averages to 128 (half covered).
+    EXPECT_EQ(chain[16], 255);
+    EXPECT_EQ(chain[17], 0);
+    EXPECT_EQ(chain[18], 0);
+    EXPECT_EQ(chain[19], 128);
+}
+
+TEST(MipChain, HandlesNonPowerOfTwoAndDegenerateSizes) {
+    // 3x1 strip: level 1 is 1x1 (floor halving), level 0 keeps 3 texels.
+    const std::vector<std::uint8_t> strip = {
+        10, 20, 30, 255,   40, 50, 60, 255,   70, 80, 90, 255,
+    };
+    std::vector<std::uint8_t> chain;
+    ASSERT_TRUE(buildMipChainRGBA8(3, 1, strip.data(), chain));
+    EXPECT_EQ(chain.size(), 3u * 4u + 4u);
+    // Level 1 averages all three texels: (10+40+70)/3 = 40, (20+50+80)/3 = 50, ...
+    EXPECT_EQ(chain[12], 40);
+    EXPECT_EQ(chain[13], 50);
+    EXPECT_EQ(chain[14], 60);
+    EXPECT_EQ(chain[15], 255);
+
+    // Fully transparent input stays fully transparent at every level.
+    const std::vector<std::uint8_t> empty(4u * 4u * 4u, 0);
+    ASSERT_TRUE(buildMipChainRGBA8(4, 4, empty.data(), chain));
+    EXPECT_EQ(chain.size(), mipChainBytes(4, 4));
+    for (std::uint8_t byte : chain) {
+        EXPECT_EQ(byte, 0);
+    }
+
+    // Invalid arguments are rejected.
+    EXPECT_FALSE(buildMipChainRGBA8(0, 4, strip.data(), chain));
+    EXPECT_FALSE(buildMipChainRGBA8(4, 4, nullptr, chain));
 }

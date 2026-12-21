@@ -60,8 +60,31 @@ Do not use unlicensed assets in a distributable build.
   RGBA8 through `bimg` when the build has it (true for bgfx built from source
   via `bgfx.cmake`); otherwise those calls fail gracefully and procedural
   textures (`createRGBA8`) still work.
-- The Phase 2 demo scene uses generated procedural textures (ship sprite,
-  radial glow, 1x1 white), so it needs no binary art files.
+- `Texture::createRGBA8` (and therefore `loadFromFile` / `loadFromMemory`)
+  uploads a **full mip chain** built by `src/renderer/MipChain.*`
+  (`buildMipChainRGBA8`: alpha-weighted box filter, half size per level down to
+  1x1, non-power-of-two safe). The sampler uses clamp addressing and bgfx's
+  default linear/trilinear filtering, so sprites stay crisp when large and
+  shimmer-free when small. `Texture::mipLevels()` reports the chain length
+  (0 for `createMutableRGBA8`, which stays single-level for the dynamic glyph
+  atlas). The Phase 2 demo scene uses generated procedural textures (ship
+  sprite, radial glow, 1x1 white), so it needs no binary art files.
+
+### Vector sprite rasters — `tools/rasterize_sprites.py`
+- The 122 SVGs in `assets/art/svg/` are the single source of truth. The tool
+  rasterizes every SVG with `rsvg-convert` at **2x its authored canvas**
+  (512 -> 1024 px, 256 -> 512 px, 128 -> 256 px, 64 -> 128 px;
+  1024x576 -> 2048x1152) into `assets/art/png/`:
+  `<stem>_<size>.png` for square canvases and `<stem>_<w>x<h>.png` for
+  non-square ones (e.g. `player_raptor_1024.png`, `pickup_star_core_256.png`,
+  `bg_space_far_2048x1152.png`). Total ≈ 12 MiB for the full set.
+- Usage: `python tools/rasterize_sprites.py` (incremental: outputs newer than
+  their SVG are skipped; `--force` re-renders everything, `--only a,b` limits
+  the set, `--scale` changes the multiplier, `--list` prints the plan).
+  Requires `rsvg-convert` (MSYS2: `mingw-w64-ucrt-x86_64-librsvg`).
+- The committed 64 px pickups (`pickup_*_64.png`) remain as a fallback;
+  `GameScene` now prefers the 256 px rasters (`_256.png`) and logs
+  `loaded sprite art: ... (256x256, 9 mips)`.
 
 ### Demo model — `assets/models/demo_ship.gltf`
 - Original low-poly ship with per-face vertex colors and a looping `hover`

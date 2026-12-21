@@ -17,6 +17,19 @@ namespace {
 
 constexpr const char* kLogCategory = "game";
 
+// Pickup sprites prefer the 2x canvas raster (256 px, uploaded with a mip
+// chain) and fall back to the original 64 px raster so an older asset checkout
+// still loads. tools/rasterize_sprites.py regenerates both.
+std::filesystem::path findPickupArt(const std::string& stem) {
+    for (const char* suffix : {"_256.png", "_64.png"}) {
+        std::filesystem::path path = findAssetPath("assets/art/png/" + stem + suffix);
+        if (!path.empty()) {
+            return path;
+        }
+    }
+    return {};
+}
+
 constexpr float kShipSize = 2.0f;
 constexpr float kPi = 3.14159265358979f;
 
@@ -160,15 +173,18 @@ bool GameScene::createTextures(std::string* errorOut) {
     // Final art wins over the procedural stand-in when the raster is present;
     // a missing or broken PNG simply keeps the stand-in (partial art set safe).
     pickupCoreArt_ = false;
-    const std::filesystem::path coreArt =
-        findAssetPath("assets/art/png/pickup_star_core_64.png");
+    const std::filesystem::path coreArt = findPickupArt("pickup_star_core");
     if (!coreArt.empty()) {
         renderer::Texture artTexture;
         std::string artError;
         if (artTexture.loadFromFile(coreArt, &artError)) {
+            const std::string summary =
+                std::to_string(artTexture.width()) + "x" + std::to_string(artTexture.height()) +
+                ", " + std::to_string(artTexture.mipLevels()) + " mips";
             pickupCoreTexture_ = std::move(artTexture);
             pickupCoreArt_ = true;
-            core::Log::info(kLogCategory, "loaded sprite art: " + coreArt.generic_string());
+            core::Log::info(kLogCategory,
+                            "loaded sprite art: " + coreArt.generic_string() + " (" + summary + ")");
         } else {
             core::Log::warn(kLogCategory, "sprite art failed to load (" + artError +
                                               "); keeping procedural star core");
@@ -188,18 +204,22 @@ bool GameScene::createTextures(std::string* errorOut) {
     pickupBeaconArt_.fill(false);
     for (int w = 0; w < gameplay::kWeaponCount; ++w) {
         const auto type = static_cast<gameplay::WeaponType>(w);
-        const std::string relative =
-            std::string("assets/art/png/pickup_beacon_") + gameplay::weaponId(type) + "_64.png";
-        const std::filesystem::path art = findAssetPath(relative);
+        const std::string stem =
+            std::string("pickup_beacon_") + gameplay::weaponId(type);
+        const std::filesystem::path art = findPickupArt(stem);
         if (art.empty()) {
             continue;
         }
         renderer::Texture artTexture;
         std::string artError;
         if (artTexture.loadFromFile(art, &artError)) {
+            const std::string summary =
+                std::to_string(artTexture.width()) + "x" + std::to_string(artTexture.height()) +
+                ", " + std::to_string(artTexture.mipLevels()) + " mips";
             pickupBeaconTextures_[static_cast<std::size_t>(w)] = std::move(artTexture);
             pickupBeaconArt_[static_cast<std::size_t>(w)] = true;
-            core::Log::info(kLogCategory, "loaded sprite art: " + art.generic_string());
+            core::Log::info(kLogCategory,
+                            "loaded sprite art: " + art.generic_string() + " (" + summary + ")");
         } else {
             core::Log::warn(kLogCategory, "sprite art failed to load (" + artError +
                                               "); keeping procedural beacon for " +

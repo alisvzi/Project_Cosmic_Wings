@@ -25,6 +25,8 @@ public:
     std::uint16_t id() const noexcept { return id_; }
     int width() const noexcept { return width_; }
     int height() const noexcept { return height_; }
+    /// Number of mip levels uploaded with the texture (0 = no mip chain).
+    int mipLevels() const noexcept { return mipLevels_; }
 
     /// Decodes an image file (PNG, JPEG, TGA, BMP, ...) and uploads RGBA8.
     /// Requires the build to have bimg (true when bgfx comes from source).
@@ -33,7 +35,9 @@ public:
     /// Decodes an encoded image from memory and uploads RGBA8.
     bool loadFromMemory(const void* data, std::size_t size, std::string* errorOut = nullptr);
 
-    /// Uploads raw RGBA8 pixels (width * height * 4 bytes, row-major, top-left first).
+    /// Uploads raw RGBA8 pixels (width * height * 4 bytes, row-major, top-left first)
+    /// together with a full box-filtered mip chain so the sampler can use
+    /// trilinear filtering (crisp at high resolution, shimmer-free when small).
     bool createRGBA8(int width, int height, const std::uint8_t* pixels,
                      std::string* errorOut = nullptr);
 
@@ -52,6 +56,7 @@ private:
     std::uint16_t id_ = kInvalidId;
     int width_ = 0;
     int height_ = 0;
+    int mipLevels_ = 0;
 };
 
 }  // namespace cw::renderer

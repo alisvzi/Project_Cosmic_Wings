@@ -1,5 +1,7 @@
 #include "renderer/Texture.h"
 
+#include "renderer/MipChain.h"
+
 #include <bgfx/bgfx.h>
 
 #if defined(COSMIC_WINGS_HAVE_BIMG)
@@ -15,6 +17,9 @@
 namespace cw::renderer {
 namespace {
 
+// Clamp addressing and default (linear) filtering: bgfx defaults min/mag/mip
+// filters to linear, so pairing these flags with a mip chain gives trilinear
+// sampling without extra sampler state.
 constexpr std::uint64_t kTextureFlags = BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
 
 void setError(std::string* errorOut, const std::string& message) {
@@ -30,10 +35,11 @@ Texture::~Texture() {
 }
 
 Texture::Texture(Texture&& other) noexcept
-    : id_(other.id_), width_(other.width_), height_(other.height_) {
+    : id_(other.id_), width_(other.width_), height_(other.height_), mipLevels_(other.mipLevels_) {
     other.id_ = kInvalidId;
     other.width_ = 0;
     other.height_ = 0;
+    other.mipLevels_ = 0;
 }
 
 Texture& Texture::operator=(Texture&& other) noexcept {
@@ -42,9 +48,11 @@ Texture& Texture::operator=(Texture&& other) noexcept {
         id_ = other.id_;
         width_ = other.width_;
         height_ = other.height_;
+        mipLevels_ = other.mipLevels_;
         other.id_ = kInvalidId;
         other.width_ = 0;
         other.height_ = 0;
+        other.mipLevels_ = 0;
     }
     return *this;
 }
@@ -56,6 +64,7 @@ void Texture::destroy() noexcept {
     }
     width_ = 0;
     height_ = 0;
+    mipLevels_ = 0;
 }
 
 bool Texture::createRGBA8(int width, int height, const std::uint8_t* pixels,
@@ -66,11 +75,14 @@ bool Texture::createRGBA8(int width, int height, const std::uint8_t* pixels,
         return false;
     }
 
-    const std::uint32_t size = static_cast<std::uint32_t>(width) *
-                               static_cast<std::uint32_t>(height) * 4u;
-    const bgfx::Memory* memory = bgfx::copy(pixels, size);
+    std::vector<std::uint8_t> chain;
+    if (!buildMipChainRGBA8(width, height, pixels, chain)) {
+        setError(errorOut, "failed to build RGBA8 mip chain");
+        return false;
+    }
+    const bgfx::Memory* memory = bgfx::copy(chain.data(), static_cast<std::uint32_t>(chain.size()));
     const bgfx::TextureHandle handle = bgfx::createTexture2D(
-        static_cast<std::uint16_t>(width), static_cast<std::uint16_t>(height), false, 1,
+        static_cast<std::uint16_t>(width), static_cast<std::uint16_t>(height), true, 1,
         bgfx::TextureFormat::RGBA8, kTextureFlags, memory);
     if (!bgfx::isValid(handle)) {
         setError(errorOut, "bgfx::createTexture2D failed");
@@ -80,6 +92,7 @@ bool Texture::createRGBA8(int width, int height, const std::uint8_t* pixels,
     id_ = handle.idx;
     width_ = width;
     height_ = height;
+    mipLevels_ = mipLevelCount(width, height);
     return true;
 }
 

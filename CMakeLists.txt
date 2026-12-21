@@ -182,6 +182,7 @@ add_library(cosmic_core STATIC
     src/assets/GltfAsset.cpp
     src/assets/cgltf_impl.cpp
     src/renderer/Camera2D.cpp
+    src/renderer/MipChain.cpp
     src/renderer/Texture.cpp
     src/renderer/ShaderLibrary.cpp
     src/renderer/SpriteBatch.cpp

@@ -15,6 +15,18 @@
 - `make_demo_asset.py` — regenerates the original low-poly showcase model
   `assets/models/demo_ship.gltf` (embedded-mesh glTF, 36 vertices / 12 triangles,
   with a looping hover animation). Requires Python 3.
+- `rasterize_sprites.py` — renders every SVG in `assets/art/svg/` to a
+  high-resolution RGBA PNG in `assets/art/png/` at `--scale` x its canvas
+  (default 2x: 512 -> 1024 px, 1024x576 -> 2048x1152), named
+  `<stem>_<size>.png` (square) or `<stem>_<w>x<h>.png` (non-square). Incremental
+  (skips PNGs newer than their SVG; `--force` re-renders, `--only a,b` filters,
+  `--list` prints the plan). Requires `rsvg-convert`
+  (`mingw-w64-ucrt-x86_64-librsvg`). Run it after adding or editing an SVG; the
+  engine uploads every texture with a mip chain. Usage:
+  ```bash
+  export PATH="/c/msys64/ucrt64/bin:$PATH"
+  python tools/rasterize_sprites.py
+  ```
 - `review_sprite.py` — rasterizes and reviews an SVG sprite against
   `docs/ART_DIRECTION.md`: validates the SVG rules (canvas, forbidden elements,
   local references), renders 512/256/128/64 px previews with `rsvg-convert`,
