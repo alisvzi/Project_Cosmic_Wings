@@ -178,33 +178,37 @@ Engine constraints to keep in mind when integrating:
 | `projectile_egg_orange.svg` (v2, teardrop — withdrawn) | 2026-12-21 | **Withdrawn** (wrong shape) | PASSed (28 shapes, 8 gradients, 6.7 KB; coverage 46.8%; margins 13/11/13/11 px; orange 20.6%) — files deleted | A pointed top with an upward flame wake and a round bottom made the projectile read as a **falling teardrop/comet**, not a chicken egg — the opposite of the brief. The "reverse it" request was misread: the requirement is simply that enemy bullets must look like **eggs**. Definitive rule: upright ovoid egg, broad rounded bottom (leading), narrower rounded top (trailing), both ends round, no point, no flame wake, no trail. |
 | `projectile_egg_green.svg` (v2, teardrop — withdrawn) | 2026-12-21 | **Withdrawn** (wrong shape) | PASSed (identical geometry to orange v2, green 19.9%) — file deleted | Same teardrop problem; will be re-requested with the egg rule. |
 | `projectile_egg_purple.svg` (v2, teardrop — withdrawn) | 2026-12-21 | **Withdrawn** (wrong shape) | PASSed (identical geometry to orange v2, purple 22.2%) — file deleted | Same teardrop problem; will be re-requested with the egg rule. |
+| `projectile_egg_orange.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 21 shapes, 7 gradients, 0 `<use>`, 5.7 KB; coverage 44.1%; bbox (18,14)–(109,115); margins 18/14/18/12 px; symmetry 100%; centre offset (0, +1) px; signature orange 24.1% of opaque pixels; no forbidden elements or filters | Glowing **chicken egg** facing DOWN: continuous asymmetric ovoid (height ≈ 89 px, width ≈ 61 px, widest at y ≈ 77.5), broad smoothly rounded base at the bottom, narrower rounded crown at the top, no point, no flame wake, no trail. Dark warm contour (#2A0E12, 3 px), orange plasma shell gradient, white-hot core, soft upper-left reflections, contained outer bloom. At 64 px it reads unmistakably as a glowing egg. |
+| `projectile_egg_green.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 21 shapes, 7 gradients, 0 `<use>`, 5.7 KB; coverage 44.1%; bbox (18,14)–(109,115); margins 18/14/18/12 px; symmetry 100%; centre offset (0, +1) px; signature green 24.5% of opaque pixels; no forbidden elements or filters | Identical egg geometry to the orange version (same 5,681 bytes), recoloured to the Weaver green family with dark contour #0E2A1C. |
+| `projectile_egg_purple.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 21 shapes, 7 gradients, 0 `<use>`, 5.7 KB; coverage 44.1%; bbox (18,14)–(109,115); margins 18/14/18/12 px; symmetry 100%; centre offset (0, +1) px; signature purple 26.4% of opaque pixels; no forbidden elements or filters | Identical egg geometry to the orange version, recoloured to the Lancer purple family with dark contour #1A0E2E. All three share one geometry — one texture, three colours in code. |
 | `player_raptor_2.svg` | 2026-12-21 | **Accepted** (derived locally) | PASS — 217 shapes, 20 gradients, 6 `<use>`, 35 KB; coverage 42.1%; bbox (23,18)–(488,479); margins 23/18/23/32 px; symmetry 100%; centre offset (0, −7) px; signature amber 4.8% of opaque pixels; no forbidden elements or filters | Raptor geometry untouched; only the 12 cyan emissive hex codes swapped to the amber family (#96E1FF→#FFC882, #E2FAFF→#FFF2D8, #1979B5→#B85D28, #42BBEE→#F0A24E, #3996CE→#D98B3A, #299AD6→#E08F3C, #4DB9ED→#F2AE62, #55C9FF→#FFDCA6, #146195→#8A4A1E, #103B60→#5A2E14, #124468→#6E3A18, #0C2134→#3A2110). Hull stays blue-grey; canopy, vents and nozzles read warm amber. |
 
 ## 6. Lessons and next steps
 
 - The SVG route worked: the model cannot output images, but it can write detailed
   vector art. Keep asking for one asset per reply.
-- The SVG set is complete except the three enemy projectiles: 5 accepted sprites
-  (Raptor, Drone, Weaver, Lancer, amber Raptor-2). Once the laser eggs are
-  accepted, the remaining work is engineering, not art: rasterize runtime PNGs
-  into `assets/art/png/` (128 px, no mipmaps), load them in `GameScene` with
-  the procedural fallback, use white tint for players (the sprite carries its
-  own colour; keep the tint only for shield/aura), trim `enemyDrawSize`
+- The SVG set is complete: 7 model-generated sprites (Raptor, Drone, Weaver,
+  Lancer, three egg projectiles) plus `player_raptor_2.svg` derived locally.
+  Remaining work is engineering, not art: rasterize runtime PNGs into
+  `assets/art/png/` (128 px, no mipmaps), load them in `GameScene` with the
+  procedural fallback, use white tint for players (the sprite carries its own
+  colour; keep the tint only for shield/aura), trim `enemyDrawSize`
   (Drone 1.45, Weaver 1.75, Lancer 2.25) for the new footprints, swap enemy
   shots to the projectile sprites rotated by `atan2(vy, vx) − π/2`, rebuild,
   re-run the 92 tests and refresh the README screenshots.
 - Requesting small assets in batches works: ask for all three projectiles in one
-  reply (three SVG code blocks, ~7 KB each), identical geometry, palette only.
-- **Projectile shape rule — definitive (two failed attempts):** the enemy
+  reply (three SVG code blocks, ~6 KB each), identical geometry, palette only.
+- **Projectile shape rule — definitive (took three attempts):** the enemy
   bullets are the chickens' **laser eggs**, and they must look like **eggs**.
-  - Correct: an upright **ovoid** — think of a chicken egg standing on its broad
+  - Correct (v3, accepted): an upright **ovoid** — chicken egg on its broad
     end: widest around 60–65 % down, broad smoothly rounded bottom (leading),
-    narrower but still **rounded** top (trailing), height ≈ 92 px, width ≈ 64 px
-    on the 128 canvas.
+    narrower but still **rounded** top (trailing). The accepted path is a single
+    closed curve: `M64 19.5 C85 19.5 94.5 56.5 94.5 77.5 C94.5 94.62 80.84 108.5
+    64 108.5 C47.16 108.5 33.5 94.62 33.5 77.5 C33.5 56.5 43 19.5 64 19.5 Z`.
   - Forbidden: any sharp point or tapered tip, any flame wake / comet tail /
-    trail, teardrop silhouette, rocket or bullet shape. A pointed top with a
-    wake and a round bottom reads as a falling tear; a round top with a wake
-    and a pointed bottom reads as an egg-with-fire — both were rejected.
+    trail, teardrop silhouette, rocket or bullet shape. v1 (round top + flame
+    wake + pointed bottom) read as an egg on fire; v2 (pointed top + wake +
+    round bottom) read as a falling tear. Both were rejected.
   - Energy look: white-hot core, coloured plasma shell gradient, bold dark
     contour, soft outer bloom contained in the canvas, small specular arcs.
   - No eggshell cracks/spots, no text, no eyes; nothing that could be mistaken
