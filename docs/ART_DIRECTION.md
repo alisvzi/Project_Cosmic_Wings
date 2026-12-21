@@ -72,6 +72,8 @@ real-world military insignia.
 | --- | --- | --- | --- | --- |
 | `player_raptor.svg` | 512 | ↑ | F-22-inspired stealth space fighter: diamond delta wings, chined nose, twin canted fins, twin nozzles, faceted cyan canopy, glowing vents/engine interiors | hull `#202936` `#39495D` `#566B82` `#91A9C0`; emissive `#96E1FF` `#E2FAFF` |
 | `player_raptor_2.svg` | 512 | ↑ | Identical geometry to Raptor with amber emissive family only | amber `#B85D28` `#FFC882` `#FFF2D8`; hull unchanged |
+| `player_bolt_cyan.svg` | 64 | ↑ | Player 1 laser bolt: narrow elongated lance, pointed nose at the top, tapering fading tail at the bottom, white-hot axial core, cyan plasma sheath, contained additive halo (drawn additively, no dark contour) | core `#FFFFFF` `#E2FAFF`; plasma `#96E1FF`; edge `#42BBEE` `#1979B5` |
+| `player_bolt_amber.svg` | 64 | ↑ | Player 2 laser bolt: identical geometry, amber family | core `#FFFFFF` `#FFF2D8`; plasma `#FFC882`; edge `#F0A24E` `#B85D28` |
 | `enemy_drone.svg` | 512 | ↓ | Light trooper chicken: rounded body, short spread wings, three tail feathers, oversized head with comb/beak, dark visor with orange eyes, segmented graphite armor, two orange rank stripes, twin-thruster backpack, single centreline laser-egg launcher with orange muzzle (fires one egg straight down) | feathers `#F2F1E9` `#A9B8CA`; armor `#394658`; accent `#FF9A3C`; beak `#FFC14D`; comb `#E74743` |
 | `enemy_weaver.svg` | 512 | ↓ | Recon sniper chicken: slim teardrop body, long swept V wings, layered flight feathers, streamlined helmet with oversized green targeting scope, light recon armor, narrow precision launcher with green focusing collar (fires one aimed egg) | feathers `#E8F0EC` `#96AFB2`; armor `#293E49` `#476069`; accent `#7CF29A`; scope `#D9FFE2` |
 | `enemy_lancer.svg` | 512 | ↓ | Heavy shock trooper chicken: broad near-hexagonal body, oversized shoulders, thick armored wings, squared helmet with purple visor and armored beak, heavy breastplate, twin shoulder cannon pods (≈18° outward) + central belly launcher (fires a 3-egg spread) | feathers `#E7E2ED` `#A195B4`; armor `#302F47` `#514F70`; accent `#B06CFF`; core `#EDD9FF` |
@@ -182,20 +184,23 @@ Engine constraints to keep in mind when integrating:
 | `projectile_egg_green.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 21 shapes, 7 gradients, 0 `<use>`, 5.7 KB; coverage 44.1%; bbox (18,14)–(109,115); margins 18/14/18/12 px; symmetry 100%; centre offset (0, +1) px; signature green 24.5% of opaque pixels; no forbidden elements or filters | Identical egg geometry to the orange version (same 5,681 bytes), recoloured to the Weaver green family with dark contour #0E2A1C. |
 | `projectile_egg_purple.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 21 shapes, 7 gradients, 0 `<use>`, 5.7 KB; coverage 44.1%; bbox (18,14)–(109,115); margins 18/14/18/12 px; symmetry 100%; centre offset (0, +1) px; signature purple 26.4% of opaque pixels; no forbidden elements or filters | Identical egg geometry to the orange version, recoloured to the Lancer purple family with dark contour #1A0E2E. All three share one geometry — one texture, three colours in code. |
 | `player_raptor_2.svg` | 2026-12-21 | **Accepted** (derived locally) | PASS — 217 shapes, 20 gradients, 6 `<use>`, 35 KB; coverage 42.1%; bbox (23,18)–(488,479); margins 23/18/23/32 px; symmetry 100%; centre offset (0, −7) px; signature amber 4.8% of opaque pixels; no forbidden elements or filters | Raptor geometry untouched; only the 12 cyan emissive hex codes swapped to the amber family (#96E1FF→#FFC882, #E2FAFF→#FFF2D8, #1979B5→#B85D28, #42BBEE→#F0A24E, #3996CE→#D98B3A, #299AD6→#E08F3C, #4DB9ED→#F2AE62, #55C9FF→#FFDCA6, #146195→#8A4A1E, #103B60→#5A2E14, #124468→#6E3A18, #0C2134→#3A2110). Hull stays blue-grey; canopy, vents and nozzles read warm amber. |
+| `player_bolt_cyan.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 14 shapes, 5 gradients, 0 `<use>`, 3.6 KB; coverage 28.2%; bbox (16,7)–(47,55); margins 16/7/16/8 px; symmetry 100%; centre offset (0, −0.5) px; signature cyan 13.5% of opaque pixels; no forbidden elements or filters | Player 1 laser bolt facing UP: narrow elongated lance (body ≈ 16 px wide, ≈ 49 px tall on the 64 canvas), sharp nose at the top, faceted leading edge, continuous white-hot axial filament, cyan plasma sheath and a contained additive halo fading at the tail. At 64 px it reads as a thin bright streak pointing up — clearly distinct from the round enemy eggs. No dark contour (bolts are drawn additively). |
+| `player_bolt_amber.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 14 shapes, 5 gradients, 0 `<use>`, 3.6 KB; coverage 28.2%; bbox (16,7)–(47,55); margins 16/7/16/8 px; symmetry 100%; centre offset (0, −0.5) px; signature amber 15.4% of opaque pixels; no forbidden elements or filters | Identical geometry to the cyan bolt (same 3,610 bytes), recoloured to the Player 2 amber family. |
 
 ## 6. Lessons and next steps
 
 - The SVG route worked: the model cannot output images, but it can write detailed
   vector art. Keep asking for one asset per reply.
-- The SVG set is complete: 7 model-generated sprites (Raptor, Drone, Weaver,
-  Lancer, three egg projectiles) plus `player_raptor_2.svg` derived locally.
-  Remaining work is engineering, not art: rasterize runtime PNGs into
-  `assets/art/png/` (128 px, no mipmaps), load them in `GameScene` with the
-  procedural fallback, use white tint for players (the sprite carries its own
-  colour; keep the tint only for shield/aura), trim `enemyDrawSize`
-  (Drone 1.45, Weaver 1.75, Lancer 2.25) for the new footprints, swap enemy
-  shots to the projectile sprites rotated by `atan2(vy, vx) − π/2`, rebuild,
-  re-run the 92 tests and refresh the README screenshots.
+- The SVG set is complete: 9 model-generated sprites (Raptor, Drone, Weaver,
+  Lancer, three egg projectiles, two player bolts) plus `player_raptor_2.svg`
+  derived locally. Remaining work is engineering, not art: rasterize runtime
+  PNGs into `assets/art/png/` (128 px ships/enemies, 64 px projectiles and
+  bolts, no mipmaps), load them in `GameScene` with the procedural fallback,
+  use white tint for players (the sprite carries its own colour; keep the tint
+  only for shield/aura), trim `enemyDrawSize` (Drone 1.45, Weaver 1.75, Lancer
+  2.25) for the new footprints, swap enemy shots to the egg sprites and player
+  shots to the bolt sprites (rotated by `atan2(vy, vx) − π/2`), rebuild, re-run
+  the 92 tests and refresh the README screenshots.
 - Requesting small assets in batches works: ask for all three projectiles in one
   reply (three SVG code blocks, ~6 KB each), identical geometry, palette only.
 - **Projectile shape rule — definitive (took three attempts):** the enemy

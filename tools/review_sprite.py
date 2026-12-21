@@ -37,6 +37,8 @@ MANIFEST = {
     "projectile_egg_orange.svg": (128, "#FF9A3C"),
     "projectile_egg_green.svg": (128, "#7CF29A"),
     "projectile_egg_purple.svg": (128, "#B06CFF"),
+    "player_bolt_cyan.svg": (64, "#96E1FF"),
+    "player_bolt_amber.svg": (64, "#FFC882"),
 }
 
 FORBIDDEN_TAGS = {"text", "tspan", "image", "script", "foreignObject", "iframe"}
@@ -283,7 +285,7 @@ def main() -> int:
         print(f"  svg: viewBox='{info.get('viewBox')}', shapes={info.get('shapes')}, "
               f"gradients={info.get('gradients')}, uses={info.get('uses')}, {info.get('bytes')} bytes")
 
-    sizes = [canvas, 256, 128, 64] if canvas == 512 else [canvas, 64]
+    sizes = [canvas, 256, 128, 64] if canvas == 512 else sorted({canvas, 64}, reverse=True)
     renders = rasterize(svg, out_dir, sizes, rsvg, errors)
     if canvas in renders and ffmpeg is not None:
         stats = analyse(renders[canvas], ffmpeg, signature, errors, warnings)

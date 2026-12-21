@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     version="1.1" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#FFF2D8" stop-opacity="0.85"/>
+      <stop offset="0.26" stop-color="#FFC882" stop-opacity="0.65"/>
+      <stop offset="0.52" stop-color="#F0A24E" stop-opacity="0.36"/>
+      <stop offset="0.78" stop-color="#B85D28" stop-opacity="0.13"/>
+      <stop offset="1" stop-color="#B85D28" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFC882"/>
+      <stop offset="0.18" stop-color="#F0A24E"/>
+      <stop offset="0.5" stop-color="#F0A24E"/>
+      <stop offset="0.75" stop-color="#B85D28" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#B85D28" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="plasma" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF2D8"/>
+      <stop offset="0.19" stop-color="#FFC882"/>
+      <stop offset="0.5" stop-color="#FFC882"/>
+      <stop offset="0.76" stop-color="#F0A24E" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#F0A24E" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.32" stop-color="#FFFFFF"/>
+      <stop offset="0.66" stop-color="#FFF2D8"/>
+      <stop offset="0.86" stop-color="#FFC882" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFC882" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="filament" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.65" stop-color="#FFFFFF"/>
+      <stop offset="0.86" stop-color="#FFF2D8" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FFF2D8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Contained additive halo. -->
+  <ellipse cx="32" cy="32" rx="19" ry="26"
+           fill="url(#halo)" opacity="0.72"/>
+  <ellipse cx="32" cy="31" rx="12.5" ry="24"
+           fill="url(#halo)" opacity="0.92"/>
+
+  <!-- Sharp outer energy envelope. -->
+  <path d="M32 7 L40 22 L38 40 L32 57
+           L26 40 L24 22 Z"
+        fill="url(#edge)" opacity="0.48"/>
+  <path d="M32 7 L39 22 L37 39 L32 57
+           L27 39 L25 22 Z"
+        fill="url(#edge)" opacity="0.85"/>
+
+  <!-- Saturated plasma sheath. -->
+  <path d="M32 8 L37.5 22 L36 39 L32 56
+           L28 39 L26.5 22 Z"
+        fill="url(#plasma)"/>
+  <path d="M32 9 L36 22 L35 40 L32 55
+           L29 40 L28 22 Z"
+        fill="url(#plasma)"/>
+
+  <!-- Faceted leading edge. -->
+  <path d="M32 7 L25 22 L27 30 L28.5 21 Z"
+        fill="#FFC882" opacity="0.65"/>
+  <path d="M32 7 L39 22 L37 30 L35.5 21 Z"
+        fill="#F0A24E" opacity="0.72"/>
+  <path d="M32 8 L28.5 22 L32 28 L35.5 22 Z"
+        fill="#FFF2D8" opacity="0.72"/>
+
+  <!-- Continuous white-hot axial core. -->
+  <path d="M32 8 L35 21 L34.5 39 L32 55
+           L29.5 39 L29 21 Z"
+        fill="url(#core)"/>
+  <path d="M32 10 L33.7 21 L33.4 40 L32 53
+           L30.6 40 L30.3 21 Z"
+        fill="url(#filament)"/>
+  <path d="M32 11 L32.8 21 L32.7 39 L32 49
+           L31.3 39 L31.2 21 Z"
+        fill="url(#filament)"/>
+
+  <!-- Narrow refractive side accents. -->
+  <path d="M28 18 L26.5 23 L28 36"
+        fill="none" stroke="#FFF2D8" stroke-width="0.9"
+        stroke-linecap="round" opacity="0.8"/>
+  <path d="M36 18 L37.5 23 L36 36"
+        fill="none" stroke="#FFC882" stroke-width="0.9"
+        stroke-linecap="round" opacity="0.8"/>
+</svg>
