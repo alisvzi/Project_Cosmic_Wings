@@ -3,7 +3,7 @@
 Automated tests live here and are built by CMake when GoogleTest is available
 (`find_package(GTest CONFIG QUIET)`).
 
-Current suites (126 tests total):
+Current suites (153 tests total):
 - `core_tests.cpp` (9) — Config defaults/load/save/malformed JSON, FixedTimestep
   stepping/cap/negative delta, WallClock monotonicity, Log level setter.
 - `assets_tests.cpp` (8) — glTF loading (meshes, node hierarchy, materials, data
@@ -57,11 +57,26 @@ Current suites (126 tests total):
   for every effect; `AudioMixer` play/mix retires finished voices; master
   volume, polyphony recycling and invalid input handling; output clamping when
   voices stack; safe behaviour while uninitialized.
+- `hazard_tests.cpp` (27) — asteroid band statistics and temperature modifiers
+  (Ember/Solar HP, speed, score); ten-profile default catalogue, name parsing
+  and round-trips; `profileForWave` progression/wrap; shipped `hazards` JSON
+  matches defaults; malformed hazard JSON rejection and normalisation; pool
+  spawn/retire/clear/capacity; director disabled by default; root spawn above
+  the top edge with size/HP/score/rotation and downward drift; ember and co-op
+  HP/score scaling; 2–4 rock clusters; 48-active and 8-Big caps; alternating
+  stream flip every 4 s and spawn sign; ricochet capped at two reflections
+  with 92% horizontal retention and downward clamp; lifetime and retirement
+  margin; projectile destruction/score; one shot never hits the same rock
+  twice; Big → three Small split geometry (~120°), velocity, HP/score, contact
+  grace and child shootability; same-resolution pierce/splash never hits
+  children; Arc chain between nearby rocks; contact damage/no-split/no-score;
+  invulnerable player skip; contact grace window; earliest-contact wins in
+  co-op; wave completion retires remaining rocks without score.
 
-Status (2026-12-22): `ctest --preset windows-mingw` passes **126/126** (GCC 16.2.0,
+Status (2026-12-22): `ctest --preset windows-mingw` passes **153/153** (GCC 16.2.0,
 SDL3 3.4.22, bgfx 1.178.9690 D3D12, FreeType 2.15.0, HarfBuzz 15.2.0,
 FriBidi 1.0.18). The `windows-vcpkg` / Visual Studio path has not been run.
-See `docs/TECHNICAL_DECISIONS.md` TD-011–031.
+See `docs/TECHNICAL_DECISIONS.md` TD-011–032.
 
 Run after building:
 ```powershell
@@ -70,7 +85,8 @@ ctest --preset windows-debug   # Visual Studio + vcpkg path
 ```
 
 Future test priorities:
-- Weapons/upgrades, power-ups and boss phases (Phase 6).
+- Nova Bomb, Wingman pods and boss phases (Phase 6b/6c/6d).
+- Hazard drops/salvage, courier, Sentinel and encounter scripts (6d-2 §2–§4).
 - Wave variety and difficulty/scoring curves.
 - Locale preference persistence, high scores and pluralization.
 - Visual regression captures for RTL layouts (using `--screenshot` /

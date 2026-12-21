@@ -44,18 +44,23 @@ enum class GameEventType {
     MaxPowerReached,   // value = bonus score, archetype = WeaponType
     PlayerOverheated,  // playerIndex, position
     ProjectileBurst,   // position, value = splash radius * 100, archetype = ShotVisual
+    // Phase 6d-2: environmental hazards (asteroids).
+    HazardHit,         // value = damage, archetype = HazardSize, temperature = HazardTemperature
+    HazardDestroyed,   // value = score (0 for player contact), archetype = HazardSize
 };
 
 /// One event emitted by the session. `value` carries the score for
 /// EnemyDestroyed, the damage for hit events, the wave number for WaveStarted
 /// and the clear bonus for WaveCompleted; `archetype` is the EnemyArchetype
-/// for enemy events.
+/// for enemy events (HazardSize for hazard events) and `temperature` is the
+/// HazardTemperature for hazard events.
 struct GameEvent {
     GameEventType type = GameEventType::PlayerShot;
     glm::vec2 position{0.0f, 0.0f};
     int playerIndex = -1;
     int value = 0;
     int archetype = 0;
+    int temperature = 0;
 };
 
 /// Shared local co-op session: owns both player slots, the shared life pool,
@@ -121,6 +126,14 @@ public:
     const PickupPool& pickups() const noexcept { return pickups_; }
     PickupPool& pickups() noexcept { return pickups_; }
 
+    /// Environmental asteroid hazards on the playfield (Phase 6d-2).
+    const HazardPool& hazards() const noexcept { return hazards_; }
+    HazardPool& hazards() noexcept { return hazards_; }
+    /// Profile selected for the current wave (chapter progression).
+    const HazardProfile& hazardProfile() const noexcept {
+        return config_.hazards.profileForWave(wave_);
+    }
+
     /// Events emitted since the last clearEvents() call.
     const std::vector<GameEvent>& events() const noexcept { return events_; }
     void clearEvents() noexcept { events_.clear(); }
@@ -167,12 +180,26 @@ private:
     float nextRandom() noexcept;
     WeaponType randomWeapon() noexcept;
 
+    // --- Phase 6d-2: environmental hazards (asteroids) ----------------------
+    void updateHazards(float dt);
+    void spawnHazardRoot(const HazardProfile& profile);
+    Hazard makeHazard(HazardSize size, HazardTemperature temperature, const HazardProfile& profile,
+                      const glm::vec2& position, float speed, float angleDeg);
+    HazardSize sampleHazardSize(const HazardProfile& profile) noexcept;
+    HazardTemperature sampleHazardTemperature(const HazardProfile& profile) noexcept;
+    void applyHazardDamage(std::uint32_t hazardIndex, int damage, int owner,
+                           Projectile* shot = nullptr);
+    void splitHazard(const Hazard& parent, Projectile* shot);
+    bool isMarkedHazard(const Projectile& shot, std::uint32_t hazardIndex) const noexcept;
+    void markHazardHit(Projectile& shot, std::uint32_t hazardIndex) noexcept;
+
     GameplayConfig config_{};
     std::array<Player, kMaxPlayers> players_{};
     ProjectilePool projectiles_{};
     EnemyPool enemies_{};
     EnemyShotPool enemyShots_{};
     PickupPool pickups_{};
+    HazardPool hazards_{};
     std::array<FormationRuntime, kMaxFormations> formations_{};
     std::vector<GameEvent> events_;
 
@@ -192,6 +219,11 @@ private:
     int waveDropsRemaining_ = 0;
     bool waveCoreDropped_ = false;
     std::array<bool, kMaxPlayers> maxPowerAwarded_{};
+
+    // Hazard director state (Phase 6d-2).
+    float hazardSpawnAccumulator_ = 0.0f;
+    float hazardAlternateTimer_ = 4.0f;
+    int hazardAlternateSign_ = 1;
 };
 
 }  // namespace cw::gameplay

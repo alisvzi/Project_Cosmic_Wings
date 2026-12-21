@@ -103,6 +103,58 @@ std::uint32_t enemyRgb(gameplay::EnemyArchetype archetype) {
     return renderer::packRgba(255, 255, 255, 255);
 }
 
+// Environmental hazard accent per temperature (used for rim light, debris and
+// hit flashes): cold rocks are icy blue, ember orange, solar gold.
+std::uint32_t hazardRgb(gameplay::HazardTemperature temperature) {
+    switch (temperature) {
+        case gameplay::HazardTemperature::Ember:
+            return renderer::packRgba(255, 132, 74, 255);
+        case gameplay::HazardTemperature::Solar:
+            return renderer::packRgba(255, 214, 108, 255);
+        case gameplay::HazardTemperature::Cold:
+        default:
+            return renderer::packRgba(168, 214, 255, 255);
+    }
+}
+
+// Warm albedo tint applied to heated rocks so ember/solar read at a glance
+// even before their additive fissure overlay is drawn.
+glm::vec3 hazardTint(gameplay::HazardTemperature temperature) {
+    switch (temperature) {
+        case gameplay::HazardTemperature::Ember:
+            return {1.0f, 0.86f, 0.74f};
+        case gameplay::HazardTemperature::Solar:
+            return {1.0f, 0.76f, 0.58f};
+        case gameplay::HazardTemperature::Cold:
+        default:
+            return {1.0f, 1.0f, 1.0f};
+    }
+}
+
+const char* hazardStem(int sizeIndex) {
+    switch (static_cast<gameplay::HazardSize>(sizeIndex)) {
+        case gameplay::HazardSize::Big:
+            return "enemy_asteroid_big";
+        case gameplay::HazardSize::Small:
+            return "enemy_asteroid_small";
+        case gameplay::HazardSize::Fragment:
+        default:
+            return "enemy_asteroid_fragment";
+    }
+}
+
+const char* hazardHeatStem(int sizeIndex) {
+    switch (static_cast<gameplay::HazardSize>(sizeIndex)) {
+        case gameplay::HazardSize::Big:
+            return "fx_asteroid_heat_big";
+        case gameplay::HazardSize::Small:
+            return "fx_asteroid_heat_small";
+        case gameplay::HazardSize::Fragment:
+        default:
+            return "fx_asteroid_heat_fragment";
+    }
+}
+
 // Delivered enemy art fills ~89-92% of its canvas (vs ~70% for the procedural
 // shapes), so the art path trims the quad by ~10% to keep the same on-screen mass.
 float enemyDrawSize(gameplay::EnemyArchetype archetype, bool art) {
@@ -421,6 +473,17 @@ bool GameScene::createTextures(std::string* errorOut) {
             loadArtTexture(enemyEggTextures_[static_cast<std::size_t>(a)], enemyEggStem(a),
                            {"_256.png"}, "enemy egg");
     }
+    // Environmental hazards: delivered asteroid sprites per size plus their
+    // heat fissure overlays. A missing rock simply draws nothing for that size.
+    hazardArt_.fill(false);
+    hazardHeatArt_.fill(false);
+    for (int s = 0; s < gameplay::kHazardSizeCount; ++s) {
+        const std::size_t index = static_cast<std::size_t>(s);
+        hazardArt_[index] =
+            loadArtTexture(hazardTextures_[index], hazardStem(s), {"_1024.png"}, "asteroid");
+        hazardHeatArt_[index] = loadArtTexture(hazardHeatTextures_[index], hazardHeatStem(s),
+                                               {"_1024.png"}, "asteroid heat");
+    }
     return true;
 }
 
@@ -479,6 +542,14 @@ void GameScene::shutdown() noexcept {
     enemyArt_.fill(false);
     playerBoltArt_.fill(false);
     enemyEggArt_.fill(false);
+    for (renderer::Texture& texture : hazardTextures_) {
+        texture.destroy();
+    }
+    for (renderer::Texture& texture : hazardHeatTextures_) {
+        texture.destroy();
+    }
+    hazardArt_.fill(false);
+    hazardHeatArt_.fill(false);
     for (renderer::Texture& texture : pickupBeaconTextures_) {
         texture.destroy();
     }
@@ -694,6 +765,57 @@ void GameScene::processSessionEvents() {
                     static_cast<int>(std::clamp(radius * 10.0f, 8.0f, 40.0f));
                 emitBurst(event.position, rgb, count, 5.0f + radius * 1.5f, 0.6f + radius * 0.25f,
                           0.35f);
+                break;
+            }
+
+            case gameplay::GameEventType::HazardHit: {
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::EnemyHit, 0.35f);
+                }
+                const auto temperature =
+                    static_cast<gameplay::HazardTemperature>(event.temperature);
+                emitBurst(event.position, hazardRgb(temperature), 4, 2.4f, 0.4f, 0.18f);
+                break;
+            }
+
+            case gameplay::GameEventType::HazardDestroyed: {
+                const auto size = static_cast<gameplay::HazardSize>(event.archetype);
+                const auto temperature =
+                    static_cast<gameplay::HazardTemperature>(event.temperature);
+                const bool contact = event.value <= 0;  // rammed a ship: no score, no split
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::EnemyDestroyed,
+                                 contact ? 0.55f
+                                         : size == gameplay::HazardSize::Big ? 0.75f : 0.45f);
+                }
+                // Compact mineral debris; a Big rock cracks into three solid
+                // children (emitted separately) instead of a huge explosion.
+                int count = 8;
+                float speed = 4.0f;
+                float sizeScale = 0.55f;
+                switch (size) {
+                    case gameplay::HazardSize::Big:
+                        count = 22;
+                        speed = 6.5f;
+                        sizeScale = 1.05f;
+                        break;
+                    case gameplay::HazardSize::Small:
+                        count = 12;
+                        speed = 5.0f;
+                        sizeScale = 0.7f;
+                        break;
+                    case gameplay::HazardSize::Fragment:
+                        count = 7;
+                        speed = 4.0f;
+                        sizeScale = 0.5f;
+                        break;
+                }
+                emitBurst(event.position, hazardRgb(temperature), count, speed, sizeScale, 0.45f);
+                // Temperature-specific flash: a quick bright burst at the crack.
+                if (temperature != gameplay::HazardTemperature::Cold) {
+                    emitBurst(event.position, renderer::packRgba(255, 240, 200, 255), count / 2,
+                              speed * 1.4f, sizeScale * 0.7f, 0.28f);
+                }
                 break;
             }
         }
@@ -1046,6 +1168,95 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
             batch_.draw(head);
             batch_.end();
         }
+    }
+}
+
+void GameScene::drawHazards(const renderer::ShaderHandles& shaders, float timeSeconds) {
+    const auto& hazards = session_.hazards().hazards();
+    for (int sizeIndex = 0; sizeIndex < gameplay::kHazardSizeCount; ++sizeIndex) {
+        const std::size_t index = static_cast<std::size_t>(sizeIndex);
+        if (!hazardArt_[index] || !hazardTextures_[index].isValid()) {
+            continue;
+        }
+        const auto size = static_cast<gameplay::HazardSize>(sizeIndex);
+        bool any = false;
+        for (const gameplay::Hazard& hazard : hazards) {
+            if (hazard.alive && hazard.size == size) {
+                any = true;
+                break;
+            }
+        }
+        if (!any) {
+            continue;
+        }
+
+        // Solid rock: posterized albedo, neon rim in the temperature colour and
+        // a white burn on hit. Rotation is presentation only (collision stays a
+        // circle), driven by the hazard's own angular speed.
+        batch_.begin(renderer::Renderer::kWorldView, shaders, hazardTextures_[index],
+                     renderer::BlendMode::Alpha);
+        for (const gameplay::Hazard& hazard : hazards) {
+            if (!hazard.alive || hazard.size != size) {
+                continue;
+            }
+            renderer::SpriteDraw rock;
+            rock.position = hazard.position;
+            rock.size = {hazard.visualDiameter, hazard.visualDiameter};
+            rock.rotation = hazard.rotation * (kPi / 180.0f);
+            rock.depth = 0.02f;
+            const glm::vec3 tint = hazardTint(hazard.temperature);
+            rock.color = renderer::packRgba(static_cast<std::uint8_t>(tint.r * 255.0f),
+                                            static_cast<std::uint8_t>(tint.g * 255.0f),
+                                            static_cast<std::uint8_t>(tint.b * 255.0f), 255);
+            const float hit = std::clamp(hazard.hitFlash / 0.12f, 0.0f, 1.0f);
+            rock.fx.posterize = 5.0f;
+            rock.fx.saturation = 1.05f;
+            rock.fx.emissive = 0.24f + 1.5f * hit;
+            rock.fx.pulse = hit > 0.0f ? 0.85f : 0.08f;
+            rock.fx.rimStrength = 0.55f + 0.55f * hit;
+            rock.fx.rimColor = hazardRgb(hazard.temperature);
+            batch_.draw(rock);
+        }
+        batch_.end();
+
+        if (!hazardHeatArt_[index] || !hazardHeatTextures_[index].isValid()) {
+            continue;
+        }
+        bool anyHeated = false;
+        for (const gameplay::Hazard& hazard : hazards) {
+            if (hazard.alive && hazard.size == size &&
+                hazard.temperature != gameplay::HazardTemperature::Cold) {
+                anyHeated = true;
+                break;
+            }
+        }
+        if (!anyHeated) {
+            continue;
+        }
+        // Heated fissures glow additively on top of the rock, feeding bloom.
+        batch_.begin(renderer::Renderer::kWorldView, shaders, hazardHeatTextures_[index],
+                     renderer::BlendMode::Additive);
+        for (const gameplay::Hazard& hazard : hazards) {
+            if (!hazard.alive || hazard.size != size ||
+                hazard.temperature == gameplay::HazardTemperature::Cold) {
+                continue;
+            }
+            const bool solar = hazard.temperature == gameplay::HazardTemperature::Solar;
+            const float flicker =
+                0.82f + 0.18f * std::sin(timeSeconds * (solar ? 7.0f : 5.0f) +
+                                         hazard.position.x * 1.7f + hazard.rotation * 0.05f);
+            const float strength = (solar ? 1.0f : 0.74f) * flicker;
+            renderer::SpriteDraw heat;
+            heat.position = hazard.position;
+            heat.size = {hazard.visualDiameter, hazard.visualDiameter};
+            heat.rotation = hazard.rotation * (kPi / 180.0f);
+            heat.color = renderer::packRgba(
+                255, 255, 255,
+                static_cast<std::uint8_t>(std::clamp(strength * 255.0f, 0.0f, 255.0f)));
+            heat.depth = 0.025f;
+            batch_.draw(heat);
+        }
+        batch_.end();
     }
 }
 
@@ -1422,6 +1633,9 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
     // Pickups (alpha blended, above ships and enemies).
     drawPickups(shaders, timeSeconds);
 
+    // Environmental hazards: rock sprites plus additive heat fissures.
+    drawHazards(shaders, timeSeconds);
+
     // Enemies, grouped per archetype texture.
     drawEnemies(shaders, timeSeconds);
 
@@ -1445,6 +1659,20 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
         const float strength = std::clamp(enemy.hitFlash / 0.12f, 0.0f, 1.0f);
         flash.color =
             renderer::packRgba(255, 255, 255, static_cast<std::uint8_t>(200.0f * strength));
+        flash.depth = 0.04f;
+        batch_.draw(flash);
+    }
+    for (const gameplay::Hazard& hazard : session_.hazards().hazards()) {
+        if (!hazard.alive || hazard.hitFlash <= 0.0f) {
+            continue;
+        }
+        renderer::SpriteDraw flash;
+        flash.position = hazard.position;
+        const float size = hazard.visualDiameter * 1.45f;
+        flash.size = {size, size};
+        const float strength = std::clamp(hazard.hitFlash / 0.12f, 0.0f, 1.0f);
+        flash.color =
+            renderer::packRgba(255, 255, 255, static_cast<std::uint8_t>(190.0f * strength));
         flash.depth = 0.04f;
         batch_.draw(flash);
     }

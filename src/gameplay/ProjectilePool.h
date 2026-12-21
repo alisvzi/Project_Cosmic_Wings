@@ -29,6 +29,7 @@ struct Projectile {
     float chainDamageScale = 0.6f;
     int visual = 0;                 // gameplay::ShotVisual
     std::array<std::uint64_t, 2> hitMask{};  // enemies already hit (128 slots)
+    std::array<std::uint64_t, 2> hazardMask{};  // hazards already hit (128 slots, Phase 6d-2)
 };
 
 /// Fixed-capacity projectile pool (no allocations in the update path).

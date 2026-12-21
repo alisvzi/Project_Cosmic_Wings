@@ -31,6 +31,7 @@ void GameSession::initialize(const GameplayConfig& config, int playerCount) {
     enemies_.initialize(static_cast<std::uint32_t>(config_.tuning.enemyPoolCapacity));
     enemyShots_.initialize(static_cast<std::uint32_t>(config_.tuning.enemyShotPoolCapacity));
     pickups_.initialize(static_cast<std::uint32_t>(config_.pickups.pickupPoolCapacity));
+    hazards_.initialize(static_cast<std::uint32_t>(std::max(1, config_.hazards.poolCapacity)));
     reset();
 }
 
@@ -43,6 +44,10 @@ void GameSession::reset() {
     enemies_.clear();
     enemyShots_.clear();
     pickups_.clear();
+    hazards_.clear();
+    hazardSpawnAccumulator_ = 0.0f;
+    hazardAlternateTimer_ = 4.0f;
+    hazardAlternateSign_ = 1;
     rngState_ = config_.pickups.rngSeed != 0 ? config_.pickups.rngSeed : 0x9E3779B9u;
     maxPowerAwarded_.fill(false);
     resetWaveDropBudget();
@@ -235,6 +240,9 @@ void GameSession::updateWave(float dt) {
             waveTime_ = 0.0f;
             nextFormation_ = 0;
             waveState_ = WaveState::Spawning;
+            hazardSpawnAccumulator_ = 0.0f;
+            hazardAlternateTimer_ = 4.0f;
+            hazardAlternateSign_ = 1;
             resetWaveDropBudget();
             events_.push_back({GameEventType::WaveStarted, {0.0f, 0.0f}, -1, wave_, 0});
             spawnCharityForWave();
@@ -488,6 +496,50 @@ void GameSession::resolveCollisions() {
             }
             --shot.pierce;
         }
+        if (!shot.alive) {
+            continue;
+        }
+        // 1b. Player projectiles vs environmental hazards: same traits apply
+        // (pierce continues through, splash and chain include rocks, and one
+        // shot never damages the same rock twice). Children created by a split
+        // during this resolution are marked so they are not hit recursively.
+        for (std::uint32_t h = 0; h < hazards_.hazards().size(); ++h) {
+            if (!shot.alive) {
+                break;
+            }
+            const Hazard& hazard = hazards_.hazards()[h];
+            if (!hazard.alive || isMarkedHazard(shot, h)) {
+                continue;
+            }
+            const float reach = shot.radius + hazard.radius;
+            const glm::vec2 delta = hazard.position - shot.position;
+            if (glm::dot(delta, delta) > reach * reach) {
+                continue;
+            }
+            const int damage = shot.damage;
+            const int owner = shot.owner;
+            const glm::vec2 impact = hazard.position;
+            markHazardHit(shot, h);
+            applyHazardDamage(h, damage, owner, &shot);
+            if (shot.splashRadius > 0.0f) {
+                const int splashDamage =
+                    std::max(1, static_cast<int>(std::lround(damage * shot.splashDamageScale)));
+                applySplash(impact, shot.splashRadius, splashDamage, owner, shot);
+                events_.push_back({GameEventType::ProjectileBurst, impact, owner,
+                                   static_cast<int>(std::lround(shot.splashRadius * 100.0f)),
+                                   shot.visual});
+            }
+            if (shot.chainCount > 0) {
+                const int chainDamage =
+                    std::max(1, static_cast<int>(std::lround(damage * shot.chainDamageScale)));
+                applyChain(impact, shot.chainCount, shot.chainRange, chainDamage, owner, shot);
+            }
+            if (shot.pierce <= 1) {
+                projectiles_.retire(p);
+                break;
+            }
+            --shot.pierce;
+        }
     }
 
     // 2. Enemy shots vs player ships.
@@ -536,6 +588,45 @@ void GameSession::resolveCollisions() {
             damagePlayer(i, config_.tuning.enemyCollisionDamage);
             break;
         }
+    }
+
+    // 4. Hazard bodies vs player ships: one normal player hit through the
+    // existing damage/invulnerability pipeline, the rock is consumed, no score,
+    // pickups or split children. Invulnerable ships are skipped so overlapping
+    // rocks cannot chain-consume lives; the earliest (deepest) contact wins.
+    for (std::uint32_t h = 0; h < hazards_.hazards().size(); ++h) {
+        Hazard& hazard = hazards_.hazards()[h];
+        if (!hazard.alive || hazard.contactGrace > 0.0f) {
+            continue;
+        }
+        int hitPlayer = -1;
+        float bestDistanceSq = std::numeric_limits<float>::max();
+        for (int i = 0; i < playerCount_; ++i) {
+            const Player& ship = players_[static_cast<std::size_t>(i)];
+            if (!ship.isAlive() || ship.isInvulnerable()) {
+                continue;
+            }
+            const float reach = hazard.radius + config_.tuning.playerRadius;
+            const glm::vec2 delta = ship.position() - hazard.position;
+            const float distanceSq = glm::dot(delta, delta);
+            if (distanceSq > reach * reach) {
+                continue;
+            }
+            if (distanceSq < bestDistanceSq) {
+                bestDistanceSq = distanceSq;
+                hitPlayer = i;
+            }
+        }
+        if (hitPlayer < 0) {
+            continue;
+        }
+        const glm::vec2 impact = hazard.position;
+        const int size = static_cast<int>(hazard.size);
+        const int temperature = static_cast<int>(hazard.temperature);
+        hazards_.retire(h);
+        events_.push_back({GameEventType::HazardDestroyed, impact, hitPlayer, 0, size,
+                           temperature});
+        damagePlayer(hitPlayer, config_.tuning.enemyCollisionDamage);
     }
 }
 
@@ -598,12 +689,27 @@ void GameSession::applySplash(const glm::vec2& center, float radius, int damage,
         markHit(shot, e);
         applyEnemyDamage(e, damage, owner);
     }
+    // Cinder splash also affects environmental hazards within the same radius.
+    for (std::uint32_t h = 0; h < hazards_.hazards().size(); ++h) {
+        const Hazard& hazard = hazards_.hazards()[h];
+        if (!hazard.alive || isMarkedHazard(shot, h)) {
+            continue;
+        }
+        const float reach = radius + hazard.radius;
+        const glm::vec2 delta = hazard.position - center;
+        if (glm::dot(delta, delta) > reach * reach) {
+            continue;
+        }
+        markHazardHit(shot, h);
+        applyHazardDamage(h, damage, owner, &shot);
+    }
 }
 
 void GameSession::applyChain(const glm::vec2& center, int count, float range, int damage,
                              int owner, Projectile& shot) {
     for (int n = 0; n < count; ++n) {
-        int best = -1;
+        int bestEnemy = -1;
+        int bestHazard = -1;
         float bestDistanceSq = range * range;
         for (std::uint32_t e = 0; e < enemies_.enemies().size(); ++e) {
             const Enemy& enemy = enemies_.enemies()[e];
@@ -614,14 +720,455 @@ void GameSession::applyChain(const glm::vec2& center, int count, float range, in
             const float distanceSq = glm::dot(delta, delta);
             if (distanceSq <= bestDistanceSq) {
                 bestDistanceSq = distanceSq;
-                best = static_cast<int>(e);
+                bestEnemy = static_cast<int>(e);
+                bestHazard = -1;
             }
         }
-        if (best < 0) {
+        // Arc Coil chains between valid asteroids and enemies alike.
+        for (std::uint32_t h = 0; h < hazards_.hazards().size(); ++h) {
+            const Hazard& hazard = hazards_.hazards()[h];
+            if (!hazard.alive || isMarkedHazard(shot, h)) {
+                continue;
+            }
+            const glm::vec2 delta = hazard.position - center;
+            const float distanceSq = glm::dot(delta, delta);
+            if (distanceSq < bestDistanceSq) {
+                bestDistanceSq = distanceSq;
+                bestHazard = static_cast<int>(h);
+                bestEnemy = -1;
+            }
+        }
+        if (bestEnemy >= 0) {
+            markHit(shot, static_cast<std::uint32_t>(bestEnemy));
+            applyEnemyDamage(static_cast<std::uint32_t>(bestEnemy), damage, owner);
+        } else if (bestHazard >= 0) {
+            markHazardHit(shot, static_cast<std::uint32_t>(bestHazard));
+            applyHazardDamage(static_cast<std::uint32_t>(bestHazard), damage, owner, &shot);
+        } else {
             break;
         }
-        markHit(shot, static_cast<std::uint32_t>(best));
-        applyEnemyDamage(static_cast<std::uint32_t>(best), damage, owner);
+    }
+}
+
+// --- Phase 6d-2: environmental hazards (asteroids) ---------------------------
+
+namespace {
+
+constexpr float kHazardDegToRad = 0.017453292519943295f;
+constexpr std::uint32_t kMaxActiveHazards = 48;  // design §1.10
+constexpr int kMaxBigHazards = 8;
+constexpr int kMaxRicochetHazards = 6;
+constexpr float kHazardAlternatingPeriod = 4.0f;
+constexpr float kHazardMinDownSpeed = 45.0f / 40.0f;  // 45 reference px/s downward
+constexpr float kHazardSplitImpulseMin = 65.0f / 40.0f;
+constexpr float kHazardSplitImpulseMax = 105.0f / 40.0f;
+constexpr float kHazardSplitInherit = 0.55f;
+constexpr float kHazardRicochetRetain = 0.92f;
+
+// Angular speed ranges by size (degrees per second, design §1.5).
+void hazardRotationRange(HazardSize size, float* minDeg, float* maxDeg) {
+    switch (size) {
+        case HazardSize::Big:
+            *minDeg = 12.0f;
+            *maxDeg = 38.0f;
+            break;
+        case HazardSize::Small:
+            *minDeg = 30.0f;
+            *maxDeg = 85.0f;
+            break;
+        case HazardSize::Fragment:
+        default:
+            *minDeg = 55.0f;
+            *maxDeg = 130.0f;
+            break;
+    }
+}
+
+}  // namespace
+
+HazardSize GameSession::sampleHazardSize(const HazardProfile& profile) noexcept {
+    const float total = profile.mixBig + profile.mixSmall + profile.mixFragment;
+    if (total <= 0.0f) {
+        return HazardSize::Small;
+    }
+    const float roll = nextRandom() * total;
+    if (roll < profile.mixBig) {
+        return HazardSize::Big;
+    }
+    if (roll < profile.mixBig + profile.mixSmall) {
+        return HazardSize::Small;
+    }
+    return HazardSize::Fragment;
+}
+
+HazardTemperature GameSession::sampleHazardTemperature(const HazardProfile& profile) noexcept {
+    const float total = profile.tempCold + profile.tempEmber + profile.tempSolar;
+    if (total <= 0.0f) {
+        return HazardTemperature::Cold;
+    }
+    const float roll = nextRandom() * total;
+    if (roll < profile.tempCold) {
+        return HazardTemperature::Cold;
+    }
+    if (roll < profile.tempCold + profile.tempEmber) {
+        return HazardTemperature::Ember;
+    }
+    return HazardTemperature::Solar;
+}
+
+bool GameSession::isMarkedHazard(const Projectile& shot,
+                                 std::uint32_t hazardIndex) const noexcept {
+    if (hazardIndex >= 128u) {
+        return false;
+    }
+    return (shot.hazardMask[hazardIndex / 64u] &
+            (std::uint64_t{1} << (hazardIndex % 64u))) != 0;
+}
+
+void GameSession::markHazardHit(Projectile& shot, std::uint32_t hazardIndex) noexcept {
+    if (hazardIndex >= 128u) {
+        return;
+    }
+    shot.hazardMask[hazardIndex / 64u] |= (std::uint64_t{1} << (hazardIndex % 64u));
+}
+
+Hazard GameSession::makeHazard(HazardSize size, HazardTemperature temperature,
+                               const HazardProfile& profile, const glm::vec2& position,
+                               float speed, float angleDeg) {
+    const HazardBand band = hazardBand(wave_);
+    const HazardSizeStats& stats = size == HazardSize::Big     ? band.big
+                                   : size == HazardSize::Small ? band.small
+                                                               : band.fragment;
+    const TemperatureModifiers mods = hazardTemperatureModifiers(temperature);
+    const float difficulty = 1.0f;  // standard tier (difficulty tiers arrive with Phase 6d-1)
+    const float coop = playerCount_ >= 2 ? config_.hazards.coopHealthScale : 1.0f;
+    const float waveHealth =
+        1.0f + config_.wave.healthScalePerWave * static_cast<float>(wave_ - 1);
+
+    Hazard hazard;
+    hazard.size = size;
+    hazard.temperature = temperature;
+    hazard.band = std::clamp(wave_, 1, 10);
+    hazard.position = position;
+    hazard.radius = stats.radius;
+    hazard.visualDiameter = stats.visualDiameter;
+    hazard.maxHealth = std::max(
+        1, static_cast<int>(std::lround(static_cast<float>(stats.health) * mods.health *
+                                        difficulty * coop * waveHealth)));
+    hazard.health = hazard.maxHealth;
+    hazard.scoreValue = static_cast<int>(
+                            std::lround(static_cast<float>(stats.score) * mods.score / 5.0f)) *
+                        5;
+    const float angle = angleDeg * kHazardDegToRad;
+    hazard.velocity = glm::vec2(std::sin(angle), -std::cos(angle)) * (speed * mods.speed);
+    float rotMin = 30.0f;
+    float rotMax = 85.0f;
+    hazardRotationRange(size, &rotMin, &rotMax);
+    hazard.angularSpeed =
+        (rotMin + (rotMax - rotMin) * nextRandom()) * (nextRandom() < 0.5f ? -1.0f : 1.0f);
+    hazard.rotation = nextRandom() * 360.0f;
+    hazard.lifetime = config_.hazards.maxLifetime;
+    hazard.ricochet = profile.movement == HazardMovement::Ricochet;
+    hazard.alternating = profile.movement == HazardMovement::Alternating;
+    hazard.alternateTimer = kHazardAlternatingPeriod;
+    hazard.alternateAngle = angleDeg;
+    return hazard;
+}
+
+void GameSession::spawnHazardRoot(const HazardProfile& profile) {
+    if (hazards_.activeCount() >= kMaxActiveHazards) {
+        return;
+    }
+    const glm::vec2 half = config_.tuning.playfieldHalfExtents;
+
+    // Normal top-entry hazards begin 40..100 reference pixels above the upper
+    // boundary (1.0..2.5 world units at 40 px/unit).
+    const float spawnY = half.y + 1.0f + nextRandom() * 1.5f;
+    float baseX = (nextRandom() * 2.0f - 1.0f) * (half.x - 1.5f);
+    float baseAngle = 0.0f;
+    int count = 1;
+
+    const float lo = std::min(std::abs(profile.angleMinDeg), std::abs(profile.angleMaxDeg));
+    const float hi = std::max(std::abs(profile.angleMinDeg), std::abs(profile.angleMaxDeg));
+    switch (profile.movement) {
+        case HazardMovement::Drift:
+            baseAngle =
+                profile.angleMinDeg + (profile.angleMaxDeg - profile.angleMinDeg) * nextRandom();
+            break;
+        case HazardMovement::Crossing:
+            baseAngle = (nextRandom() < 0.5f ? -1.0f : 1.0f) * (lo + (hi - lo) * nextRandom());
+            break;
+        case HazardMovement::Cluster:
+            count = std::clamp(2 + static_cast<int>(nextRandom() * 3.0f), 2, 4);
+            baseAngle = (nextRandom() < 0.5f ? -1.0f : 1.0f) * (lo + (hi - lo) * nextRandom());
+            break;
+        case HazardMovement::Converging: {
+            const float side = nextRandom() < 0.5f ? -1.0f : 1.0f;
+            baseX = side * half.x * (0.55f + 0.40f * nextRandom());
+            baseAngle = -side * (lo + (hi - lo) * nextRandom());
+            break;
+        }
+        case HazardMovement::Alternating:
+            baseAngle = static_cast<float>(hazardAlternateSign_) * (lo + (hi - lo) * nextRandom());
+            break;
+        case HazardMovement::Ricochet:
+            baseAngle =
+                profile.angleMinDeg + (profile.angleMaxDeg - profile.angleMinDeg) * nextRandom();
+            break;
+    }
+
+    for (int i = 0; i < count; ++i) {
+        if (hazards_.activeCount() >= kMaxActiveHazards) {
+            break;
+        }
+        HazardSize size = sampleHazardSize(profile);
+        HazardTemperature temperature = sampleHazardTemperature(profile);
+        if (size == HazardSize::Big) {
+            int bigCount = 0;
+            int ricochetCount = 0;
+            for (const Hazard& other : hazards_.hazards()) {
+                if (!other.alive) {
+                    continue;
+                }
+                if (other.size == HazardSize::Big) {
+                    ++bigCount;
+                }
+                if (other.ricochet) {
+                    ++ricochetCount;
+                }
+            }
+            if (bigCount >= kMaxBigHazards) {
+                size = HazardSize::Small;
+            }
+            if (profile.movement == HazardMovement::Ricochet && ricochetCount >= kMaxRicochetHazards) {
+                continue;
+            }
+        } else if (profile.movement == HazardMovement::Ricochet) {
+            int ricochetCount = 0;
+            for (const Hazard& other : hazards_.hazards()) {
+                if (other.alive && other.ricochet) {
+                    ++ricochetCount;
+                }
+            }
+            if (ricochetCount >= kMaxRicochetHazards) {
+                continue;
+            }
+        }
+
+        glm::vec2 position{baseX, spawnY};
+        float angle = baseAngle;
+        if (count > 1) {
+            // Cluster members share the group direction with individual
+            // position and velocity offsets.
+            const float offsetAngle = nextRandom() * 6.2831853f;
+            const float offsetDistance = 0.35f + nextRandom() * 0.65f;
+            position.x += std::cos(offsetAngle) * offsetDistance;
+            position.y += std::sin(offsetAngle) * offsetDistance * 0.6f;
+            angle = baseAngle + (nextRandom() * 2.0f - 1.0f) * 5.0f;
+        }
+        position.x = std::clamp(position.x, -half.x + 1.0f, half.x - 1.0f);
+
+        const float speed = profile.speedMin + (profile.speedMax - profile.speedMin) * nextRandom();
+        Hazard hazard = makeHazard(size, temperature, profile, position, speed, angle);
+        if (count > 1) {
+            hazard.velocity *= 0.9f + nextRandom() * 0.2f;
+        }
+        if (hazards_.spawn(hazard) < 0) {
+            break;
+        }
+    }
+}
+
+void GameSession::updateHazards(float dt) {
+    const HazardConfig& hc = config_.hazards;
+    const glm::vec2 half = config_.tuning.playfieldHalfExtents;
+
+    // Spawn root hazards while the wave is active; the intermission retires
+    // whatever is left on the field.
+    if (hc.enabled && state_ == SessionState::Playing && waveState_ != WaveState::Intermission) {
+        // Alternating streams flip their lateral direction every 4 seconds.
+        hazardAlternateTimer_ -= dt;
+        if (hazardAlternateTimer_ <= 0.0f) {
+            hazardAlternateTimer_ += kHazardAlternatingPeriod;
+            hazardAlternateSign_ = -hazardAlternateSign_;
+            for (Hazard& hazard : hazards_.hazards()) {
+                if (hazard.alive && hazard.alternating) {
+                    hazard.velocity.x = -hazard.velocity.x;
+                }
+            }
+        }
+        const HazardProfile& profile = hc.profileForWave(wave_);
+        const float density = profile.density * (playerCount_ >= 2 ? hc.coopDensityScale : 1.0f);
+        // Clamp the accumulator so a paused/discarded stretch never turns into
+        // a sudden burst of catch-up spawns.
+        hazardSpawnAccumulator_ = std::min(hazardSpawnAccumulator_ + density * dt, 2.0f);
+        while (hazardSpawnAccumulator_ >= 1.0f) {
+            hazardSpawnAccumulator_ -= 1.0f;
+            spawnHazardRoot(profile);
+        }
+    }
+
+    for (std::uint32_t i = 0; i < hazards_.hazards().size(); ++i) {
+        Hazard& hazard = hazards_.hazards()[i];
+        if (!hazard.alive) {
+            continue;
+        }
+        hazard.age += dt;
+        hazard.rotation += hazard.angularSpeed * dt;
+        if (hazard.rotation >= 360.0f || hazard.rotation <= -360.0f) {
+            hazard.rotation = std::fmod(hazard.rotation, 360.0f);
+        }
+        if (hazard.hitFlash > 0.0f) {
+            hazard.hitFlash = std::max(0.0f, hazard.hitFlash - dt);
+        }
+        if (hazard.contactGrace > 0.0f) {
+            hazard.contactGrace = std::max(0.0f, hazard.contactGrace - dt);
+        }
+        hazard.position += hazard.velocity * dt;
+
+        // Ricochet: reflect from lateral boundaries only, at most twice,
+        // keeping 92% of horizontal velocity and always moving downward.
+        if (hazard.ricochet && hazard.reflections < 2) {
+            const float left = -half.x + hazard.radius;
+            const float right = half.x - hazard.radius;
+            if (hazard.position.x < left && hazard.velocity.x < 0.0f) {
+                hazard.position.x = left;
+                hazard.velocity.x = -hazard.velocity.x * kHazardRicochetRetain;
+                ++hazard.reflections;
+            } else if (hazard.position.x > right && hazard.velocity.x > 0.0f) {
+                hazard.position.x = right;
+                hazard.velocity.x = -hazard.velocity.x * kHazardRicochetRetain;
+                ++hazard.reflections;
+            }
+            if (hazard.velocity.y > -kHazardMinDownSpeed) {
+                hazard.velocity.y = -kHazardMinDownSpeed;
+            }
+        }
+
+        // Retire when the whole collision circle has left the playfield plus
+        // the retirement margin, or when the lifetime cap is reached. The top
+        // check waits until the rock has had time to enter the playfield.
+        const float outerX = half.x + hc.retirementMargin + hazard.radius;
+        const float outerBottom = -half.y - hc.retirementMargin - hazard.radius;
+        const float outerTop = half.y + hc.retirementMargin + hazard.radius;
+        const bool outside = hazard.position.x < -outerX || hazard.position.x > outerX ||
+                             hazard.position.y < outerBottom ||
+                             (hazard.age > 1.0f && hazard.position.y > outerTop);
+        if (hazard.age >= hazard.lifetime || outside) {
+            hazards_.retire(i);
+        }
+    }
+}
+
+void GameSession::applyHazardDamage(std::uint32_t hazardIndex, int damage, int owner,
+                                    Projectile* shot) {
+    if (hazardIndex >= hazards_.hazards().size() || damage <= 0) {
+        return;
+    }
+    Hazard& hazard = hazards_.hazards()[hazardIndex];
+    if (!hazard.alive) {
+        return;
+    }
+    hazard.health -= damage;
+    hazard.hitFlash = 0.12f;
+    if (owner >= 0 && owner < playerCount_) {
+        players_[static_cast<std::size_t>(owner)].addDamageDealt(damage);
+    }
+    events_.push_back({GameEventType::HazardHit, hazard.position, owner, damage,
+                       static_cast<int>(hazard.size), static_cast<int>(hazard.temperature)});
+
+    if (hazard.health > 0) {
+        return;
+    }
+    const Hazard parent = hazard;
+    hazards_.retire(hazardIndex);
+    awardScore(parent.scoreValue, owner);
+    events_.push_back({GameEventType::HazardDestroyed, parent.position, owner, parent.scoreValue,
+                       static_cast<int>(parent.size), static_cast<int>(parent.temperature)});
+    // Only Big rocks fragment, and never when they came from a split or when
+    // a player rammed them (contact retires them in resolveCollisions).
+    if (parent.size == HazardSize::Big && !parent.fromSplit) {
+        splitHazard(parent, shot);
+    }
+}
+
+void GameSession::splitHazard(const Hazard& parent, Projectile* shot) {
+    const HazardConfig& hc = config_.hazards;
+    const HazardBand band = hazardBand(parent.band);
+    const HazardSizeStats& childStats = band.small;
+    const TemperatureModifiers mods = hazardTemperatureModifiers(parent.temperature);
+    const float coop = playerCount_ >= 2 ? hc.coopHealthScale : 1.0f;
+    const float waveHealth =
+        1.0f + config_.wave.healthScalePerWave * static_cast<float>(wave_ - 1);
+    const float childHealth =
+        static_cast<float>(childStats.health) * mods.health * coop * waveHealth;
+    const int childScore = static_cast<int>(
+                               std::lround(static_cast<float>(childStats.score) * mods.score /
+                                           5.0f)) *
+                           5;
+    const glm::vec2 inherited = parent.velocity * kHazardSplitInherit;
+    const float baseRotation = nextRandom() * 6.2831853f;
+
+    for (int i = 0; i < 3; ++i) {
+        Hazard child;
+        child.size = HazardSize::Small;
+        child.temperature = parent.temperature;
+        child.band = parent.band;
+        child.radius = childStats.radius;
+        child.visualDiameter = childStats.visualDiameter;
+        child.maxHealth = std::max(1, static_cast<int>(std::lround(childHealth)));
+        child.health = child.maxHealth;
+        child.scoreValue = childScore;
+        child.fromSplit = true;
+        child.lifetime = hc.maxLifetime;
+        child.contactGrace = hc.contactGrace;
+        child.rotation = nextRandom() * 360.0f;
+        child.angularSpeed =
+            (30.0f + 55.0f * nextRandom()) * (nextRandom() < 0.5f ? -1.0f : 1.0f);
+
+        // Children spawn around the parent centre at ~120 degrees apart. If an
+        // impulse would place a child inside an active player's collision
+        // circle, try another orientation; failing that, extend its grace.
+        glm::vec2 position = parent.position;
+        glm::vec2 velocity = inherited;
+        for (int attempt = 0; attempt < 4; ++attempt) {
+            const float angle =
+                baseRotation + (2.0f * 3.14159265358979f / 3.0f) * static_cast<float>(i) +
+                static_cast<float>(attempt) * 1.0471976f;
+            const float impulseSpeed =
+                kHazardSplitImpulseMin +
+                (kHazardSplitImpulseMax - kHazardSplitImpulseMin) * nextRandom();
+            const glm::vec2 impulse{std::cos(angle), std::sin(angle)};
+            position = parent.position + impulse * (parent.radius * 0.55f);
+            velocity = inherited + impulse * impulseSpeed;
+            if (velocity.y > -kHazardMinDownSpeed) {
+                velocity.y = -kHazardMinDownSpeed;
+            }
+            bool overlapsPlayer = false;
+            for (int p = 0; p < playerCount_; ++p) {
+                const Player& ship = players_[static_cast<std::size_t>(p)];
+                if (!ship.isAlive()) {
+                    continue;
+                }
+                const float reach = child.radius + config_.tuning.playerRadius;
+                const glm::vec2 delta = ship.position() - position;
+                if (glm::dot(delta, delta) < reach * reach) {
+                    overlapsPlayer = true;
+                    break;
+                }
+            }
+            if (!overlapsPlayer) {
+                break;
+            }
+            child.contactGrace = std::max(child.contactGrace, 0.60f);
+        }
+        child.position = position;
+        child.velocity = velocity;
+        const int index = hazards_.spawn(child);
+        if (index >= 0 && shot != nullptr) {
+            // Same-resolution splash/chain/pierce must not hit these children.
+            markHazardHit(*shot, static_cast<std::uint32_t>(index));
+        }
     }
 }
 
@@ -786,6 +1333,10 @@ void GameSession::checkWaveCleared() {
     waveState_ = WaveState::Intermission;
     intermissionTimer_ = config_.wave.clearDelay;
     enemyShots_.clear();
+    // Remaining rocks are safely retired before the next combat encounter;
+    // retirement grants no score, pickups or destruction credit.
+    hazards_.clear();
+    hazardSpawnAccumulator_ = 0.0f;
     if (config_.wave.clearBonus > 0) {
         awardScore(config_.wave.clearBonus, -1);
     }
@@ -806,6 +1357,7 @@ void GameSession::update(float dt, const std::array<input::PlayerInput, kMaxPlay
     projectiles_.update(dt, config_.tuning.playfieldHalfExtents);
     updateWave(dt);
     updateEnemies(dt);
+    updateHazards(dt);
     updateEnemyShots(dt);
     updatePickups(dt);
     resolveCollisions();

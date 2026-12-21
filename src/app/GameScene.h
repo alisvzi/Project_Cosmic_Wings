@@ -84,6 +84,7 @@ private:
     void drawPlayerBolts(const renderer::ShaderHandles& shaders);
     void drawPickups(const renderer::ShaderHandles& shaders, float timeSeconds);
     void drawPickupGlows(float timeSeconds);
+    void drawHazards(const renderer::ShaderHandles& shaders, float timeSeconds);
     void drawHud(const renderer::ShaderHandles& shaders, const renderer::Camera2D& camera);
 
     renderer::Background background_;
@@ -167,6 +168,14 @@ private:
     /// Enemy shot art per archetype (orange / green / purple egg, 128 px at 2x).
     std::array<renderer::Texture, gameplay::kEnemyArchetypeCount> enemyEggTextures_;
     std::array<bool, gameplay::kEnemyArchetypeCount> enemyEggArt_{};
+
+    /// Environmental hazard art per size (Big/Small/Fragment, index = HazardSize):
+    /// delivered asteroid sprites (enemy_asteroid_*_1024.png) and their
+    /// temperature heat overlays (fx_asteroid_heat_*_1024.png, drawn additively).
+    std::array<renderer::Texture, gameplay::kHazardSizeCount> hazardTextures_;
+    std::array<bool, gameplay::kHazardSizeCount> hazardArt_{};
+    std::array<renderer::Texture, gameplay::kHazardSizeCount> hazardHeatTextures_;
+    std::array<bool, gameplay::kHazardSizeCount> hazardHeatArt_{};
 };
 
 }  // namespace cw::app

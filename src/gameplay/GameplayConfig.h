@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gameplay/Enemy.h"
+#include "gameplay/Hazard.h"
 #include "gameplay/Pickup.h"
 #include "gameplay/Wave.h"
 #include "gameplay/Weapon.h"
@@ -109,6 +110,9 @@ struct GameplayConfig {
     WaveConfig wave = defaultWaveConfig();
     WeaponCatalog weapons = defaultWeaponCatalog();
     PickupTuning pickups{};
+    /// Environmental asteroid hazards (Phase 6d-2). Disabled in bare defaults;
+    /// assets/data/gameplay.json enables them with the ten-profile catalogue.
+    HazardConfig hazards{};
 
     static GameplayConfig defaults() noexcept { return GameplayConfig{}; }
 

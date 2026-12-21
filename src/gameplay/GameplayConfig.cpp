@@ -303,6 +303,134 @@ bool readFormation(const nlohmann::json& node, FormationSpec* out, std::size_t i
     return true;
 }
 
+bool readHazardProfile(const nlohmann::json& node, HazardProfile* out, std::size_t index,
+                       std::string* errorOut) {
+    const std::string prefix = "hazards.profiles[" + std::to_string(index) + "]";
+    if (!node.is_object()) {
+        setError(errorOut, prefix + " must be an object");
+        return false;
+    }
+    if (!node.contains("id") || !node.at("id").is_string() ||
+        node.at("id").get<std::string>().empty()) {
+        setError(errorOut, prefix + ".id must be a non-empty string");
+        return false;
+    }
+    HazardProfile profile;
+    profile.id = node.at("id").get<std::string>();
+    if (!readNumber(node, "density", &profile.density, errorOut) ||
+        !readNumber(node, "speedMin", &profile.speedMin, errorOut) ||
+        !readNumber(node, "speedMax", &profile.speedMax, errorOut) ||
+        !readNumber(node, "angleMinDeg", &profile.angleMinDeg, errorOut) ||
+        !readNumber(node, "angleMaxDeg", &profile.angleMaxDeg, errorOut)) {
+        return false;
+    }
+    if (node.contains("mix")) {
+        const nlohmann::json& mix = node.at("mix");
+        if (!mix.is_array() || mix.size() != 3 || !mix[0].is_number() ||
+            !mix[1].is_number() || !mix[2].is_number()) {
+            setError(errorOut, prefix + ".mix must be [big, small, fragment]");
+            return false;
+        }
+        float big = std::max(0.0f, mix[0].get<float>());
+        float small = std::max(0.0f, mix[1].get<float>());
+        float fragment = std::max(0.0f, mix[2].get<float>());
+        float sum = big + small + fragment;
+        if (sum <= 0.0f) {
+            big = 1.0f;
+            small = 0.0f;
+            fragment = 0.0f;
+            sum = 1.0f;
+        }
+        profile.mixBig = big / sum;
+        profile.mixSmall = small / sum;
+        profile.mixFragment = fragment / sum;
+    }
+    if (node.contains("temperature")) {
+        const nlohmann::json& temperature = node.at("temperature");
+        if (!temperature.is_object()) {
+            setError(errorOut, prefix + ".temperature must be an object");
+            return false;
+        }
+        if (!readNumber(temperature, "cold", &profile.tempCold, errorOut) ||
+            !readNumber(temperature, "ember", &profile.tempEmber, errorOut) ||
+            !readNumber(temperature, "solar", &profile.tempSolar, errorOut)) {
+            return false;
+        }
+    }
+    if (node.contains("movement")) {
+        if (!node.at("movement").is_string() ||
+            !parseHazardMovement(node.at("movement").get<std::string>(), &profile.movement)) {
+            setError(errorOut, prefix +
+                                   ".movement must be one of drift, crossing, cluster, converging, "
+                                   "alternating, ricochet");
+            return false;
+        }
+    }
+    profile.density = std::max(0.0f, profile.density);
+    profile.speedMin = std::max(0.05f, profile.speedMin);
+    profile.speedMax = std::max(profile.speedMin, profile.speedMax);
+    profile.tempCold = std::max(0.0f, profile.tempCold);
+    profile.tempEmber = std::max(0.0f, profile.tempEmber);
+    profile.tempSolar = std::max(0.0f, profile.tempSolar);
+    const float tempSum = profile.tempCold + profile.tempEmber + profile.tempSolar;
+    if (tempSum <= 0.0f) {
+        profile.tempCold = 1.0f;
+        profile.tempEmber = 0.0f;
+        profile.tempSolar = 0.0f;
+    } else {
+        profile.tempCold /= tempSum;
+        profile.tempEmber /= tempSum;
+        profile.tempSolar /= tempSum;
+    }
+    if (profile.angleMinDeg > profile.angleMaxDeg) {
+        std::swap(profile.angleMinDeg, profile.angleMaxDeg);
+    }
+    profile.angleMinDeg = std::clamp(profile.angleMinDeg, -80.0f, 80.0f);
+    profile.angleMaxDeg = std::clamp(profile.angleMaxDeg, -80.0f, 80.0f);
+    *out = std::move(profile);
+    return true;
+}
+
+bool readHazards(const nlohmann::json& node, HazardConfig* out, std::string* errorOut) {
+    if (!node.is_object()) {
+        setError(errorOut, "'hazards' must be an object");
+        return false;
+    }
+    HazardConfig hazards = *out;
+    if (!readBool(node, "enabled", &hazards.enabled, errorOut) ||
+        !readInt(node, "poolCapacity", &hazards.poolCapacity, errorOut) ||
+        !readNumber(node, "contactGrace", &hazards.contactGrace, errorOut) ||
+        !readNumber(node, "retirementMargin", &hazards.retirementMargin, errorOut) ||
+        !readNumber(node, "maxLifetime", &hazards.maxLifetime, errorOut) ||
+        !readNumber(node, "coopHealthScale", &hazards.coopHealthScale, errorOut) ||
+        !readNumber(node, "coopDensityScale", &hazards.coopDensityScale, errorOut)) {
+        return false;
+    }
+    if (node.contains("profiles")) {
+        const nlohmann::json& list = node.at("profiles");
+        if (!list.is_array() || list.empty()) {
+            setError(errorOut, "'hazards.profiles' must be a non-empty array");
+            return false;
+        }
+        hazards.profiles.clear();
+        for (std::size_t i = 0; i < list.size(); ++i) {
+            HazardProfile profile;
+            if (!readHazardProfile(list[i], &profile, i, errorOut)) {
+                return false;
+            }
+            hazards.profiles.push_back(std::move(profile));
+        }
+    }
+    hazards.poolCapacity = std::clamp(hazards.poolCapacity, 1, 128);
+    hazards.contactGrace = std::clamp(hazards.contactGrace, 0.0f, 5.0f);
+    hazards.retirementMargin = std::clamp(hazards.retirementMargin, 0.0f, 10.0f);
+    hazards.maxLifetime = std::clamp(hazards.maxLifetime, 1.0f, 60.0f);
+    hazards.coopHealthScale = std::clamp(hazards.coopHealthScale, 0.1f, 10.0f);
+    hazards.coopDensityScale = std::clamp(hazards.coopDensityScale, 0.0f, 10.0f);
+    *out = std::move(hazards);
+    return true;
+}
+
 bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* errorOut) {
     if (!root.is_object()) {
         setError(errorOut, "gameplay config root must be a JSON object");
@@ -491,6 +619,12 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
                 return false;
             }
             p.rngSeed = seed.get<std::uint32_t>();
+        }
+    }
+
+    if (root.contains("hazards")) {
+        if (!readHazards(root.at("hazards"), &config.hazards, errorOut)) {
+            return false;
         }
     }
 

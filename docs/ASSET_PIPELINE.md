@@ -119,6 +119,21 @@ Do not use unlicensed assets in a distributable build.
   `GameScene` now prefers the 256 px rasters (`_256.png`) and logs
   `loaded sprite art: ... (256x256, 9 mips)`.
 
+### Asteroid hazard art — `enemy_asteroid_*`, `fx_asteroid_heat_*` (TD-032)
+- Three rock sprites and their registered fissure overlays are wired into
+  `GameScene::drawHazards`: `enemy_asteroid_{big,small,fragment}_1024.png`
+  (alpha-blended, quad size = `Hazard::visualDiameter`, rotated by the
+  hazard's own angular speed, posterized + temperature rim + hit flash) and
+  `fx_asteroid_heat_{big,small,fragment}_1024.png` (drawn additively over
+  ember/solar rocks with a temperature flicker so the cracks feed bloom; cold
+  rocks draw no overlay). Heated rocks also get a warm albedo tint
+  (`hazardTint`: ember `(1.0, 0.86, 0.74)`, solar `(1.0, 0.76, 0.58)`).
+- Art is loaded per size with `loadArtTexture(..., "_1024.png")`; a missing
+  rock PNG simply draws nothing for that size (no procedural asteroid
+  stand-in). `fx_asteroid_cracks_big_1024.png` exists but is not drawn yet
+  (structural fracture overlay, not a temperature state). The courier and
+  Sentinel art stays unwired until those gameplay slices exist.
+
 ### Player Raptor 3D model — `assets/models/player_raptor.glb` (TD-030, replaced in TD-031)
 - The player ship is a Blender-authored, high-detail 3D mesh: 22 nodes, 84
   primitives, 19,172 triangles, 15 PBR materials, a baked 1024 px AO map
