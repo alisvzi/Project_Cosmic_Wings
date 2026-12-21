@@ -1,6 +1,7 @@
 #pragma once
 
 #include "renderer/Camera2D.h"
+#include "renderer/ShaderLibrary.h"
 
 #include <cstdint>
 #include <string>
@@ -15,8 +16,21 @@ struct RendererDesc {
     /// Internal scene resolution multiplier (0.5 = performance, 1.0 = native,
     /// 1.5 = supersampling for 2K/4K crispness). The backbuffer always stays at
     /// the window's pixel size; the scene target is sized renderWidth() x
-    /// renderHeight() once the offscreen presentation pass is active.
+    /// renderHeight() and upscaled by the final presentation pass.
     float renderScale = 1.0f;
+};
+
+/// Tunables of the offscreen presentation pass (bloom, tonemap, lens effects).
+struct PostSettings {
+    float bloomStrength = 0.85f;
+    float bloomThreshold = 0.60f;
+    float bloomKnee = 0.20f;
+    float exposure = 1.0f;
+    float vignette = 0.30f;
+    float grain = 0.025f;
+    float chromaticAberration = 1.0f;  // scene texels of radial shift at the screen edge
+    float scanlines = 0.0f;            // 0 disables the scanline overlay
+    bool fxaa = true;
 };
 
 /// Owns the bgfx device lifecycle. This is the only boundary allowed to call
@@ -27,6 +41,12 @@ public:
     static constexpr std::uint8_t kBackgroundView = 0;
     /// View 1: 2.5D world (background → sprites/particles/meshes).
     static constexpr std::uint8_t kWorldView = 1;
+    /// Presentation views: kBloomFirstView is the bloom prefilter (scene →
+    /// bloom level 0), followed by kBloomLevels - 1 downsample views.
+    static constexpr std::uint8_t kBloomFirstView = 2;
+    static constexpr int kBloomLevels = 5;
+    /// Final composite view: scene target + bloom levels → backbuffer.
+    static constexpr std::uint8_t kPostView = 8;
 
     /// Allowed range for RendererDesc::renderScale / setRenderScale().
     static constexpr float kMinRenderScale = 0.5f;
@@ -43,11 +63,12 @@ public:
 
     bool isInitialized() const noexcept { return initialized_; }
 
-    /// Resizes the backbuffer (pixel dimensions, hi-DPI aware).
+    /// Resizes the backbuffer (pixel dimensions, hi-DPI aware). Recreates the
+    /// offscreen presentation targets when the post pipeline is active.
     void resize(int pixelWidth, int pixelHeight);
 
     /// Sets the internal scene resolution multiplier (clamped to
-    /// [kMinRenderScale, kMaxRenderScale]).
+    /// [kMinRenderScale, kMaxRenderScale]); recreates the presentation targets.
     void setRenderScale(float scale) noexcept;
     float renderScale() const noexcept { return renderScale_; }
 
@@ -59,12 +80,23 @@ public:
     int renderWidth() const noexcept;
     int renderHeight() const noexcept;
 
+    /// Enables the offscreen presentation pass (scene target → bloom chain →
+    /// composite with FXAA, chromatic aberration, tonemap, vignette, grain).
+    /// Until this is called with valid handles the scene renders straight to
+    /// the backbuffer. Safe to call again after a resize.
+    void setPostShaders(const ShaderHandles& shaders);
+    bool postEnabled() const noexcept { return postEnabled_; }
+
+    void setPostSettings(const PostSettings& settings) noexcept { settings_ = settings; }
+    const PostSettings& postSettings() const noexcept { return settings_; }
+
     /// Starts a scene frame: configures the background/world view clear,
     /// rectangles and the world view transform from the supplied camera.
     /// Submit scene content between beginFrame() and endFrame().
     void beginFrame(const Camera2D& camera, std::uint32_t clearColor = 0x000000ff);
 
-    /// Presents the frame (bgfx::frame()).
+    /// Runs the presentation passes (when enabled) and presents the frame
+    /// (bgfx::frame()).
     void endFrame();
 
     /// Clears the default view to the given RGBA color and advances a frame.
@@ -80,6 +112,10 @@ public:
 private:
     std::uint32_t resetFlags() const noexcept;
     void applyViewRects();
+    bool createFullscreenQuad();
+    bool createPostTargets();
+    void destroyPostTargets() noexcept;
+    void submitPostPasses();
 
     bool initialized_ = false;
     bool vsync_ = true;
@@ -88,6 +124,22 @@ private:
     int pixelHeight_ = 0;
     void* nativeWindowHandle_ = nullptr;
     std::uint32_t frameCount_ = 0;
+
+    // Presentation pipeline state (bgfx handles stored as 16-bit indices).
+    bool postEnabled_ = false;
+    ShaderHandles postShaders_{};
+    PostSettings settings_{};
+    std::uint16_t fsVb_ = 0xFFFF;
+    std::uint16_t fsIb_ = 0xFFFF;
+    std::uint16_t sceneFb_ = 0xFFFF;
+    std::uint16_t sceneColor_ = 0xFFFF;
+    std::uint16_t sceneDepth_ = 0xFFFF;
+    std::uint16_t bloomTex_[kBloomLevels] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
+    std::uint16_t bloomFb_[kBloomLevels] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
+    int sceneW_ = 0;
+    int sceneH_ = 0;
+    int bloomW_[kBloomLevels] = {0, 0, 0, 0, 0};
+    int bloomH_[kBloomLevels] = {0, 0, 0, 0, 0};
 };
 
 }  // namespace cw::renderer

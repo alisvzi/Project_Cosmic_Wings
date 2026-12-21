@@ -2,6 +2,8 @@
 
 #include <bgfx/bgfx.h>
 
+#include <string>
+
 #if defined(COSMIC_WINGS_HAS_GENERATED_SHADERS)
 #include <bgfx/embedded_shader.h>
 
@@ -42,10 +44,30 @@
 #include "shaders_generated/fs_mesh_essl.h"
 #include "shaders_generated/fs_mesh_spv.h"
 #include "shaders_generated/fs_mesh_wgsl.h"
+#include "shaders_generated/fs_bloom_prefilter_dxbc.h"
+#include "shaders_generated/fs_bloom_prefilter_dxil.h"
+#include "shaders_generated/fs_bloom_prefilter_glsl.h"
+#include "shaders_generated/fs_bloom_prefilter_essl.h"
+#include "shaders_generated/fs_bloom_prefilter_spv.h"
+#include "shaders_generated/fs_bloom_prefilter_wgsl.h"
+#include "shaders_generated/fs_bloom_downsample_dxbc.h"
+#include "shaders_generated/fs_bloom_downsample_dxil.h"
+#include "shaders_generated/fs_bloom_downsample_glsl.h"
+#include "shaders_generated/fs_bloom_downsample_essl.h"
+#include "shaders_generated/fs_bloom_downsample_spv.h"
+#include "shaders_generated/fs_bloom_downsample_wgsl.h"
+#include "shaders_generated/fs_post_dxbc.h"
+#include "shaders_generated/fs_post_dxil.h"
+#include "shaders_generated/fs_post_glsl.h"
+#include "shaders_generated/fs_post_essl.h"
+#include "shaders_generated/fs_post_spv.h"
+#include "shaders_generated/fs_post_wgsl.h"
 #endif
 
 namespace cw::renderer {
 namespace {
+
+constexpr std::uint16_t kInvalid = 0xFFFF;
 
 void setError(std::string* errorOut, const std::string& message) {
     if (errorOut != nullptr) {
@@ -61,6 +83,9 @@ const bgfx::EmbeddedShader kEmbeddedShaders[] = {
     BGFX_EMBEDDED_SHADER(fs_starfield),
     BGFX_EMBEDDED_SHADER(vs_mesh),
     BGFX_EMBEDDED_SHADER(fs_mesh),
+    BGFX_EMBEDDED_SHADER(fs_bloom_prefilter),
+    BGFX_EMBEDDED_SHADER(fs_bloom_downsample),
+    BGFX_EMBEDDED_SHADER(fs_post),
     BGFX_EMBEDDED_SHADER_END()
 };
 
@@ -80,6 +105,45 @@ bgfx::ProgramHandle createProgram(const char* vertexShaderName, const char* frag
         return BGFX_INVALID_HANDLE;
     }
     return bgfx::createProgram(vsh, fsh, true);
+}
+
+bgfx::UniformHandle createVec4(const char* name) {
+    return bgfx::createUniform(name, bgfx::UniformType::Vec4);
+}
+
+bgfx::UniformHandle createSampler(const char* name) {
+    return bgfx::createUniform(name, bgfx::UniformType::Sampler);
+}
+
+void destroyPrograms(ShaderHandles& handles) noexcept {
+    const std::uint16_t programs[] = {
+        handles.spriteProgram,         handles.backgroundProgram,      handles.meshProgram,
+        handles.bloomPrefilterProgram, handles.bloomDownsampleProgram, handles.postProgram,
+    };
+    for (std::uint16_t id : programs) {
+        if (id != kInvalid) {
+            bgfx::destroy(bgfx::ProgramHandle{id});
+        }
+    }
+}
+
+void destroyUniforms(ShaderHandles& handles) noexcept {
+    const std::uint16_t uniforms[] = {
+        handles.samplerUniform,     handles.spriteParamsUniform, handles.bgParamsUniform,
+        handles.meshColorUniform,   handles.meshLightDirUniform,  handles.sceneColorUniform,
+        handles.bloomSourceUniform, handles.bloomParamsUniform,   handles.postParamsUniform,
+        handles.postParams2Uniform, handles.sceneTexelUniform,
+    };
+    for (std::uint16_t id : uniforms) {
+        if (id != kInvalid) {
+            bgfx::destroy(bgfx::UniformHandle{id});
+        }
+    }
+    for (std::uint16_t id : handles.bloomUniforms) {
+        if (id != kInvalid) {
+            bgfx::destroy(bgfx::UniformHandle{id});
+        }
+    }
 }
 #endif
 
@@ -101,16 +165,21 @@ bool ShaderLibrary::initialize(std::string* errorOut) {
     }
 
     ShaderHandles handles{};
-    const bgfx::ProgramHandle sprite =
-        createProgram("vs_sprite", "fs_sprite");
-    const bgfx::ProgramHandle background =
-        createProgram("vs_fullscreen", "fs_starfield");
-    const bgfx::ProgramHandle mesh =
-        createProgram("vs_mesh", "fs_mesh");
-    if (!bgfx::isValid(sprite) || !bgfx::isValid(background) || !bgfx::isValid(mesh)) {
+    const bgfx::ProgramHandle sprite = createProgram("vs_sprite", "fs_sprite");
+    const bgfx::ProgramHandle background = createProgram("vs_fullscreen", "fs_starfield");
+    const bgfx::ProgramHandle mesh = createProgram("vs_mesh", "fs_mesh");
+    const bgfx::ProgramHandle bloomPrefilter = createProgram("vs_fullscreen", "fs_bloom_prefilter");
+    const bgfx::ProgramHandle bloomDownsample =
+        createProgram("vs_fullscreen", "fs_bloom_downsample");
+    const bgfx::ProgramHandle post = createProgram("vs_fullscreen", "fs_post");
+    if (!bgfx::isValid(sprite) || !bgfx::isValid(background) || !bgfx::isValid(mesh) ||
+        !bgfx::isValid(bloomPrefilter) || !bgfx::isValid(bloomDownsample) || !bgfx::isValid(post)) {
         if (bgfx::isValid(sprite)) bgfx::destroy(sprite);
         if (bgfx::isValid(background)) bgfx::destroy(background);
         if (bgfx::isValid(mesh)) bgfx::destroy(mesh);
+        if (bgfx::isValid(bloomPrefilter)) bgfx::destroy(bloomPrefilter);
+        if (bgfx::isValid(bloomDownsample)) bgfx::destroy(bloomDownsample);
+        if (bgfx::isValid(post)) bgfx::destroy(post);
         setError(errorOut, "failed to create embedded shader programs");
         return false;
     }
@@ -118,28 +187,52 @@ bool ShaderLibrary::initialize(std::string* errorOut) {
     handles.spriteProgram = sprite.idx;
     handles.backgroundProgram = background.idx;
     handles.meshProgram = mesh.idx;
+    handles.bloomPrefilterProgram = bloomPrefilter.idx;
+    handles.bloomDownsampleProgram = bloomDownsample.idx;
+    handles.postProgram = post.idx;
 
-    const bgfx::UniformHandle sampler =
-        bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
-    const bgfx::UniformHandle spriteParams =
-        bgfx::createUniform("u_spriteParams", bgfx::UniformType::Vec4);
-    const bgfx::UniformHandle bgParams =
-        bgfx::createUniform("u_bgParams", bgfx::UniformType::Vec4);
-    const bgfx::UniformHandle meshColor =
-        bgfx::createUniform("u_meshColor", bgfx::UniformType::Vec4);
-    const bgfx::UniformHandle meshLightDir =
-        bgfx::createUniform("u_lightDir", bgfx::UniformType::Vec4);
-    if (!bgfx::isValid(sampler) || !bgfx::isValid(spriteParams) ||
-        !bgfx::isValid(bgParams) || !bgfx::isValid(meshColor) ||
-        !bgfx::isValid(meshLightDir)) {
+    const bgfx::UniformHandle sampler = createSampler("s_texColor");
+    const bgfx::UniformHandle spriteParams = createVec4("u_spriteParams");
+    const bgfx::UniformHandle bgParams = createVec4("u_bgParams");
+    const bgfx::UniformHandle meshColor = createVec4("u_meshColor");
+    const bgfx::UniformHandle meshLightDir = createVec4("u_lightDir");
+    const bgfx::UniformHandle sceneColor = createSampler("s_sceneColor");
+    const bgfx::UniformHandle bloomSource = createSampler("s_bloomSource");
+    bgfx::UniformHandle bloomSamplers[5] = {};
+    for (int i = 0; i < 5; ++i) {
+        const std::string name = "s_bloom" + std::to_string(i);
+        bloomSamplers[i] = createSampler(name.c_str());
+    }
+    const bgfx::UniformHandle bloomParams = createVec4("u_bloomParams");
+    const bgfx::UniformHandle postParams = createVec4("u_postParams");
+    const bgfx::UniformHandle postParams2 = createVec4("u_postParams2");
+    const bgfx::UniformHandle sceneTexel = createVec4("u_sceneTexel");
+
+    bool uniformsValid = bgfx::isValid(sampler) && bgfx::isValid(spriteParams) &&
+                         bgfx::isValid(bgParams) && bgfx::isValid(meshColor) &&
+                         bgfx::isValid(meshLightDir) && bgfx::isValid(sceneColor) &&
+                         bgfx::isValid(bloomSource) && bgfx::isValid(bloomParams) &&
+                         bgfx::isValid(postParams) && bgfx::isValid(postParams2) &&
+                         bgfx::isValid(sceneTexel);
+    for (const bgfx::UniformHandle handle : bloomSamplers) {
+        uniformsValid = uniformsValid && bgfx::isValid(handle);
+    }
+    if (!uniformsValid) {
         if (bgfx::isValid(sampler)) bgfx::destroy(sampler);
         if (bgfx::isValid(spriteParams)) bgfx::destroy(spriteParams);
         if (bgfx::isValid(bgParams)) bgfx::destroy(bgParams);
         if (bgfx::isValid(meshColor)) bgfx::destroy(meshColor);
         if (bgfx::isValid(meshLightDir)) bgfx::destroy(meshLightDir);
-        bgfx::destroy(bgfx::ProgramHandle{handles.spriteProgram});
-        bgfx::destroy(bgfx::ProgramHandle{handles.backgroundProgram});
-        bgfx::destroy(bgfx::ProgramHandle{handles.meshProgram});
+        if (bgfx::isValid(sceneColor)) bgfx::destroy(sceneColor);
+        if (bgfx::isValid(bloomSource)) bgfx::destroy(bloomSource);
+        for (const bgfx::UniformHandle handle : bloomSamplers) {
+            if (bgfx::isValid(handle)) bgfx::destroy(handle);
+        }
+        if (bgfx::isValid(bloomParams)) bgfx::destroy(bloomParams);
+        if (bgfx::isValid(postParams)) bgfx::destroy(postParams);
+        if (bgfx::isValid(postParams2)) bgfx::destroy(postParams2);
+        if (bgfx::isValid(sceneTexel)) bgfx::destroy(sceneTexel);
+        destroyPrograms(handles);
         setError(errorOut, "failed to create shader uniforms");
         return false;
     }
@@ -149,6 +242,15 @@ bool ShaderLibrary::initialize(std::string* errorOut) {
     handles.bgParamsUniform = bgParams.idx;
     handles.meshColorUniform = meshColor.idx;
     handles.meshLightDirUniform = meshLightDir.idx;
+    handles.sceneColorUniform = sceneColor.idx;
+    handles.bloomSourceUniform = bloomSource.idx;
+    for (int i = 0; i < 5; ++i) {
+        handles.bloomUniforms[i] = bloomSamplers[i].idx;
+    }
+    handles.bloomParamsUniform = bloomParams.idx;
+    handles.postParamsUniform = postParams.idx;
+    handles.postParams2Uniform = postParams2.idx;
+    handles.sceneTexelUniform = sceneTexel.idx;
 
     handles_ = handles;
     initialized_ = true;
@@ -160,14 +262,10 @@ void ShaderLibrary::shutdown() noexcept {
     if (!initialized_) {
         return;
     }
-    bgfx::destroy(bgfx::ProgramHandle{handles_.spriteProgram});
-    bgfx::destroy(bgfx::ProgramHandle{handles_.backgroundProgram});
-    bgfx::destroy(bgfx::ProgramHandle{handles_.meshProgram});
-    bgfx::destroy(bgfx::UniformHandle{handles_.samplerUniform});
-    bgfx::destroy(bgfx::UniformHandle{handles_.spriteParamsUniform});
-    bgfx::destroy(bgfx::UniformHandle{handles_.bgParamsUniform});
-    bgfx::destroy(bgfx::UniformHandle{handles_.meshColorUniform});
-    bgfx::destroy(bgfx::UniformHandle{handles_.meshLightDirUniform});
+#if defined(COSMIC_WINGS_HAS_GENERATED_SHADERS)
+    destroyPrograms(handles_);
+    destroyUniforms(handles_);
+#endif
     handles_ = ShaderHandles{};
     initialized_ = false;
 }

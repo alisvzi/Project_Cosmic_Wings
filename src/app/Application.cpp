@@ -299,10 +299,42 @@ bool Application::initialize() {
                             std::to_string(renderer_.renderHeight()) + ")");
     }
 
-    camera_.setViewport(window_.pixelWidth(), window_.pixelHeight());
+    // The camera maps the world onto the internal scene target (which equals
+    // the backbuffer at render scale 1.0 and is resampled by the post pass).
+    camera_.setViewport(renderer_.renderWidth(), renderer_.renderHeight());
 
     std::string shaderError;
     if (shaders_.initialize(&shaderError)) {
+        // Presentation pass: offscreen scene target -> bloom -> composite.
+        renderer::PostSettings post{};
+        post.bloomStrength = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.bloom", post.bloomStrength)),
+            0.0f, 4.0f);
+        post.bloomThreshold = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.threshold", post.bloomThreshold)),
+            0.0f, 2.0f);
+        post.bloomKnee = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.knee", post.bloomKnee)), 0.001f,
+            1.0f);
+        post.exposure = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.exposure", post.exposure)), 0.1f,
+            4.0f);
+        post.vignette = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.vignette", post.vignette)), 0.0f,
+            1.0f);
+        post.grain = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.grain", post.grain)), 0.0f, 0.25f);
+        post.chromaticAberration = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.chromaticAberration",
+                                                 post.chromaticAberration)),
+            0.0f, 8.0f);
+        post.scanlines = std::clamp(
+            static_cast<float>(config_.getDouble("renderer.post.scanlines", post.scanlines)), 0.0f,
+            0.5f);
+        post.fxaa = config_.getBool("renderer.post.fxaa", post.fxaa);
+        renderer_.setPostSettings(post);
+        renderer_.setPostShaders(shaders_.handles());
+
         std::string sceneError;
         if (demoMode_) {
             if (scene_.initialize(shaders_.handles(), &localization_, &sceneError)) {
@@ -486,7 +518,7 @@ void Application::processEvent(const SDL_Event& event) {
             if (renderer_.isInitialized()) {
                 renderer_.resize(window_.pixelWidth(), window_.pixelHeight());
             }
-            camera_.setViewport(window_.pixelWidth(), window_.pixelHeight());
+            camera_.setViewport(renderer_.renderWidth(), renderer_.renderHeight());
             core::Log::info(kPlatformCategory,
                             "resized to " + std::to_string(window_.pixelWidth()) + "x" +
                                 std::to_string(window_.pixelHeight()) + " px");

@@ -1,19 +1,39 @@
 #include "renderer/Renderer.h"
 
+#include "core/Log.h"
+
 #include <bgfx/bgfx.h>
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 namespace cw::renderer {
-
 namespace {
+
+constexpr const char* kLogCategory = "renderer";
+constexpr std::uint16_t kInvalid = 0xFFFF;
+// Render targets: sampled with clamp addressing and bgfx's default linear filter.
+constexpr std::uint64_t kTargetFlags =
+    BGFX_TEXTURE_RT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
+// Sampler flags for render-target textures bound in the presentation passes.
+constexpr std::uint64_t kPostSamplerFlags = BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
+
 float clampRenderScale(float scale) noexcept {
     if (!(scale > 0.0f)) {
         return 1.0f;  // NaN or non-positive falls back to native resolution
     }
     return std::clamp(scale, Renderer::kMinRenderScale, Renderer::kMaxRenderScale);
 }
+
+struct FullscreenVertex {
+    float x;
+    float y;
+    float z;
+    float u;
+    float v;
+};
+
 }  // namespace
 
 Renderer::~Renderer() {
@@ -25,10 +45,138 @@ std::uint32_t Renderer::resetFlags() const noexcept {
 }
 
 void Renderer::applyViewRects() {
+    if (postEnabled_) {
+        const auto sceneWidth = static_cast<std::uint16_t>(sceneW_);
+        const auto sceneHeight = static_cast<std::uint16_t>(sceneH_);
+        bgfx::setViewFrameBuffer(kBackgroundView, bgfx::FrameBufferHandle{sceneFb_});
+        bgfx::setViewRect(kBackgroundView, 0, 0, sceneWidth, sceneHeight);
+        bgfx::setViewFrameBuffer(kWorldView, bgfx::FrameBufferHandle{sceneFb_});
+        bgfx::setViewRect(kWorldView, 0, 0, sceneWidth, sceneHeight);
+        for (int i = 0; i < kBloomLevels; ++i) {
+            const auto view = static_cast<std::uint8_t>(kBloomFirstView + i);
+            bgfx::setViewFrameBuffer(view, bgfx::FrameBufferHandle{bloomFb_[i]});
+            bgfx::setViewRect(view, 0, 0, static_cast<std::uint16_t>(bloomW_[i]),
+                              static_cast<std::uint16_t>(bloomH_[i]));
+        }
+        bgfx::setViewFrameBuffer(kPostView, BGFX_INVALID_HANDLE);
+        bgfx::setViewRect(kPostView, 0, 0, static_cast<std::uint16_t>(pixelWidth_),
+                          static_cast<std::uint16_t>(pixelHeight_));
+        return;
+    }
     const auto width = static_cast<std::uint16_t>(pixelWidth_);
     const auto height = static_cast<std::uint16_t>(pixelHeight_);
+    bgfx::setViewFrameBuffer(kBackgroundView, BGFX_INVALID_HANDLE);
     bgfx::setViewRect(kBackgroundView, 0, 0, width, height);
+    bgfx::setViewFrameBuffer(kWorldView, BGFX_INVALID_HANDLE);
     bgfx::setViewRect(kWorldView, 0, 0, width, height);
+}
+
+bool Renderer::createFullscreenQuad() {
+    static const FullscreenVertex kVertices[4] = {
+        {-1.0f, 1.0f, 0.0f, 0.0f, 0.0f},
+        {1.0f, 1.0f, 0.0f, 1.0f, 0.0f},
+        {1.0f, -1.0f, 0.0f, 1.0f, 1.0f},
+        {-1.0f, -1.0f, 0.0f, 0.0f, 1.0f},
+    };
+    static const std::uint16_t kIndices[6] = {0, 1, 2, 0, 2, 3};
+
+    bgfx::VertexLayout layout;
+    layout.begin()
+        .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
+        .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
+        .end();
+
+    const bgfx::VertexBufferHandle vb =
+        bgfx::createVertexBuffer(bgfx::copy(kVertices, sizeof(kVertices)), layout);
+    const bgfx::IndexBufferHandle ib =
+        bgfx::createIndexBuffer(bgfx::copy(kIndices, sizeof(kIndices)), BGFX_BUFFER_NONE);
+    if (!bgfx::isValid(vb) || !bgfx::isValid(ib)) {
+        if (bgfx::isValid(vb)) bgfx::destroy(vb);
+        if (bgfx::isValid(ib)) bgfx::destroy(ib);
+        return false;
+    }
+    fsVb_ = vb.idx;
+    fsIb_ = ib.idx;
+    return true;
+}
+
+bool Renderer::createPostTargets() {
+    destroyPostTargets();
+    sceneW_ = renderWidth();
+    sceneH_ = renderHeight();
+    const auto width = static_cast<std::uint16_t>(sceneW_);
+    const auto height = static_cast<std::uint16_t>(sceneH_);
+
+    const bgfx::TextureHandle color = bgfx::createTexture2D(
+        width, height, false, 1, bgfx::TextureFormat::RGBA8, kTargetFlags, nullptr);
+    const bgfx::TextureHandle depth = bgfx::createTexture2D(
+        width, height, false, 1, bgfx::TextureFormat::D24S8, kTargetFlags, nullptr);
+    if (!bgfx::isValid(color) || !bgfx::isValid(depth)) {
+        if (bgfx::isValid(color)) bgfx::destroy(color);
+        if (bgfx::isValid(depth)) bgfx::destroy(depth);
+        return false;
+    }
+    bgfx::TextureHandle attachments[2] = {color, depth};
+    const bgfx::FrameBufferHandle sceneFb = bgfx::createFrameBuffer(2, attachments, false);
+    if (!bgfx::isValid(sceneFb)) {
+        bgfx::destroy(color);
+        bgfx::destroy(depth);
+        return false;
+    }
+    sceneFb_ = sceneFb.idx;
+    sceneColor_ = color.idx;
+    sceneDepth_ = depth.idx;
+
+    for (int i = 0; i < kBloomLevels; ++i) {
+        bloomW_[i] = std::max(1, sceneW_ >> (i + 1));
+        bloomH_[i] = std::max(1, sceneH_ >> (i + 1));
+        const bgfx::TextureHandle tex = bgfx::createTexture2D(
+            static_cast<std::uint16_t>(bloomW_[i]), static_cast<std::uint16_t>(bloomH_[i]), false,
+            1, bgfx::TextureFormat::RGBA8, kTargetFlags, nullptr);
+        if (!bgfx::isValid(tex)) {
+            destroyPostTargets();
+            return false;
+        }
+        bgfx::TextureHandle attachment = tex;
+        const bgfx::FrameBufferHandle fb = bgfx::createFrameBuffer(1, &attachment, false);
+        if (!bgfx::isValid(fb)) {
+            bgfx::destroy(tex);
+            destroyPostTargets();
+            return false;
+        }
+        bloomTex_[i] = tex.idx;
+        bloomFb_[i] = fb.idx;
+    }
+    return true;
+}
+
+void Renderer::destroyPostTargets() noexcept {
+    for (int i = 0; i < kBloomLevels; ++i) {
+        if (bloomFb_[i] != kInvalid) {
+            bgfx::destroy(bgfx::FrameBufferHandle{bloomFb_[i]});
+            bloomFb_[i] = kInvalid;
+        }
+        if (bloomTex_[i] != kInvalid) {
+            bgfx::destroy(bgfx::TextureHandle{bloomTex_[i]});
+            bloomTex_[i] = kInvalid;
+        }
+        bloomW_[i] = 0;
+        bloomH_[i] = 0;
+    }
+    if (sceneFb_ != kInvalid) {
+        bgfx::destroy(bgfx::FrameBufferHandle{sceneFb_});
+        sceneFb_ = kInvalid;
+    }
+    if (sceneColor_ != kInvalid) {
+        bgfx::destroy(bgfx::TextureHandle{sceneColor_});
+        sceneColor_ = kInvalid;
+    }
+    if (sceneDepth_ != kInvalid) {
+        bgfx::destroy(bgfx::TextureHandle{sceneDepth_});
+        sceneDepth_ = kInvalid;
+    }
+    sceneW_ = 0;
+    sceneH_ = 0;
 }
 
 bool Renderer::initialize(const RendererDesc& desc, std::string* errorOut) {
@@ -70,6 +218,13 @@ bool Renderer::initialize(const RendererDesc& desc, std::string* errorOut) {
 
     initialized_ = true;
     frameCount_ = 0;
+    if (!createFullscreenQuad()) {
+        if (errorOut != nullptr) {
+            *errorOut = "failed to create presentation fullscreen quad";
+        }
+        shutdown();
+        return false;
+    }
     applyViewRects();
     return true;
 }
@@ -77,6 +232,16 @@ bool Renderer::initialize(const RendererDesc& desc, std::string* errorOut) {
 void Renderer::shutdown() noexcept {
     if (!initialized_) {
         return;
+    }
+    destroyPostTargets();
+    postEnabled_ = false;
+    if (fsVb_ != kInvalid) {
+        bgfx::destroy(bgfx::VertexBufferHandle{fsVb_});
+        fsVb_ = kInvalid;
+    }
+    if (fsIb_ != kInvalid) {
+        bgfx::destroy(bgfx::IndexBufferHandle{fsIb_});
+        fsIb_ = kInvalid;
     }
     bgfx::shutdown();
     initialized_ = false;
@@ -98,11 +263,26 @@ void Renderer::resize(int pixelWidth, int pixelHeight) {
     swapChain.flags = BGFX_SWAP_CHAIN_NONE;
     bgfx::reset(resetFlags(), &swapChain);
 
+    if (postEnabled_ && !createPostTargets()) {
+        postEnabled_ = false;
+        core::Log::warn(kLogCategory, "presentation targets could not be recreated after resize");
+    }
     applyViewRects();
 }
 
 void Renderer::setRenderScale(float scale) noexcept {
-    renderScale_ = clampRenderScale(scale);
+    const float clamped = clampRenderScale(scale);
+    if (clamped == renderScale_) {
+        return;
+    }
+    renderScale_ = clamped;
+    if (initialized_) {
+        if (postEnabled_ && !createPostTargets()) {
+            postEnabled_ = false;
+            core::Log::warn(kLogCategory, "presentation targets could not be recreated after scale change");
+        }
+        applyViewRects();
+    }
 }
 
 int Renderer::renderWidth() const noexcept {
@@ -111,6 +291,44 @@ int Renderer::renderWidth() const noexcept {
 
 int Renderer::renderHeight() const noexcept {
     return std::max(1, static_cast<int>(std::lround(static_cast<double>(pixelHeight_) * renderScale_)));
+}
+
+void Renderer::setPostShaders(const ShaderHandles& shaders) {
+    postShaders_ = shaders;
+    postEnabled_ = false;
+
+    bool valid = shaders.bloomPrefilterProgram != kInvalid &&
+                 shaders.bloomDownsampleProgram != kInvalid && shaders.postProgram != kInvalid &&
+                 shaders.sceneColorUniform != kInvalid && shaders.bloomSourceUniform != kInvalid &&
+                 shaders.bloomParamsUniform != kInvalid && shaders.postParamsUniform != kInvalid &&
+                 shaders.postParams2Uniform != kInvalid && shaders.sceneTexelUniform != kInvalid;
+    for (std::uint16_t id : shaders.bloomUniforms) {
+        valid = valid && id != kInvalid;
+    }
+    if (!initialized_ || !valid || fsVb_ == kInvalid || fsIb_ == kInvalid) {
+        applyViewRects();
+        return;
+    }
+
+    postEnabled_ = createPostTargets();
+    if (postEnabled_) {
+        bgfx::setViewName(kBackgroundView, "scene-background");
+        bgfx::setViewName(kWorldView, "scene-world");
+        for (int i = 0; i < kBloomLevels; ++i) {
+            bgfx::setViewName(static_cast<bgfx::ViewId>(kBloomFirstView + i),
+                              i == 0 ? "bloom-prefilter" : "bloom-downsample");
+        }
+        bgfx::setViewName(kPostView, "post-composite");
+        core::Log::info(kLogCategory,
+                        "post pipeline enabled: scene target " + std::to_string(sceneW_) + "x" +
+                            std::to_string(sceneH_) + ", " + std::to_string(kBloomLevels) +
+                            " bloom levels, backbuffer " + std::to_string(pixelWidth_) + "x" +
+                            std::to_string(pixelHeight_));
+    } else {
+        core::Log::warn(kLogCategory,
+                        "post pipeline unavailable: failed to create presentation targets");
+    }
+    applyViewRects();
 }
 
 void Renderer::beginFrame(const Camera2D& camera, std::uint32_t clearColor) {
@@ -135,9 +353,66 @@ void Renderer::beginFrame(const Camera2D& camera, std::uint32_t clearColor) {
     bgfx::setViewTransform(kWorldView, &view[0][0], &projection[0][0]);
 }
 
+void Renderer::submitPostPasses() {
+    const auto submitFullscreen = [this](std::uint8_t view, std::uint16_t program) {
+        bgfx::setVertexBuffer(0, bgfx::VertexBufferHandle{fsVb_});
+        bgfx::setIndexBuffer(bgfx::IndexBufferHandle{fsIb_});
+        bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
+        bgfx::submit(view, bgfx::ProgramHandle{program});
+    };
+    const float sceneW = static_cast<float>(sceneW_);
+    const float sceneH = static_cast<float>(sceneH_);
+
+    // Bloom level 0: bright-pass prefilter of the scene target at half resolution.
+    {
+        const float params[4] = {settings_.bloomThreshold, settings_.bloomKnee, 1.0f / sceneW,
+                                 1.0f / sceneH};
+        bgfx::setUniform(bgfx::UniformHandle{postShaders_.bloomParamsUniform}, params);
+        bgfx::setTexture(0, bgfx::UniformHandle{postShaders_.sceneColorUniform},
+                         bgfx::TextureHandle{sceneColor_}, kPostSamplerFlags);
+        submitFullscreen(kBloomFirstView, postShaders_.bloomPrefilterProgram);
+    }
+
+    // Bloom levels 1..N-1: progressive 13-tap downsample blur.
+    for (int i = 1; i < kBloomLevels; ++i) {
+        const float params[4] = {1.0f / static_cast<float>(bloomW_[i - 1]),
+                                 1.0f / static_cast<float>(bloomH_[i - 1]), 0.0f, 0.0f};
+        bgfx::setUniform(bgfx::UniformHandle{postShaders_.bloomParamsUniform}, params);
+        bgfx::setTexture(0, bgfx::UniformHandle{postShaders_.bloomSourceUniform},
+                         bgfx::TextureHandle{bloomTex_[i - 1]}, kPostSamplerFlags);
+        submitFullscreen(static_cast<std::uint8_t>(kBloomFirstView + i),
+                         postShaders_.bloomDownsampleProgram);
+    }
+
+    // Composite: scene + bloom levels -> backbuffer.
+    {
+        const float params0[4] = {settings_.bloomStrength, settings_.exposure, settings_.vignette,
+                                  settings_.grain};
+        const float params1[4] = {settings_.chromaticAberration,
+                                  static_cast<float>(frameCount_) * 0.37f,
+                                  settings_.fxaa ? 1.0f : 0.0f, settings_.scanlines};
+        const float params2[4] = {1.0f / sceneW, 1.0f / sceneH, sceneW, sceneH};
+        bgfx::setUniform(bgfx::UniformHandle{postShaders_.postParamsUniform}, params0);
+        bgfx::setUniform(bgfx::UniformHandle{postShaders_.postParams2Uniform}, params1);
+        bgfx::setUniform(bgfx::UniformHandle{postShaders_.sceneTexelUniform}, params2);
+        bgfx::setTexture(0, bgfx::UniformHandle{postShaders_.sceneColorUniform},
+                         bgfx::TextureHandle{sceneColor_}, kPostSamplerFlags);
+        for (int i = 0; i < kBloomLevels; ++i) {
+            bgfx::setTexture(static_cast<std::uint8_t>(1 + i),
+                             bgfx::UniformHandle{postShaders_.bloomUniforms[i]},
+                             bgfx::TextureHandle{bloomTex_[i]}, kPostSamplerFlags);
+        }
+        submitFullscreen(kPostView, postShaders_.postProgram);
+    }
+}
+
 void Renderer::endFrame() {
     if (!initialized_) {
         return;
+    }
+    if (postEnabled_) {
+        applyViewRects();
+        submitPostPasses();
     }
     bgfx::frame();
     ++frameCount_;
@@ -148,10 +423,13 @@ void Renderer::renderFrame(std::uint32_t rgbaColor) {
         return;
     }
 
-    // A full-screen clear on view 0 needs no shader program in bgfx.
+    // A full-screen clear needs no shader program in bgfx. With the post
+    // pipeline active views 0/1 target the scene framebuffer, so the
+    // backbuffer is cleared through the composite view instead.
     applyViewRects();
-    bgfx::setViewClear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, rgbaColor, 1.0f, 0);
-    bgfx::touch(0);
+    const std::uint8_t clearView = postEnabled_ ? kPostView : kBackgroundView;
+    bgfx::setViewClear(clearView, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, rgbaColor, 1.0f, 0);
+    bgfx::touch(clearView);
     bgfx::frame();
     ++frameCount_;
 }

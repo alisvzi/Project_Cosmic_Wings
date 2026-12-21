@@ -18,6 +18,19 @@ struct ShaderHandles {
     std::uint16_t meshProgram = 0xFFFF;
     std::uint16_t meshColorUniform = 0xFFFF;
     std::uint16_t meshLightDirUniform = 0xFFFF;
+
+    // Presentation (post-processing) pipeline: bloom prefilter, bloom
+    // downsample and the final composite pass (all fullscreen programs).
+    std::uint16_t bloomPrefilterProgram = 0xFFFF;
+    std::uint16_t bloomDownsampleProgram = 0xFFFF;
+    std::uint16_t postProgram = 0xFFFF;
+    std::uint16_t sceneColorUniform = 0xFFFF;   // s_sceneColor
+    std::uint16_t bloomSourceUniform = 0xFFFF;  // s_bloomSource
+    std::uint16_t bloomUniforms[5] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};  // s_bloom0..4
+    std::uint16_t bloomParamsUniform = 0xFFFF;  // u_bloomParams
+    std::uint16_t postParamsUniform = 0xFFFF;   // u_postParams
+    std::uint16_t postParams2Uniform = 0xFFFF;  // u_postParams2
+    std::uint16_t sceneTexelUniform = 0xFFFF;   // u_sceneTexel
 };
 
 /// Creates and owns the built-in shader programs from embedded binaries.

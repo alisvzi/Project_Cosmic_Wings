@@ -97,6 +97,15 @@ Config Config::defaults() {
     config.set("window.fullscreen", false);
     config.set("renderer.vsync", true);
     config.set("renderer.scale", 1.0);
+    config.set("renderer.post.bloom", 0.85);
+    config.set("renderer.post.threshold", 0.60);
+    config.set("renderer.post.knee", 0.20);
+    config.set("renderer.post.exposure", 1.0);
+    config.set("renderer.post.vignette", 0.30);
+    config.set("renderer.post.grain", 0.025);
+    config.set("renderer.post.chromaticAberration", 1.0);
+    config.set("renderer.post.scanlines", 0.0);
+    config.set("renderer.post.fxaa", true);
     config.set("locale", "en");
     config.set("log.level", "info");
     return config;

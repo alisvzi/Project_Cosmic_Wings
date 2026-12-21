@@ -155,7 +155,16 @@ Optional CMake flags: `-DCOSMIC_WINGS_WARNINGS_AS_ERRORS=ON`, `-DCOSMIC_WINGS_BU
 | `window.resizable` / `window.highDpi` | `true` | Window flags. |
 | `window.fullscreen` | `false` | Start in desktop fullscreen (borderless). |
 | `renderer.vsync` | `true` | Vertical sync. |
-| `renderer.scale` | `1.0` | Internal render scale, clamped to 0.5–2.0. The scene target is `backbuffer × scale` (logged as `render scale 1.00 (scene target WxH)`); the offscreen scene pass that consumes it arrives with the presentation pipeline. |
+| `renderer.scale` | `1.0` | Internal render scale, clamped to 0.5–2.0. The scene target is `backbuffer × scale` (logged as `render scale 1.00 (scene target WxH)`); the post pass resamples it to the backbuffer (1.5 = supersampling, 0.75 = performance). |
+| `renderer.post.bloom` | `0.85` | Bloom strength of the 5-level bloom chain added in the composite pass (0–4). |
+| `renderer.post.threshold` | `0.60` | Bright-pass threshold for bloom (0–2); only pixels brighter than this glow. |
+| `renderer.post.knee` | `0.20` | Soft-knee width of the bright-pass threshold (0.001–1). |
+| `renderer.post.exposure` | `1.0` | Exposure applied before the soft-shoulder tonemap (0.1–4). |
+| `renderer.post.vignette` | `0.30` | Screen-edge darkening (0–1). |
+| `renderer.post.grain` | `0.025` | Animated film grain amount (0–0.25). |
+| `renderer.post.chromaticAberration` | `1.0` | Radial RGB channel offset in scene texels at the screen edge (0–8). |
+| `renderer.post.scanlines` | `0.0` | Optional CRT scanline darkening (0–0.5). |
+| `renderer.post.fxaa` | `true` | Luma-based FXAA in the composite pass. |
 | `log.level` | `"info"` | Log level. |
 
 **Gameplay tuning** lives in [`assets/data/gameplay.json`](assets/data/gameplay.json) and is always loaded from the fixed asset paths (it is not overridden by `--config`). It holds ship and weapon tuning, session rules (shared lives, respawn and invulnerability timers), per-archetype enemy tuning (`enemies.drone`, `enemies.weaver`, `enemies.lancer`) and the wave script (`wave.clearDelay`, `wave.clearBonus`, `wave.healthScalePerWave`, `wave.formations[]`). Missing keys fall back to built-in defaults; malformed values are rejected with a log message.

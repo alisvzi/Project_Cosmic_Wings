@@ -71,6 +71,9 @@ set(CW_SHADERS
     "fs_starfield|f"
     "vs_mesh|v"
     "fs_mesh|f"
+    "fs_bloom_prefilter|f"
+    "fs_bloom_downsample|f"
+    "fs_post|f"
 )
 
 # bgfx embedded shader array suffix|shaderc profile

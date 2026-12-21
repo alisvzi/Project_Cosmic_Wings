@@ -116,16 +116,27 @@ Do not use unlicensed assets in a distributable build.
   It configures and builds bgfx `shaderc` from `C:\temp\bgfx.cmake` into
   `build-shaderc/` (reusing the bx/bimg/bgfx sources already in
   `build-mingw/_deps` when present), then runs `compile_shaders.cmake`.
-  Note: `src/renderer/shaders_generated/` is currently not populated in this
-  checkout; until `build_shaderc.cmd` is run, the build has no embedded shaders
-  and the app falls back to the clear-screen path.
+  Note: `src/renderer/shaders_generated/` is populated and committed (all
+  built-in programs × six profiles); `build_shaderc.cmd` is only needed to
+  rebuild `shaderc` itself.
 - `ShaderLibrary` selects the right embedded binary for the active bgfx
   backend at runtime (`bgfx::createEmbeddedShader`) and owns the programs and
   uniforms.
 
-## Built-in shader programs (Phase 2)
+## Built-in shader programs
 | Program | Shaders | Purpose |
 |---|---|---|
 | Sprite | `vs_sprite` + `fs_sprite` | Textured, tinted quads via `SpriteBatch` (alpha or additive, premultiplied output) |
 | Background | `vs_fullscreen` + `fs_starfield` | Procedural starfield + nebula fullscreen quad in clip space |
 | Mesh | `vs_mesh` + `fs_mesh` | glTF meshes with base color, material texture, vertex color and directional lighting |
+| Bloom prefilter | `vs_fullscreen` + `fs_bloom_prefilter` | Half-resolution bright-pass of the scene target with a soft-knee threshold → bloom level 0 |
+| Bloom downsample | `vs_fullscreen` + `fs_bloom_downsample` | 13-tap tent downsample, each level half the previous (levels 1–4) |
+| Post composite | `vs_fullscreen` + `fs_post` | FXAA, radial chromatic aberration, additive bloom (levels 0–4), exposure + soft-shoulder tonemap, vignette, optional scanlines, film grain → backbuffer |
+
+**View layout (presentation pipeline, TD-022):** view 0 background and view 1
+world render into the offscreen scene target (RGBA8 + D24S8, `renderWidth() ×
+renderHeight()`); view 2 prefilter → bloom level 0; views 3–6 downsample →
+bloom levels 1–4; view 8 composites scene + bloom to the backbuffer at
+`pixelWidth() × pixelHeight()`. When the post shaders are unavailable the
+renderer falls back to the original single pass (views 0/1 straight to the
+backbuffer).
