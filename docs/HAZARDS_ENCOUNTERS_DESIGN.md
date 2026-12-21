@@ -2,7 +2,7 @@
 
 > **Status:** proposed production design, accepted as design only (TD-018) — not implemented.
 > **Source:** external text model (ChatGPT), "Document #2", delivered 2026-12-21; reviewed against commit `96c8fba` and `docs/CAMPAIGN_DESIGN.md`.
-> **Contents:** §1–§9 = delivered document (verbatim, truncated at §9.3 B); §10 = local review notes and conflict resolutions.
+> **Contents:** §1–§10 = delivered document (verbatim; received in two parts — §1–§9.3 A, then §9.3 B–§10); §11 = local review notes and conflict resolutions.
 
 ---
 
@@ -24,7 +24,7 @@ This is Document #2 — Asteroids, the bonus courier and optional Sentinel bot.
 
 ---
 
-> **Local status (2026-12-21):** proposed production design delivered by the external text model (ChatGPT) and reviewed against the codebase and Document #1 (`docs/CAMPAIGN_DESIGN.md`); accepted **as design only** — nothing from this document is implemented yet (TD-018). Sections 1–9 are the delivered document, kept verbatim apart from heading levels. The delivered text is cut off mid-sentence in §9.3 B; the remainder has not been received. Section 10 records the local review: verified numbers, the conflicts that must be resolved during implementation (D1–D10) and the suggested slice order.
+> **Local status (2026-12-21):** proposed production design delivered by the external text model (ChatGPT) and reviewed against the codebase and Document #1 (`docs/CAMPAIGN_DESIGN.md`); accepted **as design only** — nothing from this document is implemented yet (TD-018). Sections 1–10 are the delivered document, kept verbatim apart from heading levels (the first paste ended mid-sentence in §9.3 B; the remainder §9.3 B–§10 arrived in a follow-up paste and is included). Section 11 records the local review: verified numbers, the conflicts that must be resolved during implementation (D1–D10) and the suggested slice order.
 >
 > Related: `docs/CAMPAIGN_DESIGN.md` (Document #1), `docs/WEAPONS_POWERUPS_DESIGN.md` (§5 slices 6b/6c), `docs/ART_DIRECTION.md` (sprite rules and review log), `docs/TECHNICAL_DECISIONS.md` (TD-017, TD-018), `assets/data/gameplay.json`.
 
@@ -2710,17 +2710,102 @@ These are tuning targets, not replacements for the authored HP table.
 
 #### B. Fragmentation pressure
 
-Is 0.30 seconds of child contact grace sufficient during fa
+Is 0.30 seconds of child contact grace sufficient during fast co-op movement?
 
-> **[Document received truncated here — §9.3 B ends mid-sentence at "…sufficient during fa"; the remainder of §9.3 and any later section were not delivered. See §10.2 D10.]**
+Increase to 0.40 seconds if repeated unavoidable split contacts occur. Do not reduce the three-child identity as the first balancing response.
+
+#### C. Courier success rate
+
+Recommended Standard-difficulty destruction targets:
+
+| Player experience | Target success |
+|---|---:|
+| New player | 55–70% |
+| Familiar player | 75–90% |
+| Experienced player | 90%+ |
+
+Tune courier HP or path exposure before increasing the 18-second deadline.
+
+#### D. Shatterveil resource supply
+
+Measure:
+
+- Average weapon power at wave 41 entry.
+- Average collected scripted Star Cores.
+- Weapon Beacon collection rate.
+- Average weapon power at Chapter 6 entry.
+- Solo versus shared co-op pickup distribution.
+- Eclipse progression without ordinary relief.
+
+If normal successful play consistently enters Chapter 6 below target, improve delivery safety before increasing raw pickup counts.
+
+#### E. Sentinel activation
+
+The Sentinel should remain optional until:
+
+- Core ordinary enemy formations are stable.
+- Armour-sector damage is deterministic.
+- All five weapons have validated counters.
+- Enemy-shot operating budgets are reliable.
+- Dedicated Sentinel presentation is available.
+- Fallback scripts pass campaign-wide validation.
+
+The campaign must remain complete and playable with the Sentinel disabled.
 
 ---
 
-## 10. Local review notes (2026-12-21)
+## 10. Implementation recommendation
+
+### 10.1 Suggested implementation order
+
+| Step | Deliverable | Dependency |
+|---|---|---|
+| 1 | Hazard definitions, stable IDs and built-in defaults | Existing gameplay data loading |
+| 2 | Dedicated hazard pool and active-budget reservations | Entity simulation |
+| 3 | Asteroid movement, collision and retirement | Hazard pool |
+| 4 | Weapon interactions and deterministic fragmentation | Existing projectile system |
+| 5 | Hazard profiles and navigation safety | Wave director |
+| 6 | Hazard rewards and Shatterveil supply | Existing pickup and relief systems |
+| 7 | Meteor Passage, Fracture Field and Shatterveil integration | Campaign scripts |
+| 8 | Courier movement, defensive fire and resolution | Existing enemy simulation |
+| 9 | Eligibility lock and Supply Run fallback | Campaign state; optional Phase 6b |
+| 10 | Events, localisation and procedural presentation | `app::GameScene` |
+| 11 | SVG production and palette variants | Approved art briefs |
+| 12 | Optional Sentinel implementation | Stable ordinary enemy pipeline |
+| 13 | Full campaign, Endless and co-op balance testing | All enabled features |
+
+### 10.2 Definition of done
+
+This document's scope is complete when:
+
+- All ten chapter hazard profiles resolve correctly.
+- Cold, ember and solar-heated asteroids share one consistent entity family.
+- Big asteroid destruction reliably produces exactly three small children.
+- Hazards remain independent of elite and ordinary enemy scaling.
+- Existing drop budgets are preserved.
+- The Shatterveil provides its approved guaranteed resource supply.
+- Waves 41–50 contain no prohibited alien entities.
+- Break the Veil resolves at exactly 55 seconds.
+- The courier encounter follows the one-time Wave 9 eligibility decision.
+- Courier destruction guarantees a Weapon Beacon and the specified additional Core.
+- Supply Run remains available whenever courier eligibility fails.
+- The campaign works with Phase 6b disabled.
+- The campaign works with Sentinel disabled.
+- Enabled Sentinels respect ordinary enemy scaling, elite rules and counterplay.
+- All simulation and operating budgets are respected.
+- Existing event IDs and completion semantics remain unchanged.
+- English and Persian localisation catalogues match.
+- Procedural presentation works without final SVG assets.
+- Approved SVG assets conform to the established rendering pipeline.
+- Acceptance tests and visual readability checks pass in solo and local co-op.
+
+---
+
+## 11. Local review notes (2026-12-21)
 
 Reviewed against commit `96c8fba` (Phase 6a + 6e implemented, 109/109 tests passing) and against the accepted `docs/CAMPAIGN_DESIGN.md` (Document #1). Accepted **as the design for the hazard and encounter layer of Phase 6d-2**; the points below are the reconciliations to apply while implementing it. Section references are to the document above.
 
-### 10.1 Claims verified against the current code and Document #1
+### 11.1 Claims verified against the current code and Document #1
 
 | Claim | Code / Document #1 today | Verdict |
 |---|---|---|
@@ -2737,7 +2822,7 @@ Reviewed against commit `96c8fba` (Phase 6a + 6e implemented, 109/109 tests pass
 | Entity sprite canvas 512² (§7.1) | `tools/review_sprite.py` MANIFEST: `enemy_*.svg` 512, pickups/eggs 128, player bolts 64 | ✔ (see D7 for enemy projectiles) |
 | Internal consistency: Sentinel timeline (§4.6 vs §5.7), courier path states (§3.4 vs §3.3), Supply Run deliveries (§3.8 vs §8.5) | 0.55 + 2 × 0.16 = 0.87 s, vent 0.87–1.87 s, cycle 3.20 s; courier 18 s deadline, warning from 15 s; 2 cores + 1 beacon solo, +1 core co-op at 7.5 s | ✔ |
 
-### 10.2 Conflicts and gaps to resolve (D1–D10)
+### 11.2 Conflicts and gaps to resolve (D1–D10)
 
 | # | Document (§) | Conflict | Resolution |
 |---|---|---|---|
@@ -2750,21 +2835,22 @@ Reviewed against commit `96c8fba` (Phase 6a + 6e implemented, 109/109 tests pass
 | D7 | Enemy projectiles `bolt_courier.svg`, `bolt_sentinel.svg` at 64² (§7.7) | Existing enemy shots are 128 × 128 `projectile_egg_*.svg` in the manifest; player bolts are the 64² `player_bolt_*` family | Follow the enemy-shot family: 128² `projectile_courier.svg` / `projectile_sentinel.svg` (recommended), or accept a new 64² `bolt_*` family. Add MANIFEST entries with signature colours (courier `#FF609D`, sentinel `#38D6E8`, cold `#617690`, ember `#F36B2D`, solar `#FFAD32`) when the SVGs are requested. |
 | D8 | `enemies[].id` string `sentinel` (§5.1) | `gameplay.json` `enemies` is an object keyed by archetype id (`"drone": {...}`), not an array; C++ `EnemyArchetype` has 3 values and `EnemyTunings` has 3 fields | The entry is `enemies.sentinel`; add a fourth `EnemyArchetype` value and `EnemyTunings::sentinel`; new `GameplayConfig` members `hazards`, `hazardProfiles`, `courier`, `supplyRun`, `sentinel`, `hazardRewards`, `features`. |
 | D9 | Generic `BANNER_HAZARD` (Document #1 §7.7) vs six specific `BANNER_HAZARD_*` (§6.4) | Both are proposed, neither is implemented | Keep the specific keys; use the generic one only as the fallback banner when no specific condition applies (or drop it). |
-| D10 | Document ends mid-sentence in §9.3 B ("…sufficient during fa") | The delivered paste was truncated; the rest of §9.3 and any later section are missing | Ask the model for the remainder before implementation. Nothing in §1–§8 depends on it; this file keeps the text exactly as received, with a truncation marker at the end. |
+| D10 | **Resolved 2026-12-21 17:23** — the first paste ended mid-sentence in §9.3 B ("…sufficient during fa") | The remainder (§9.3 B–E and §10 Implementation recommendation, incl. the 13-step order and the definition of done) arrived in a follow-up paste and is now included above; the document is complete | No action. §9.3 B–E are playtest tuning targets (grace may rise to 0.40 s; courier success 55–70 % / 75–90 % / 90 %+; Shatterveil supply telemetry; Sentinel activation gates) and §10 maps onto the slice order in §11.5. |
 
-### 10.3 Localisation budget
+### 11.3 Localisation budget
 
 29 new keys per language (§6.4), no collisions. Together with Document #1's 85 keys this is **114 new keys per language** on top of the current 40 → 154 keys in each catalogue once both documents are implemented (plus ≈83 remaining wave titles if every wave gets its own name).
 
-### 10.4 Notes for implementation and playtest (not conflicts)
+### 11.4 Notes for implementation and playtest (not conflicts)
 
 - **6b-dependent tests:** `AsteroidWeaponTest.NovaBomb*` (4 tests), `HazardsNeverGenerateNovaSalvage` and `CourierTest.CourierDoesNotGenerateNovaSalvage` depend on Nova Salvage / Nova Bomb (6b, not implemented). Keep them behind the 6b feature flag or skipped until 6b lands; the "no split, no drops, no salvage" rules are hooks the bomb must honour.
 - **Hazard contact = existing hit pipeline:** "1 hit" means the existing `enemyCollisionDamage` (30) through `damagePlayer` with invulnerability handling; no new damage type.
 - **Event count:** 11 new `GameEventType` values (N+0 … N+10) appended after the existing 15 + Document #1's 20 campaign + 10 named-bonus events → 56 enum values in total; assign explicit numbers in one registry and test them (`EncounterEventTest.ExistingGameEventTypeValuesRemainUnchanged`).
 - **Art workload:** 16 SVG assets — P0: `enemy_asteroid_big/small`, `fx_asteroid_heat_big/small`, `enemy_courier`, courier projectile; P1: `enemy_asteroid_fragment`, `fx_asteroid_heat_fragment`, `fx_asteroid_cracks_big`, `enemy_sentinel`, `enemy_sentinel_armor`, sentinel projectile; P2: `fx_sentinel_exposed`, three courier separation pieces. `fx_*` overlays are sparse (low coverage, often off-centre) — `tools/review_sprite.py` thresholds (coverage, symmetry, centre offset) were tuned for full sprites and will need relaxed manifest entries or an `overlay` mode.
 - **Persian copy:** the 29 Persian strings reuse the existing `{seconds} ثانیه` pattern (`HUD_RESPAWN`); no new placeholder style is introduced.
+- **Delivered §10 (received after the first review pass):** the document's own 13-step implementation order (§10.1) maps onto the slice order in §11.5 — steps 1–5 → 6d-2A, steps 6–7 → 6d-2A/6d-2B (Shatterveil supply + campaign scripts), steps 8–9 → 6d-2B, step 10 → presentation in each slice, step 11 → 6d-2E, step 12 → 6d-2C, step 13 → balance. Its definition of done (§10.2) is the acceptance checklist for the slices; note that two of its bullets depend on open items: "Shatterveil provides its approved guaranteed resource supply" is subject to D5 (8/12 vs 9/13 cores), and the courier/Sentinel tuning targets in §9.3 B–E are playtest goals rather than fixed values.
 
-### 10.5 Suggested slice order for 6d-2
+### 11.5 Suggested slice order for 6d-2
 
 | Slice | Content | Depends on |
 |---|---|---|
