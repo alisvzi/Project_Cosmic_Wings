@@ -231,7 +231,7 @@ Full details and acceptance criteria: [docs/ROADMAP.md](docs/ROADMAP.md).
 ## Known limitations
 
 - One wave script loops with scaled enemy health; additional waves, boss fights, Nova Bomb (6b) and Wingman pods (6c) arrive in later Phase 6 slices.
-- Pickup sprites are procedural stand-ins until the `pickup_*.svg` art set is delivered and rasterised to 64 px PNGs (6e).
+- Pickup sprites: `pickup_star_core.svg` is delivered and wired (`assets/art/png/pickup_star_core_64.png`, procedural fallback kept); the five `pickup_beacon_*.svg` sprites are still procedural stand-ins until delivered (6e).
 - Audio output is covered by unit tests and initializes on the default playback device (`audio ready (volume 60%)`), but has not been verified by ear on all hardware; without an audio device the game runs silently.
 - `--config` applies to core settings only; gameplay tuning is always read from `assets/data/gameplay.json`.
 - The Visual Studio + vcpkg path is configured but unverified; the MinGW/UCRT64 path is the tested one.

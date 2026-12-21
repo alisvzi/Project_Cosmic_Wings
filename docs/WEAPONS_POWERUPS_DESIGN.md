@@ -329,7 +329,9 @@ confusable with the round enemy laser eggs or the thin player bolts.
 
 Until these SVGs are delivered the scene draws procedural stand-ins (glowing
 orb + orbiting motes for cores; tinted crate + ribbon for beacons) so the
-gameplay loop is fully playable.
+gameplay loop is fully playable. Status: `pickup_star_core.svg` is delivered,
+accepted and wired (`assets/art/png/pickup_star_core_64.png`, procedural
+fallback kept); the five beacon SVGs are still pending.
 
 ## 5. Staged plan
 

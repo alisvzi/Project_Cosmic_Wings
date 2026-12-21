@@ -1,0 +1,308 @@
+<!-- pickup_star_core.svg -->
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     version="1.1" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="aura">
+      <stop offset="0" stop-color="#E2FAFF" stop-opacity="0.82"/>
+      <stop offset="0.4" stop-color="#96E1FF" stop-opacity="0.56"/>
+      <stop offset="0.65" stop-color="#42BBEE" stop-opacity="0.32"/>
+      <stop offset="0.82" stop-color="#1979B5" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#1979B5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="innerAura">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="0.5" stop-color="#E2FAFF" stop-opacity="0.88"/>
+      <stop offset="0.7" stop-color="#96E1FF" stop-opacity="0.65"/>
+      <stop offset="0.86" stop-color="#42BBEE" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#42BBEE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ringBase" x1="0.15" y1="0" x2="0.72" y2="1">
+      <stop offset="0" stop-color="#96E1FF"/>
+      <stop offset="0.25" stop-color="#42BBEE"/>
+      <stop offset="0.56" stop-color="#1979B5"/>
+      <stop offset="1" stop-color="#103B60"/>
+    </linearGradient>
+    <linearGradient id="ringFace" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#E2FAFF"/>
+      <stop offset="0.28" stop-color="#96E1FF"/>
+      <stop offset="0.72" stop-color="#42BBEE"/>
+      <stop offset="1" stop-color="#1979B5"/>
+    </linearGradient>
+    <linearGradient id="ringEdge" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.32" stop-color="#E2FAFF"/>
+      <stop offset="0.68" stop-color="#96E1FF"/>
+      <stop offset="1" stop-color="#42BBEE"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx="0.33" cy="0.25" r="0.78"
+                    fx="0.31" fy="0.23">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.24" stop-color="#FFFFFF"/>
+      <stop offset="0.48" stop-color="#F4FDFF"/>
+      <stop offset="0.68" stop-color="#E2FAFF"/>
+      <stop offset="0.84" stop-color="#B9EEFF"/>
+      <stop offset="0.96" stop-color="#96E1FF"/>
+      <stop offset="1" stop-color="#42BBEE"/>
+    </radialGradient>
+    <radialGradient id="pearlLight" cx="0.44" cy="0.4" r="0.58">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="0.48" stop-color="#FFFFFF" stop-opacity="0.73"/>
+      <stop offset="0.8" stop-color="#E2FAFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#E2FAFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pearlReflection" x1="0.2" y1="0" x2="0.65" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="0.54" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#E2FAFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="goldGlow">
+      <stop offset="0" stop-color="#FFE9A8" stop-opacity="0.95"/>
+      <stop offset="0.42" stop-color="#FFD24A" stop-opacity="0.7"/>
+      <stop offset="0.72" stop-color="#FFD24A" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFD24A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="goldPearl" cx="0.32" cy="0.25" r="0.78">
+      <stop offset="0" stop-color="#FFF9DD"/>
+      <stop offset="0.24" stop-color="#FFE9A8"/>
+      <stop offset="0.48" stop-color="#FFD24A"/>
+      <stop offset="0.77" stop-color="#FFD24A"/>
+      <stop offset="1" stop-color="#D99A23"/>
+    </radialGradient>
+    <radialGradient id="cyanGlow">
+      <stop offset="0" stop-color="#E2FAFF" stop-opacity="0.95"/>
+      <stop offset="0.4" stop-color="#96E1FF" stop-opacity="0.78"/>
+      <stop offset="0.72" stop-color="#42BBEE" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#42BBEE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyanPearl" cx="0.3" cy="0.25" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.24" stop-color="#E2FAFF"/>
+      <stop offset="0.48" stop-color="#96E1FF"/>
+      <stop offset="0.75" stop-color="#42BBEE"/>
+      <stop offset="1" stop-color="#1979B5"/>
+    </radialGradient>
+    <radialGradient id="whitePearl" cx="0.32" cy="0.25" r="0.79">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.52" stop-color="#FFFFFF"/>
+      <stop offset="0.78" stop-color="#E2FAFF"/>
+      <stop offset="1" stop-color="#96E1FF"/>
+    </radialGradient>
+
+    <!-- A sixty-degree pair of machined ring facets. -->
+    <g id="ringSegment">
+      <path d="M0 -39 L19.5 -33.775 L16.5 -28.579 L0 -33 Z"
+            fill="url(#ringFace)"/>
+      <path d="M19.5 -33.775 L33.775 -19.5 L28.579 -16.5
+               L16.5 -28.579 Z"
+            fill="#42BBEE"/>
+      <path d="M0 -39 L19.5 -33.775 L18.6 -32.216 L0 -37.2 Z"
+            fill="#E2FAFF" opacity="0.89"/>
+      <path d="M19.5 -33.775 L33.775 -19.5 L32.216 -18.6
+               L18.6 -32.216 Z"
+            fill="#96E1FF"/>
+      <path d="M0 -35 L17.5 -30.311 L16.5 -28.579 L0 -33 Z"
+            fill="#1979B5"/>
+      <path d="M17.5 -30.311 L30.311 -17.5 L28.579 -16.5
+               L16.5 -28.579 Z"
+            fill="#103B60" opacity="0.72"/>
+      <path d="M0.7 -36.7 L17.7 -32.14 L18.5 -30.96
+               L0.7 -35.68 Z"
+            fill="#96E1FF"/>
+      <path d="M20.25 -31.65 L31.65 -20.25"
+            fill="none" stroke="#96E1FF" stroke-width="1.15"
+            stroke-linecap="round"/>
+      <path d="M19.5 -33.775 L16.5 -28.579"
+            fill="none" stroke="#103B60" stroke-width="0.85"
+            opacity="0.9"/>
+      <path d="M18.5 -33.85 L16.05 -29.61"
+            fill="none" stroke="#E2FAFF" stroke-width="0.7"
+            opacity="0.9"/>
+      <path d="M0 -38.8 L0 -33.2"
+            fill="none" stroke="#103B60" stroke-width="0.85"/>
+    </g>
+  </defs>
+
+  <!-- Diffuse cyan field, fully transparent before the canvas margins. -->
+  <circle cx="64" cy="64" r="52" fill="url(#aura)" opacity="0.74"/>
+  <circle cx="64" cy="64" r="38" fill="url(#innerAura)" opacity="0.8"/>
+
+  <!-- Dark recessed rim establishes the faceted silhouette. -->
+  <path d="M64 23 L84.5 28.493 L99.507 43.5 L105 64
+           L99.507 84.5 L84.5 99.507 L64 105
+           L43.5 99.507 L28.493 84.5 L23 64
+           L28.493 43.5 L43.5 28.493 Z
+           M64 32.5 L48.25 36.72 L36.72 48.25
+           L32.5 64 L36.72 79.75 L48.25 91.28
+           L64 95.5 L79.75 91.28 L91.28 79.75
+           L95.5 64 L91.28 48.25 L79.75 36.72 Z"
+        fill="#0C2134" fill-rule="evenodd"
+        stroke="#103B60" stroke-width="1.3"
+        stroke-linejoin="round"/>
+
+  <path d="M64 24 L84 29.359 L98.641 44 L104 64
+           L98.641 84 L84 98.641 L64 104
+           L44 98.641 L29.359 84 L24 64
+           L29.359 44 L44 29.359 Z
+           M64 31.5 L47.75 35.854 L35.854 47.75
+           L31.5 64 L35.854 80.25 L47.75 92.146
+           L64 96.5 L80.25 92.146 L92.146 80.25
+           L96.5 64 L92.146 47.75 L80.25 35.854 Z"
+        fill="url(#ringBase)" fill-rule="evenodd"/>
+
+  <!-- Twelve individual beveled faces. -->
+  <use xlink:href="#ringSegment" transform="translate(64 64)"/>
+  <use xlink:href="#ringSegment" transform="translate(64 64) rotate(60)"/>
+  <use xlink:href="#ringSegment" transform="translate(64 64) rotate(120)"/>
+  <use xlink:href="#ringSegment" transform="translate(64 64) rotate(180)"/>
+  <use xlink:href="#ringSegment" transform="translate(64 64) rotate(240)"/>
+  <use xlink:href="#ringSegment" transform="translate(64 64) rotate(300)"/>
+
+  <!-- Directional key light and recessed lower facets. -->
+  <path d="M25 64 L30.225 44.5 L44.5 30.225 L64 25
+           L83.5 30.225"
+        fill="none" stroke="#E2FAFF" stroke-width="1.6"
+        stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M30.225 83.5 L25 64 L30.225 44.5"
+        fill="none" stroke="#96E1FF" stroke-width="1.15"
+        stroke-linejoin="round"/>
+  <path d="M103 64 L97.775 83.5 L83.5 97.775
+           L64 103 L44.5 97.775"
+        fill="none" stroke="#1979B5" stroke-width="1.45"
+        stroke-linejoin="round"/>
+  <path d="M84 98.641 L64 104 L44 98.641
+           L45.6 95.87 L64 100.8 L82.4 95.87 Z"
+        fill="#103B60" opacity="0.3"/>
+  <path d="M98.641 44 L104 64 L98.641 84
+           L95.87 82.4 L100.8 64 L95.87 45.6 Z"
+        fill="#103B60" opacity="0.24"/>
+
+  <!-- Continuous inner emissive rim. -->
+  <path d="M64 31.8 L80.1 36.114 L91.886 47.9
+           L96.2 64 L91.886 80.1 L80.1 91.886
+           L64 96.2 L47.9 91.886 L36.114 80.1
+           L31.8 64 L36.114 47.9 L47.9 36.114 Z"
+        fill="none" stroke="#96E1FF" stroke-width="1.45"
+        stroke-linejoin="round"/>
+  <path d="M36.114 47.9 L47.9 36.114 L64 31.8
+           L80.1 36.114"
+        fill="none" stroke="#E2FAFF" stroke-width="0.9"
+        stroke-linejoin="round"/>
+
+  <!-- Three inset energy couplings, spaced at 120 degrees. -->
+  <path d="M96.7 61 L102.1 61.8 L103 64
+           L102.1 66.2 L96.7 67 L95.2 64 Z"
+        fill="#103B60"/>
+  <path d="M98 62.2 L101.2 62.7 L101.8 64
+           L101.2 65.3 L98 65.8 L97 64 Z"
+        fill="#96E1FF"/>
+  <path d="M96.7 61 L102.1 61.8 L103 64
+           L102.1 66.2 L96.7 67 L95.2 64 Z"
+        transform="rotate(120 64 64)" fill="#103B60"/>
+  <path d="M98 62.2 L101.2 62.7 L101.8 64
+           L101.2 65.3 L98 65.8 L97 64 Z"
+        transform="rotate(120 64 64)" fill="#96E1FF"/>
+  <path d="M96.7 61 L102.1 61.8 L103 64
+           L102.1 66.2 L96.7 67 L95.2 64 Z"
+        transform="rotate(240 64 64)" fill="#103B60"/>
+  <path d="M98 62.2 L101.2 62.7 L101.8 64
+           L101.2 65.3 L98 65.8 L97 64 Z"
+        transform="rotate(240 64 64)" fill="#96E1FF"/>
+
+  <!-- Suspended pearl-white energy sphere. -->
+  <circle cx="64" cy="64" r="31" fill="url(#innerAura)"/>
+  <circle cx="64" cy="64" r="25.5"
+          fill="#1979B5" opacity="0.65"/>
+  <circle cx="64" cy="64" r="24.7"
+          fill="#42BBEE" stroke="#96E1FF" stroke-width="1.1"/>
+  <circle cx="64" cy="64" r="23.6"
+          fill="url(#pearl)" stroke="url(#ringEdge)" stroke-width="1.2"/>
+  <circle cx="63" cy="62" r="21.5"
+          fill="url(#pearlLight)" opacity="0.68"/>
+
+  <!-- Lower hemisphere refraction and reflected cyan light. -->
+  <path d="M42 66
+           C43 78 52 87 64 87
+           C77 87 86 78 87 65
+           C84 75 75 81 64 81
+           C54 81 46 76 42 66 Z"
+        fill="#96E1FF" opacity="0.36"/>
+  <path d="M48 79
+           Q57 87 68 85
+           Q80 83 85 72
+           Q79 80 68 82
+           Q57 84 48 79 Z"
+        fill="#42BBEE" opacity="0.32"/>
+  <path d="M48 78 Q55 85 65 85 Q78 84 84 74"
+        fill="none" stroke="#E2FAFF" stroke-width="1.4"
+        stroke-linecap="round" opacity="0.93"/>
+
+  <!-- Broad softbox reflection, polished upper-left arc. -->
+  <path d="M44.5 63
+           C44.8 52 53 44 63 43
+           C69 42.5 74 45 77 49
+           C68 46 58 49 52 56
+           C49 60 47 64 46 69 Z"
+        fill="url(#pearlReflection)"/>
+  <path d="M46 57 Q49 47 60 45"
+        fill="none" stroke="#FFFFFF" stroke-width="3"
+        stroke-linecap="round"/>
+  <path d="M44.5 64 L44.8 61"
+        fill="none" stroke="#FFFFFF" stroke-width="2.1"
+        stroke-linecap="round" opacity="0.94"/>
+  <ellipse cx="55" cy="52" rx="6.3" ry="3.2"
+           transform="rotate(-30 55 52)"
+           fill="#FFFFFF" opacity="0.92"/>
+  <path d="M72 46 Q81 50 84 59"
+        fill="none" stroke="#FFFFFF" stroke-width="1.4"
+        stroke-linecap="round" opacity="0.78"/>
+
+  <!-- Gold mote: top, 90 degrees. -->
+  <circle cx="64" cy="19.5" r="9.2" fill="url(#goldGlow)"/>
+  <circle cx="64" cy="19.5" r="7.7"
+          fill="#0C2134" opacity="0.95"/>
+  <circle cx="64" cy="19.5" r="6.7"
+          fill="url(#goldPearl)" stroke="#FFD24A" stroke-width="0.8"/>
+  <path d="M58.5 20.5 Q59.5 25 64 25.5 Q68.5 25 69.5 21"
+        fill="none" stroke="#FFE9A8" stroke-width="0.85"
+        stroke-linecap="round" opacity="0.82"/>
+  <path d="M59.6 18.2 Q60.7 14.9 64 14.8"
+        fill="none" stroke="#FFE9A8" stroke-width="1.6"
+        stroke-linecap="round"/>
+  <ellipse cx="61.8" cy="16.6" rx="1.55" ry="1.05"
+           transform="rotate(-28 61.8 16.6)"
+           fill="#FFFFFF" opacity="0.92"/>
+
+  <!-- Cyan mote: lower-left, 210 degrees. -->
+  <circle cx="25.4619" cy="86.25" r="12" fill="url(#cyanGlow)"/>
+  <circle cx="25.4619" cy="86.25" r="7.7"
+          fill="#0C2134" opacity="0.95"/>
+  <circle cx="25.4619" cy="86.25" r="6.7"
+          fill="url(#cyanPearl)" stroke="#96E1FF" stroke-width="0.8"/>
+  <path d="M20 87.3 Q21 91.8 25.46 92.25 Q30 91.8 31 87.7"
+        fill="none" stroke="#96E1FF" stroke-width="0.9"
+        stroke-linecap="round"/>
+  <path d="M21.1 84.9 Q22.2 81.65 25.46 81.55"
+        fill="none" stroke="#E2FAFF" stroke-width="1.6"
+        stroke-linecap="round"/>
+  <ellipse cx="23.26" cy="83.35" rx="1.55" ry="1.05"
+           transform="rotate(-28 23.26 83.35)"
+           fill="#FFFFFF" opacity="0.95"/>
+
+  <!-- White mote: lower-right, 330 degrees. -->
+  <circle cx="102.5381" cy="86.25" r="12"
+          fill="url(#cyanGlow)" opacity="0.8"/>
+  <circle cx="102.5381" cy="86.25" r="7.7"
+          fill="#0C2134" opacity="0.95"/>
+  <circle cx="102.5381" cy="86.25" r="6.7"
+          fill="url(#whitePearl)" stroke="#E2FAFF" stroke-width="0.8"/>
+  <path d="M97.1 87.3 Q98.1 91.8 102.54 92.25 Q107 91.8 108 87.7"
+        fill="none" stroke="#96E1FF" stroke-width="0.9"
+        stroke-linecap="round" opacity="0.9"/>
+  <path d="M98.1 84.9 Q99.2 81.65 102.54 81.55"
+        fill="none" stroke="#FFFFFF" stroke-width="1.6"
+        stroke-linecap="round"/>
+  <ellipse cx="100.34" cy="83.35" rx="1.55" ry="1.05"
+           transform="rotate(-28 100.34 83.35)"
+           fill="#FFFFFF"/>
+</svg>

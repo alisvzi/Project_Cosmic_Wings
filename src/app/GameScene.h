@@ -95,6 +95,10 @@ private:
     gameplay::GameSession session_;
     std::array<PlayerFx, gameplay::GameSession::kMaxPlayers> fx_{};
     bool ready_ = false;
+    /// True when pickupCoreTexture_ holds the delivered SVG-derived PNG
+    /// (assets/art/png/pickup_star_core_64.png) instead of the procedural
+    /// stand-in; the sprite carries its own motes and halo in that case.
+    bool pickupCoreArt_ = false;
 };
 
 }  // namespace cw::app

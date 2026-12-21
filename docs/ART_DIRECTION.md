@@ -199,6 +199,7 @@ Engine constraints to keep in mind when integrating:
 | `player_raptor_2.svg` | 2026-12-21 | **Accepted** (derived locally) | PASS — 217 shapes, 20 gradients, 6 `<use>`, 35 KB; coverage 42.1%; bbox (23,18)–(488,479); margins 23/18/23/32 px; symmetry 100%; centre offset (0, −7) px; signature amber 4.8% of opaque pixels; no forbidden elements or filters | Raptor geometry untouched; only the 12 cyan emissive hex codes swapped to the amber family (#96E1FF→#FFC882, #E2FAFF→#FFF2D8, #1979B5→#B85D28, #42BBEE→#F0A24E, #3996CE→#D98B3A, #299AD6→#E08F3C, #4DB9ED→#F2AE62, #55C9FF→#FFDCA6, #146195→#8A4A1E, #103B60→#5A2E14, #124468→#6E3A18, #0C2134→#3A2110). Hull stays blue-grey; canopy, vents and nozzles read warm amber. |
 | `player_bolt_cyan.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 14 shapes, 5 gradients, 0 `<use>`, 3.6 KB; coverage 28.2%; bbox (16,7)–(47,55); margins 16/7/16/8 px; symmetry 100%; centre offset (0, −0.5) px; signature cyan 13.5% of opaque pixels; no forbidden elements or filters | Player 1 laser bolt facing UP: narrow elongated lance (body ≈ 16 px wide, ≈ 49 px tall on the 64 canvas), sharp nose at the top, faceted leading edge, continuous white-hot axial filament, cyan plasma sheath and a contained additive halo fading at the tail. At 64 px it reads as a thin bright streak pointing up — clearly distinct from the round enemy eggs. No dark contour (bolts are drawn additively). |
 | `player_bolt_amber.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 14 shapes, 5 gradients, 0 `<use>`, 3.6 KB; coverage 28.2%; bbox (16,7)–(47,55); margins 16/7/16/8 px; symmetry 100%; centre offset (0, −0.5) px; signature amber 15.4% of opaque pixels; no forbidden elements or filters | Identical geometry to the cyan bolt (same 3,610 bytes), recoloured to the Player 2 amber family. |
+| `pickup_star_core.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 59 shapes, 13 gradients, 6 `<use>`, 13.7 KB; coverage 44.6%; bbox (14,11)–(113,110); margins 14/11/14/17 px; symmetry 100%; centre offset (0, −3.0) px; signature cyan 27.6% of opaque pixels; no forbidden elements or filters | Faceted 12-sided energy ring (six 60° machined facet pairs stamped with `<use>`) around a pearl-white sphere with a softbox reflection and lower-hemisphere cyan refraction; three motes at 90°/210°/330° (gold top, cyan lower-left, white lower-right) sit on the ring's outer edge, each with its own dark socket and rim. Reads as a collectible core, not an atom logo. At 64 px the ring, sphere and the gold/white motes stay crisp; the cyan mote is the lowest-contrast element (pale blue over the cyan aura) but still distinguishable. Clean on a light background (no white fringe, checked on a bright grey-blue composite). Rasterised to `assets/art/png/pickup_star_core_64.png` and wired into `GameScene`: drawn untinted (the sprite carries its own palette), the baked motes replace the procedural orbiting dots, the additive pulse halo stays, and the procedural orb remains the fallback. |
 
 ## 6. Lessons and next steps
 
@@ -250,10 +251,12 @@ Engine constraints to keep in mind when integrating:
 - After each accepted asset: rasterize the runtime PNG into `assets/art/png/`,
   wire it into `GameScene` with procedural fallback, rebuild, re-run
   `ctest --preset windows-mingw`, and refresh the README screenshots.
-- **Phase 6a pickup briefs (§2 rows `pickup_*`)** are the next art request: six
-  128 px sprites (`pickup_star_core.svg` + five `pickup_beacon_<weapon>.svg`).
+- **Phase 6a pickup briefs (§2 rows `pickup_*`)** are the current art request:
+  six 128 px sprites (`pickup_star_core.svg` + five `pickup_beacon_<weapon>.svg`).
   `tools/review_sprite.py` already lists them in `MANIFEST` (canvas 128,
   signature colour = Star Core cyan `#96E1FF` / the weapon accent). Same rules
   as the eggs: transparent, centred, inline attributes only, nothing clipped,
   no `<text>`/`<image>`/`<style>`/filters; beacons share one geometry and differ
-  only in box/ribbon/accent hexes.
+  only in box/ribbon/accent hexes. Status: `pickup_star_core.svg` accepted and
+  wired (`assets/art/png/pickup_star_core_64.png`); the five beacon sprites are
+  still pending and drawn as procedural stand-ins.

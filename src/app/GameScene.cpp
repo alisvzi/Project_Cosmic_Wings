@@ -157,6 +157,23 @@ bool GameScene::createTextures(std::string* errorOut) {
     if (!pickupCoreTexture_.createRGBA8(kPickupSize, kPickupSize, core.data(), errorOut)) {
         return false;
     }
+    // Final art wins over the procedural stand-in when the raster is present;
+    // a missing or broken PNG simply keeps the stand-in (partial art set safe).
+    pickupCoreArt_ = false;
+    const std::filesystem::path coreArt =
+        findAssetPath("assets/art/png/pickup_star_core_64.png");
+    if (!coreArt.empty()) {
+        renderer::Texture artTexture;
+        std::string artError;
+        if (artTexture.loadFromFile(coreArt, &artError)) {
+            pickupCoreTexture_ = std::move(artTexture);
+            pickupCoreArt_ = true;
+            core::Log::info(kLogCategory, "loaded sprite art: " + coreArt.generic_string());
+        } else {
+            core::Log::warn(kLogCategory, "sprite art failed to load (" + artError +
+                                              "); keeping procedural star core");
+        }
+    }
     const std::vector<std::uint8_t> box = makePickupTexture(PickupShape::BeaconBox, kPickupSize);
     if (!pickupBeaconTexture_.createRGBA8(kPickupSize, kPickupSize, box.data(), errorOut)) {
         return false;
@@ -611,7 +628,10 @@ void GameScene::drawPickups(const renderer::ShaderHandles& shaders, float timeSe
             renderer::SpriteDraw sprite;
             sprite.position = pickup.position;
             sprite.size = glm::vec2(1.45f * pulse, 1.45f * pulse);
-            sprite.color = renderer::packRgba(225, 246, 255, 245);
+            // The delivered sprite carries its own white-cyan palette, so it is
+            // drawn untinted; the procedural orb keeps its cool tint.
+            sprite.color = pickupCoreArt_ ? renderer::packRgba(255, 255, 255, 255)
+                                          : renderer::packRgba(225, 246, 255, 245);
             sprite.depth = 0.03f;
             batch_.draw(sprite);
         }
@@ -673,21 +693,26 @@ void GameScene::drawPickupGlows(float timeSeconds) {
             glow.depth = 0.02f;
             batch_.draw(glow);
 
-            // Three orbiting motes (gold, cyan, white), 120 degrees apart.
-            const float baseAngle = timeSeconds * 2.4f + pickup.phase;
-            const std::uint32_t moteColors[3] = {
-                renderer::packRgba(255, 214, 110, 255), renderer::packRgba(150, 225, 255, 255),
-                renderer::packRgba(255, 255, 255, 255)};
-            for (int mote = 0; mote < 3; ++mote) {
-                const float angle =
-                    baseAngle + static_cast<float>(mote) * 2.0943951f;
-                renderer::SpriteDraw dot;
-                dot.position =
-                    pickup.position + glm::vec2(std::cos(angle), std::sin(angle)) * 0.64f;
-                dot.size = glm::vec2(0.48f, 0.48f);
-                dot.color = moteColors[mote];
-                dot.depth = 0.035f;
-                batch_.draw(dot);
+            // Three orbiting motes (gold, cyan, white), 120 degrees apart. The
+            // delivered sprite bakes the motes into the texture, so they are
+            // only simulated for the procedural stand-in.
+            if (!pickupCoreArt_) {
+                const float baseAngle = timeSeconds * 2.4f + pickup.phase;
+                const std::uint32_t moteColors[3] = {
+                    renderer::packRgba(255, 214, 110, 255),
+                    renderer::packRgba(150, 225, 255, 255),
+                    renderer::packRgba(255, 255, 255, 255)};
+                for (int mote = 0; mote < 3; ++mote) {
+                    const float angle =
+                        baseAngle + static_cast<float>(mote) * 2.0943951f;
+                    renderer::SpriteDraw dot;
+                    dot.position =
+                        pickup.position + glm::vec2(std::cos(angle), std::sin(angle)) * 0.64f;
+                    dot.size = glm::vec2(0.48f, 0.48f);
+                    dot.color = moteColors[mote];
+                    dot.depth = 0.035f;
+                    batch_.draw(dot);
+                }
             }
 
             if (pickup.owner >= 0) {
