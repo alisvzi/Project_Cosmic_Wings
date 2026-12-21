@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     version="1.1" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="bloom">
+      <stop offset="0" stop-color="#FFD693" stop-opacity="0.96"/>
+      <stop offset="0.42" stop-color="#FF9A3C" stop-opacity="0.8"/>
+      <stop offset="0.65" stop-color="#FF6024" stop-opacity="0.48"/>
+      <stop offset="0.84" stop-color="#FF6024" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#FF6024" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF6024" stop-opacity="0"/>
+      <stop offset="0.32" stop-color="#FF6024" stop-opacity="0.24"/>
+      <stop offset="0.7" stop-color="#FF9A3C" stop-opacity="0.73"/>
+      <stop offset="1" stop-color="#FFD693" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="wakeCore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD693" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#FFD693" stop-opacity="0.68"/>
+      <stop offset="1" stop-color="#FFF9E9"/>
+    </linearGradient>
+    <linearGradient id="shell" x1="0.2" y1="0" x2="0.65" y2="1">
+      <stop offset="0" stop-color="#FF6024"/>
+      <stop offset="0.25" stop-color="#FF9A3C"/>
+      <stop offset="0.55" stop-color="#FFD693"/>
+      <stop offset="0.78" stop-color="#FF9A3C"/>
+      <stop offset="1" stop-color="#FF6024"/>
+    </linearGradient>
+    <radialGradient id="plasma" cx="0.46" cy="0.68" r="0.57">
+      <stop offset="0" stop-color="#FFF9E9"/>
+      <stop offset="0.32" stop-color="#FFD693"/>
+      <stop offset="0.62" stop-color="#FF9A3C"/>
+      <stop offset="0.88" stop-color="#FF6024"/>
+      <stop offset="1" stop-color="#FF6024" stop-opacity="0.4"/>
+    </radialGradient>
+    <radialGradient id="coreGlow">
+      <stop offset="0" stop-color="#FFF9E9"/>
+      <stop offset="0.46" stop-color="#FFF9E9" stop-opacity="0.94"/>
+      <stop offset="0.72" stop-color="#FFD693" stop-opacity="0.78"/>
+      <stop offset="1" stop-color="#FF9A3C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core" cx="0.43" cy="0.38" r="0.65">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.58" stop-color="#FFF9E9"/>
+      <stop offset="1" stop-color="#FFD693"/>
+    </radialGradient>
+    <linearGradient id="reflection" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF9E9" stop-opacity="0"/>
+      <stop offset="0.48" stop-color="#FFF9E9" stop-opacity="0.92"/>
+      <stop offset="1" stop-color="#FFD693" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Contained outer bloom. -->
+  <ellipse cx="64" cy="72" rx="54" ry="48" fill="url(#bloom)"/>
+  <ellipse cx="64" cy="49" rx="31" ry="40"
+           fill="url(#bloom)" opacity="0.38"/>
+
+  <!-- Upward energy wake. -->
+  <path d="M64 8 C60 19 57 27 53 35 L49 20
+           Q43 34 49 48 L64 59 L79 48
+           Q85 34 79 20 L75 35 C71 27 68 19 64 8 Z"
+        fill="url(#wake)" opacity="0.72"/>
+  <path d="M64 9 Q58 24 58 34 L55 27 L57 43
+           L64 50 L71 43 L73 27 L70 34 Q70 24 64 9 Z"
+        fill="url(#wakeCore)" opacity="0.9"/>
+  <path d="M64 12 L62 28 L64 35 L66 28 Z"
+        fill="url(#wakeCore)"/>
+  <path d="M48 28 Q48 38 53 44 M80 28 Q80 38 75 44"
+        fill="none" stroke="url(#wake)" stroke-width="2"
+        stroke-linecap="round" opacity="0.75"/>
+
+  <!-- Pointed tail above, broad rounded leading head below. -->
+  <path d="M64 23 C60 38 48 46 39 58
+           C31 68 28 76 29 86
+           C30 104 45 116 64 116
+           C83 116 98 104 99 86
+           C100 76 97 68 89 58
+           C80 46 68 38 64 23 Z"
+        fill="#2A0E12" stroke="#2A0E12" stroke-width="2"
+        stroke-linejoin="round"/>
+  <path d="M64 31 C59 43 49 51 42 61
+           C35 70 32 78 33 86
+           C34 101 47 112 64 112
+           C81 112 94 101 95 86
+           C96 78 93 70 86 61
+           C79 51 69 43 64 31 Z"
+        fill="url(#shell)" stroke="#FF9A3C" stroke-width="1.5"
+        stroke-linejoin="round"/>
+
+  <!-- Translucent plasma membrane. -->
+  <path d="M64 37 C58 49 50 55 44 64
+           Q36 75 37 86 C38 99 49 108 64 108
+           C79 108 90 99 91 86 Q92 75 84 64
+           C78 55 70 49 64 37 Z"
+        fill="url(#plasma)"/>
+  <path d="M64 34 Q58 51 47 64
+           Q36 78 40 93 C34 86 35 75 42 64
+           Q53 49 64 34 Z"
+        fill="#FFD693" opacity="0.68"/>
+  <path d="M64 36 Q69 50 80 64
+           Q92 81 86 96 Q96 84 89 71
+           C84 60 70 46 64 36 Z"
+        fill="#FF6024" opacity="0.74"/>
+  <path d="M64 43 Q61 57 54 65 L49 78
+           L64 90 L79 78 L74 65 Q67 57 64 43 Z"
+        fill="#FFD693" opacity="0.65"/>
+  <path d="M64 47 Q62 60 59 67 L64 79 L69 67 Z"
+        fill="#FFF9E9" opacity="0.6"/>
+
+  <!-- White-hot bulb. -->
+  <ellipse cx="64" cy="84" rx="30" ry="28"
+           fill="url(#coreGlow)"/>
+  <path d="M64 52 Q59 61 51 67
+           C44 73 41 79 42 87
+           C43 98 52 105 64 105
+           C76 105 85 98 86 87
+           C87 79 84 73 77 67 Q69 61 64 52 Z"
+        fill="#FFD693" opacity="0.93"/>
+  <ellipse cx="64" cy="84" rx="19.5" ry="19"
+           fill="url(#core)"/>
+  <ellipse cx="64" cy="84" rx="15.5" ry="15"
+           fill="#FFF9E9"/>
+  <ellipse cx="63" cy="82" rx="10.5" ry="10.5"
+           fill="#FFFFFF" opacity="0.92"/>
+  <path d="M64 60 Q60 67 57 75 L64 83 L71 75
+           Q68 67 64 60 Z"
+        fill="#FFF9E9" opacity="0.88"/>
+
+  <!-- Curved refractive highlights. -->
+  <path d="M58 45 Q51 58 44 67 Q36 78 39 90
+           L43 82 Q44 72 50 65 Q57 54 58 45 Z"
+        fill="url(#reflection)"/>
+  <path d="M38 80 Q39 70 48 60"
+        fill="none" stroke="#FFF9E9" stroke-width="2.8"
+        stroke-linecap="round" opacity="0.95"/>
+  <path d="M51 56 L55 51"
+        fill="none" stroke="#FFF9E9" stroke-width="2"
+        stroke-linecap="round" opacity="0.8"/>
+  <path d="M39 88 Q40 96 48 102"
+        fill="none" stroke="#FFD693" stroke-width="2.1"
+        stroke-linecap="round"/>
+  <path d="M78 57 Q89 68 91 79"
+        fill="none" stroke="#FFD693" stroke-width="1.8"
+        stroke-linecap="round" opacity="0.78"/>
+  <path d="M90 88 Q88 99 78 104"
+        fill="none" stroke="#FF9A3C" stroke-width="2.5"
+        stroke-linecap="round"/>
+  <path d="M48 105 Q64 115 80 105"
+        fill="none" stroke="#FFD693" stroke-width="2.2"
+        stroke-linecap="round"/>
+  <path d="M54 106 Q64 110 74 106"
+        fill="none" stroke="#FFF9E9" stroke-width="1.6"
+        stroke-linecap="round" opacity="0.94"/>
+  <path d="M35 76 Q37 65 47 55
+           M93 76 Q91 65 81 55"
+        fill="none" stroke="#FF9A3C" stroke-width="1.4"
+        stroke-linecap="round"/>
+</svg>
