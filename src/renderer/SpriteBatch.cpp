@@ -129,7 +129,11 @@ void SpriteBatch::draw(const SpriteDraw& sprite) {
     const float localX[4] = {-hx, hx, hx, -hx};
     const float localY[4] = {-hy, -hy, hy, hy};
     const float u[4] = {sprite.uvMin.x, sprite.uvMax.x, sprite.uvMax.x, sprite.uvMin.x};
-    const float v[4] = {sprite.uvMin.y, sprite.uvMin.y, sprite.uvMax.y, sprite.uvMax.y};
+    // uvMin is the image's top-left and uvMax its bottom-right (PNG and atlas
+    // rows are stored top-down). The quad's top edge (localY = +hy) samples
+    // uvMin.y and its bottom edge (localY = -hy) samples uvMax.y, so sprites
+    // render upright; vs_sprite's V flip handles bottom-left-origin backends.
+    const float v[4] = {sprite.uvMax.y, sprite.uvMax.y, sprite.uvMin.y, sprite.uvMin.y};
 
     Vertex* out = &vertices_[static_cast<std::size_t>(quadCount_) * 4];
     for (int i = 0; i < 4; ++i) {

@@ -273,16 +273,15 @@ glm::vec2 TextRenderer::draw(SpriteBatch& batch, const ShaderHandles& shaders, s
             SpriteDraw sprite;
             sprite.position = {left + width * 0.5f, top - height * 0.5f};
             sprite.size = {width, height};
-            // SpriteBatch assigns uvMin to the quad's bottom edge and uvMax
-            // to its top edge, while the atlas stores glyph rows top-down.
-            // Swap V so glyphs render upright.
+            // The atlas stores glyph rows top-down like any other texture, so
+            // uvMin is the glyph's top-left corner and uvMax its bottom-right.
             sprite.uvMin = {static_cast<float>(entry->atlasX) /
                                 static_cast<float>(impl.atlasWidth),
-                            static_cast<float>(entry->atlasY + entry->height) /
+                            static_cast<float>(entry->atlasY) /
                                 static_cast<float>(impl.atlasHeight)};
             sprite.uvMax = {static_cast<float>(entry->atlasX + entry->width) /
                                 static_cast<float>(impl.atlasWidth),
-                            static_cast<float>(entry->atlasY) /
+                            static_cast<float>(entry->atlasY + entry->height) /
                                 static_cast<float>(impl.atlasHeight)};
             sprite.color = color;
             sprite.depth = depth;

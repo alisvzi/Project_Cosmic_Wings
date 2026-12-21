@@ -5,6 +5,24 @@
 #include <limits>
 
 namespace cw::gameplay {
+namespace {
+
+// Delivered Raptor art (drawn on a 2.0-unit quad): the nose tip sits ~0.92
+// units above the hull centre, so player bolts leave from the nose instead of
+// the cockpit. Per-shot `y` offsets from the weapon table still add on top.
+constexpr float kPlayerNoseOffset = 0.92f;
+
+// Enemy muzzle offsets from the hull centre (world units, art faces down) at
+// the drawn quad sizes: Drone 1.30, Weaver 1.55, Lancer 2.00. The Drone and
+// Weaver have one centreline launcher at the bottom; the Lancer has three
+// muzzles (left shoulder, belly, right shoulder) matching its 3-egg spread.
+constexpr glm::vec2 kDroneMuzzle{0.0f, -0.48f};
+constexpr glm::vec2 kWeaverMuzzle{0.0f, -0.65f};
+constexpr glm::vec2 kLancerBellyMuzzle{0.0f, -0.75f};
+constexpr glm::vec2 kLancerLeftMuzzle{-0.75f, -0.44f};
+constexpr glm::vec2 kLancerRightMuzzle{0.75f, -0.44f};
+
+}  // namespace
 
 void GameSession::initialize(const GameplayConfig& config, int playerCount) {
     config_ = config;
@@ -168,7 +186,7 @@ void GameSession::updatePlayer(int index, const input::PlayerInput& intent, floa
 void GameSession::firePlayerVolley(int index, const Player& ship) {
     const WeaponDef& def = config_.weapons.forType(ship.weapon().type);
     const WeaponLevel& level = def.level(ship.weapon().level);
-    const glm::vec2 muzzleBase = ship.position();
+    const glm::vec2 muzzleBase = ship.position() + glm::vec2(0.0f, kPlayerNoseOffset);
     for (const ShotSpec& spec : level.shots) {
         const float angle = spec.angleDeg * 0.017453292519943295f;
         const glm::vec2 direction{std::sin(angle), std::cos(angle)};
@@ -313,9 +331,9 @@ int GameSession::nearestActivePlayer(const glm::vec2& from) const noexcept {
 
 void GameSession::fireEnemyWeapons(const Enemy& enemy, const EnemyTuning& tuning) {
     const int target = nearestActivePlayer(enemy.position);
-    auto spawnShot = [&](const glm::vec2& direction) {
+    auto spawnShot = [&](const glm::vec2& muzzleOffset, const glm::vec2& direction) {
         EnemyShot shot;
-        shot.position = enemy.position + direction * (enemy.radius * 0.7f);
+        shot.position = enemy.position + muzzleOffset;
         shot.velocity = direction * tuning.projectileSpeed;
         shot.radius = 0.26f;
         shot.lifetime = 6.0f;
@@ -339,20 +357,23 @@ void GameSession::fireEnemyWeapons(const Enemy& enemy, const EnemyTuning& tuning
 
     switch (enemy.archetype) {
         case EnemyArchetype::Drone:
-            // Straight drop: predictable, easy to dodge.
-            spawnShot({0.0f, -1.0f});
+            // Straight drop from the bottom-centre launcher: predictable, easy to dodge.
+            spawnShot(kDroneMuzzle, {0.0f, -1.0f});
             break;
         case EnemyArchetype::Weaver:
-            // Single aimed shot at the nearest active ship.
-            spawnShot(aim);
+            // Single aimed shot from the bottom-centre launcher at the nearest active ship.
+            spawnShot(kWeaverMuzzle, aim);
             break;
         case EnemyArchetype::Lancer: {
-            // Three-way spread around the aimed direction.
+            // Three-way spread from the three muzzles: left shoulder, belly, right shoulder.
             const float baseAngle = std::atan2(aim.y, aim.x);
             constexpr float kSpread = 0.26f;
             for (int k = -1; k <= 1; ++k) {
                 const float angle = baseAngle + static_cast<float>(k) * kSpread;
-                spawnShot({std::cos(angle), std::sin(angle)});
+                const glm::vec2 muzzle = k < 0   ? kLancerLeftMuzzle
+                                         : k > 0 ? kLancerRightMuzzle
+                                                 : kLancerBellyMuzzle;
+                spawnShot(muzzle, {std::cos(angle), std::sin(angle)});
             }
             break;
         }
