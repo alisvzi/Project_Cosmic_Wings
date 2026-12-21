@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="manufacturingField" cx="0.36" cy="0.3" r="0.78">
+      <stop offset="0" stop-color="#B6FFD0"/>
+      <stop offset="0.38" stop-color="#7CF29A"/>
+      <stop offset="0.72" stop-color="#43B87E"/>
+      <stop offset="1" stop-color="#246459"/>
+    </radialGradient>
+    <linearGradient id="coreBracket" x1="0" y1="0" x2="0.75" y2="1">
+      <stop offset="0" stop-color="#CC99FF"/>
+      <stop offset="0.38" stop-color="#B06CFF"/>
+      <stop offset="0.75" stop-color="#8850BC"/>
+      <stop offset="1" stop-color="#643780"/>
+    </linearGradient>
+    <linearGradient id="spindleMetal" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#76618D"/>
+      <stop offset="0.5" stop-color="#51406C"/>
+      <stop offset="1" stop-color="#271F42"/>
+    </linearGradient>
+  </defs>
+  <path fill="#271F42" stroke="#1B1931" stroke-width="7" d="M239 197 Q256 192 273 197 L294 209 Q305 215 310 230 L314 251 Q315 267 306 279 L293 295 Q285 305 270 308 L242 308 Q227 305 219 295 L206 279 Q197 267 198 251 L202 230 Q207 215 218 209 Z"/>
+  <path fill="#153F42" stroke="#1B1931" stroke-width="5" d="M240 205 Q256 200 272 205 L290 216 Q300 222 303 234 L306 253 Q306 265 299 275 L287 290 Q280 298 268 300 L244 300 Q232 298 225 290 L213 275 Q206 265 206 253 L209 234 Q212 222 222 216 Z"/>
+  <path fill="url(#manufacturingField)" stroke="#246459" stroke-width="4" d="M242 210 Q256 206 270 210 L286 220 Q295 225 298 236 L300 253 Q300 263 294 272 L283 285 Q277 293 266 295 L246 295 Q235 293 229 285 L218 272 Q212 263 212 253 L214 236 Q217 225 226 220 Z"/>
+  <path fill="none" stroke="#B6FFD0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M220 242 L225 229 L242 218 Q256 213 270 218 L284 227 L291 240 M292 263 L280 281 L268 287 L244 287 L231 280 L220 264"/>
+  <path fill="#246459" stroke="#153F42" stroke-width="4" d="M246 225 L266 225 L281 236 L286 252 L280 269 L267 280 L245 280 L232 269 L226 252 L231 236 Z"/>
+  <path fill="#43B87E" d="M247 230 L265 230 L277 239 L281 252 L276 266 L265 275 L247 275 L236 266 L231 252 L235 239 Z"/>
+  <path fill="none" stroke="#7CF29A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" d="M236 248 L240 239 L248 234 H264 L273 241 L276 249 M274 261 L264 271 H248 L238 262"/>
+  <g stroke="#1B1931" stroke-width="5" stroke-linejoin="round">
+    <path fill="url(#coreBracket)" d="M206 220 L220 204 L238 198 L244 210 L230 219 L220 232 L207 233 Z"/>
+    <path fill="url(#coreBracket)" d="M306 220 L292 204 L274 198 L268 210 L282 219 L292 232 L305 233 Z"/>
+    <path fill="url(#coreBracket)" d="M206 286 L220 302 L238 308 L244 296 L230 287 L220 274 L207 273 Z"/>
+    <path fill="url(#coreBracket)" d="M306 286 L292 302 L274 308 L268 296 L282 287 L292 274 L305 273 Z"/>
+    <path fill="url(#spindleMetal)" d="M249 237 L263 237 L272 246 L272 260 L263 269 L249 269 L240 260 L240 246 Z"/>
+    <path fill="#271F42" d="M252 244 L260 244 L265 249 L265 257 L260 262 L252 262 L247 257 L247 249 Z"/>
+  </g>
+  <path fill="#1B1931" d="M253 248 H259 L262 251 V255 L259 258 H253 L250 255 V251 Z"/>
+  <g stroke="#1B1931" stroke-width="3.5" stroke-linejoin="round">
+    <path fill="#76618D" d="M248 196 H264 L267 205 L262 214 H250 L245 205 Z"/>
+    <path fill="#51406C" d="M248 310 H264 L267 301 L262 292 H250 L245 301 Z"/>
+    <path fill="#76618D" d="M198 245 L207 242 L216 247 V259 L207 264 L198 261 Z"/>
+    <path fill="#51406C" d="M314 245 L305 242 L296 247 V259 L305 264 L314 261 Z"/>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#CC99FF" stroke-width="4" d="M211 222 L222 209 L235 204 M276 204 L289 209 L298 219 M212 282 L222 294 M278 299 L289 292"/>
+    <path stroke="#E7CDFF" stroke-width="2.8" d="M215 217 L224 209 M277 205 L284 208"/>
+    <path stroke="#E2FFEC" stroke-width="3.5" d="M229 228 L240 221 M223 239 L226 233 M242 240 L249 236"/>
+    <path stroke="#AB9BC2" stroke-width="3" d="M245 249 L251 242 H260 M250 200 H259 M202 249 L207 247 L211 249"/>
+  </g>
+</svg>

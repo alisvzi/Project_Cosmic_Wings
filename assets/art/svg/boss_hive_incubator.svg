@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="incubatorFrame" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#76618D"/>
+      <stop offset="0.45" stop-color="#51406C"/>
+      <stop offset="1" stop-color="#271F42"/>
+    </linearGradient>
+    <linearGradient id="incubatorShutter" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#B06CFF"/>
+      <stop offset="0.55" stop-color="#8850BC"/>
+      <stop offset="1" stop-color="#643780"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1B1931" stroke-width="7" stroke-linejoin="round">
+    <path fill="url(#incubatorFrame)" d="M193 343 L211 332 L230 341 L244 350 L268 350 L282 341 L301 332 L319 343 L323 374 L312 398 L294 411 L276 409 L256 393 L236 409 L218 411 L200 398 L189 374 Z"/>
+    <path fill="#382955" d="M246 351 L266 351 L274 368 L269 389 L256 397 L243 389 L238 368 Z"/>
+    <path fill="#271F42" d="M201 349 L219 341 L236 348 L247 365 L245 387 L231 401 L213 400 L199 386 L196 365 Z"/>
+    <path fill="#271F42" d="M311 349 L293 341 L276 348 L265 365 L267 387 L281 401 L299 400 L313 386 L316 365 Z"/>
+    <path fill="#153F42" d="M207 361 L220 353 L233 359 L239 371 L234 387 L223 394 L211 388 L204 374 Z"/>
+    <path fill="#153F42" d="M305 361 L292 353 L279 359 L273 371 L278 387 L289 394 L301 388 L308 374 Z"/>
+  </g>
+  <path fill="#246459" d="M210 365 L220 359 L230 364 L234 374 L230 384 L222 389 L214 384 L209 374 Z M302 365 L292 359 L282 364 L278 374 L282 384 L290 389 L298 384 L303 374 Z"/>
+  <path fill="#43B87E" d="M212 370 L220 365 L229 369 L230 378 L223 386 L215 381 Z M300 370 L292 365 L283 369 L282 378 L289 386 L297 381 Z"/>
+  <path fill="#7CF29A" d="M212 373 L217 376 L223 381 L229 376 L227 383 L223 387 L216 383 Z M300 373 L295 376 L289 381 L283 376 L285 383 L289 387 L296 383 Z"/>
+  <path fill="#B6FFD0" d="M215 378 L222 383 L226 381 L223 385 L218 383 Z M285 378 L289 383 L296 378 L294 383 L289 385 Z"/>
+  <g stroke="#1B1931" stroke-width="5" stroke-linejoin="round">
+    <path fill="url(#incubatorShutter)" d="M196 352 L211 340 L227 342 L239 351 L236 366 L223 372 L210 364 L200 368 Z"/>
+    <path fill="url(#incubatorShutter)" d="M316 352 L301 340 L285 342 L273 351 L276 366 L289 372 L302 364 L312 368 Z"/>
+    <path fill="#643780" d="M199 376 L209 382 L218 394 L231 393 L238 385 L244 391 L233 405 L215 406 L202 394 Z"/>
+    <path fill="#643780" d="M313 376 L303 382 L294 394 L281 393 L274 385 L268 391 L279 405 L297 406 L310 394 Z"/>
+    <path fill="#76618D" d="M247 359 L265 359 L269 374 L262 386 L250 386 L243 374 Z"/>
+  </g>
+  <path fill="#271F42" d="M251 365 H261 L263 374 L259 380 H253 L249 374 Z"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#CC99FF" stroke-width="4.5" d="M202 354 L213 346 L226 348 L233 353 M279 355 L287 347 L299 346 L307 352 M205 387 L216 400 M275 392 L283 400"/>
+    <path stroke="#E7CDFF" stroke-width="3" d="M205 353 L214 348 L221 349 M281 354 L288 349"/>
+    <path stroke="#AB9BC2" stroke-width="3.5" d="M248 371 L251 363 H260"/>
+    <path stroke="#492958" stroke-width="4" d="M212 354 L223 361 L232 357 M300 354 L289 361 L280 357"/>
+  </g>
+</svg>

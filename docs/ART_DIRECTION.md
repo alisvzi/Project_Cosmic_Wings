@@ -168,6 +168,39 @@ the chassis itself is 100 % symmetric and centred. Signature colours in the mani
 `#E67532` (chassis, armour, batteries, furnaces, shutter), reactor `#39A8DD` (thrusters, core)
 and burnt metal `#382D32` (damage overlay).
 
+Phase 6d-2 boss art — The Myrath Broodforge (Document #3 §13.10; SVGs in `assets/art/svg/`,
+manifest entries and `ASYMMETRIC` exemption in `tools/review_sprite.py`). All files are 512²,
+face DOWN and are registered layers on the same canvas (pivot 256,256):
+
+| File | Facing | Role / concept | Key colours |
+| --- | --- | --- | --- |
+| `boss_hive.svg` | ↓ | Persistent carrier structure: broad crescent carrier with rear curved spine, two forward-descending outer arms, central recessed production chamber frame (dark circular well), lower mechanical support struts, hinge discs and light rim strokes; no shell plates, no bay shutters, no core energy, no damage | structural `#1B1931` `#271F42` `#382955` `#51406C` `#76618D` `#AB9BC2` |
+| `boss_hive_shell_outer.svg` | — (layer) | Main violet armour (revision 1): three large exterior armour segments — crown plate across the rear spine and two outer arm shells; leaves the central chamber open | violet `#492958` `#643780` `#8850BC` `#B06CFF` `#CC99FF` `#E7CDFF` |
+| `boss_hive_shell_fortress.svg` | — (layer) | Revision 3 reinforced armour: thicker overlapping shell plates, extended lateral arm plating, reinforced heavy launch cradles, support struts and hinge blocks around the production chamber | same violet palette + `#51406C` `#76618D` `#271F42` |
+| `boss_hive_shell_sovereign.svg` | — (layer) | Revision 4 carrier mantle: second segmented armour mantle with two major reinforced hatchery assemblies (four green-lit pods), paired lattice emitter housings, increased rear spine mass, upper lateral stabiliser chambers | violet + structural + green pod lights `#153F42` `#246459` `#43B87E` `#7CF29A` |
+| `boss_hive_bay_left.svg` | — (layer) | Left launch bay: segmented violet interlocking shutters around a recessed green chamber glow with inner production surface, clamp bolts, at the left launch bay region | violet shutters + green chamber `#153F42` `#246459` `#43B87E` `#7CF29A` `#B6FFD0` |
+| `boss_hive_bay_right.svg` | — (layer) | Right launch bay, mirrored placement, same design language | same palette |
+| `boss_hive_hatchery_ring.svg` | — (layer) | Rotating internal hatchery ring centred on the production chamber (256,253): steel ring with eight violet hatch plates, four green-lit rectangular apertures, corner hinges and bolts | `#76618D` `#51406C` `#382955` + violet plates + `#153F42` `#246459` `#43B87E` `#7CF29A` |
+| `boss_hive_incubator.svg` | — (layer) | Mine-release mechanism in the lower central region (256,371): two visible mine-release sockets with violet shutters, green inner lights, dark central block | structural + violet + green inner light |
+| `boss_hive_lattice.svg` | — (layer) | Energy beam machinery across the upper band: paired lateral lattice emitters (left/right) plus a central diagonal energy emitter with green channels inside violet/steel frames | `#B06CFF` `#8850BC` `#76618D` `#51406C` + `#153F42` `#43B87E` `#7CF29A` `#B6FFD0` |
+| `boss_hive_core.svg` | — (layer) | Exposed manufacturing core centred on the chamber (256,251): rounded polygonal green energy enclosure (radial `#B6FFD0` → `#7CF29A` → `#43B87E` → `#246459`), four violet retaining brackets, dark central mechanical spindle, nested green channels, small clamps | green `#153F42` `#246459` `#43B87E` `#7CF29A` `#B6FFD0` `#E2FFEC` + violet brackets |
+| `boss_hive_damage.svg` | — (overlay) | Damage overlay: angular edge fractures on the violet plates, green light escaping through damaged seams, dark inactive hatchery spots on the ring apertures, burnt edges; no smoke | `#1B1931` `#271F42` `#382955` `#51406C` `#76618D` + green `#153F42` `#43B87E` `#7CF29A` |
+
+Broodforge-art notes: the assembled stack is `boss_hive` → `boss_hive_shell_outer` →
+`boss_hive_shell_fortress` → `boss_hive_shell_sovereign` → `boss_hive_bay_left` +
+`boss_hive_bay_right` → `boss_hive_hatchery_ring` → `boss_hive_incubator` → `boss_hive_lattice`
+→ `boss_hive_core` → `boss_hive_damage`. Shell layers cover the arms and crown only — the
+central production chamber stays open even with all shells intact, as the brief asked; the
+hatchery ring, incubator, lattice and core sit inside that opening (shown in the "open"
+composite with the shells hidden). Composite checks in `build-mingw/artcheck/`:
+`combo_boss_hive_rev1.png` (chassis + outer shell + bays), `_rev3` (+ fortress shell), `_rev4`
+(+ sovereign mantle + lattice), `_open` (shells removed: ring + incubator + lattice + core),
+`_damage`, `_full` (all eleven layers in order) and the 64 px enlargements `_rev4_64_up` and
+`_open_64_up`. Registered-layer centre-offset warnings are expected for the shells, bays,
+incubator and lattice (chassis, ring, core and damage are centred). Signature colours in the
+manifest: structural violet `#51406C` (chassis), shell violet `#B06CFF` (shells, bays, lattice)
+and manufacturing green `#43B87E` (hatchery ring, incubator, core, damage arcs).
+
 ## 3. SVG production rules (for the authoring model)
 
 These constraints were sent to the design model and worked; reuse them for every
@@ -303,6 +336,17 @@ Engine constraints to keep in mind when integrating:
 | `boss_warden_core.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 49 shapes, 1 gradient (`wardenExposedEnergy`), 0 `<use>`, 5,013 bytes; coverage 4.7%; bbox (191,210)–(320,328); margins 191/210/191/183 px; symmetry 100.0%; centre offset (0.0, +13.5) px; signature `#39A8DD` 2.1% | Exposed reactor at 256,270: dark cavity, broad illuminated blue ring, three interrupted steel clamps (top, lower-left, lower-right), bright centre aperture, two asymmetric white-blue specular accents. Reads as a recessed mechanical reactor, not a collectible; obvious weak point at 64 px in the core-open composite. |
 | `boss_warden_damage.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 68 shapes, 0 gradients, 0 `<use>`, 7,031 bytes; coverage 9.6%; bbox (50,62)–(476,444); margins 50/62/35/67 px; symmetry 87.9% (exempt); centre offset (+7.5, −2.5) px; signature burnt `#382D32` 75.8% | Burnt angular patches and cracks on both engine housings, both shoulders and the prow, missing copper gaps, three short blue electrical arcs, no smoke. Composited over the assembled hull the damage follows the structural seams naturally. |
 | `boss_warden_core_shutter.svg` | 2026-12-21 | **Accepted** (excellent — extra asset) | PASS — 34 shapes, 1 gradient (`wardenShutterCopper`), 0 `<use>`, 3,539 bytes; coverage 5.9%; bbox (184,203)–(327,335); margins 184/203/184/176 px; symmetry 100.0%; centre offset (0.0, +13.5) px; signature `#E67532` 12.7% | Not in §12.8 — delivered as the 10th file in place of the omitted `boss_warden_armor_siege.svg`. Copper shutter with a blue slit sitting exactly over `boss_warden_core.svg` at 256,270 (closed reactor state); sits neatly in the shutter composite. Kept as an optional reactor-shutter layer. |
+| `boss_hive.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 39 shapes, 2 gradients, 0 `<use>`, 4,716 bytes; coverage 51.0%; bbox (28,38)–(483,452); margins 28/38/28/59 px; symmetry 100.0%; centre offset (0.0, −10.5) px; signature `#51406C` 33.5% | Batch 5 (6d-2 boss art, Hive). Persistent carrier: broad crescent with curved rear spine, two outer arms, open circular production-chamber frame, lower mechanical support struts and hinge discs. Curved and organic-mechanical, clearly not a Warden copy. |
+| `boss_hive_shell_outer.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 18 shapes, 3 gradients (`crown`, `port`, `starboard`), 0 `<use>`, 3,422 bytes; coverage 22.1%; bbox (28,38)–(483,329); margins 28/38/28/182 px; symmetry 100.0%; centre offset (0.0, −72.0) px → WARN (layer, crown + arms); signature `#B06CFF` 20.2% | Revision 1 armour: three large violet segments (crown + left/right arm shells) with rim light and panel seams. Leaves the central chamber open in the rev 1 composite. |
+| `boss_hive_shell_fortress.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 29 shapes, 2 gradients (`fortress`, `cradle`), 0 `<use>`, 3,906 bytes; coverage 28.3%; bbox (24,62)–(487,403); margins 24/62/24/108 px; symmetry 100.0%; centre offset (0.0, −23.0) px; signature `#B06CFF` 11.8% | Revision 3 armour: thicker overlapping plates, lateral arm plating, launch cradles, struts and bolts. Adds mass over the rev 1 shell without closing the chamber. |
+| `boss_hive_shell_sovereign.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 31 shapes, 2 gradients (`mantle`, `housing`), 0 `<use>`, 4,458 bytes; coverage 18.9%; bbox (23,22)–(488,244); margins 23/22/23/267 px; symmetry 100.0%; centre offset (0.0, −122.5) px → WARN (layer, upper mantle); signature `#B06CFF` 10.2% | Revision 4 mantle: second segmented armour mantle, four green-lit hatchery pods in two reinforced assemblies, paired emitter housings and heavier rear spine. The heaviest silhouette in the rev 4 composite. |
+| `boss_hive_bay_left.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 21 shapes, 3 gradients (`leftBay`, `leftShutter`, `leftChamber`), 0 `<use>`, 3,198 bytes; coverage 4.9%; bbox (60,243)–(164,391); margins 60/243/347/120 px; symmetry 90.2% (exempt); centre offset (−143.5, +61.5) px → WARN (layer, left bay); signature `#B06CFF` 15.3% | Left launch bay: segmented violet shutters around a recessed green chamber glow with inner surface and clamp bolts. Sits on the left arm in the composites. |
+| `boss_hive_bay_right.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 21 shapes, 3 gradients (`rightBay`, `rightShutter`, `rightChamber`), 0 `<use>`, 3,276 bytes; coverage 4.9%; bbox (347,243)–(451,391); margins 347/243/60/120 px; symmetry 90.2% (exempt); centre offset (+143.5, +61.5) px → WARN (layer, right bay); signature `#B06CFF` 10.5% | Right launch bay, mirrored placement; shading kept consistent with the upper-left key light. |
+| `boss_hive_hatchery_ring.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 34 shapes, 2 gradients (`ringMetal`, `hatcheryPlate`), 0 `<use>`, 3,949 bytes; coverage 8.5%; bbox (157,154)–(354,351); margins 157/154/157/160 px; symmetry 100.0%; centre offset (0.0, −3.0) px; signature `#43B87E` 2.8% | Rotating hatchery ring centred on the production chamber: eight violet hatch plates, four green-lit apertures, dark inner track, corner hinges and bolts. Fits inside the chassis well in the open composite. |
+| `boss_hive_incubator.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 20 shapes, 2 gradients (`incubatorFrame`, `incubatorShutter`), 0 `<use>`, 3,197 bytes; coverage 3.6%; bbox (185,328)–(326,414); margins 185/328/185/97 px; symmetry 100.0%; centre offset (0.0, +115.5) px → WARN (layer, lower centre); signature `#43B87E` 2.3% | Mine-release mechanism: two shutters with green inner sockets and a dark central block, mounted at the bottom of the chamber frame between the support struts. |
+| `boss_hive_lattice.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warnings) — 22 shapes, 2 gradients (`emitter`, `relay`), 0 `<use>`, 3,274 bytes; coverage 4.2%; bbox (34,95)–(477,235); margins 34/95/34/276 px; symmetry 99.8% (exempt); centre offset (0.0, −90.5) px → WARN (layer, upper band); signature `#B06CFF` 3.2% | Energy beam machinery: paired lateral lattice emitters (left/right) and a central diagonal green-channel emitter in violet/steel frames. |
+| `boss_hive_core.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 22 shapes, 3 gradients (`manufacturingField` radial, `coreBracket`, `spindleMetal`), 0 `<use>`, 4,079 bytes; coverage 4.6%; bbox (194,191)–(317,311); margins 194/191/194/200 px; symmetry 100.0%; centre offset (0.0, −4.5) px; signature `#43B87E` 8.8% | Exposed manufacturing core at 256,251: rounded polygonal green energy enclosure with bright rim, four violet retaining brackets, dark spindle, nested green channels. Reads as a machine core, not a pickup; obvious green weak point at 64 px in the open composite. |
+| `boss_hive_damage.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 56 shapes, 0 gradients, 0 `<use>`, 4,579 bytes; coverage 5.7%; bbox (42,69)–(464,404); margins 42/69/47/107 px; symmetry 92.0% (exempt); centre offset (−2.5, −19.0) px; signature `#43B87E` 4.0% | Angular fractures on the violet plates, green light escaping through damaged seams, dark inactive hatchery spots over the ring apertures, burnt edges; no smoke. Reads naturally in the damage composite. |
 
 ## 6. Lessons and next steps
 
@@ -392,10 +436,20 @@ Engine constraints to keep in mind when integrating:
   slot with `boss_warden_core_shutter.svg` (not in §12.8); `boss_warden_armor_siege.svg`
   (§12.8 revision-4 heavy exterior) is therefore still **pending** — a one-file prompt
   addendum was issued. Not wired into `GameScene` yet (Phase 6d-2 gameplay does not exist).
-- Remaining art batches (prompts issued 2026-12-21): Batch 5 = `boss_hive*` (11); Batch 6–10 =
-  `boss_final*` / `fx_final_*` (44); Batch 11 = ten 256² `map_*.svg` chapter nodes; plus the
-  pending `boss_warden_armor_siege.svg` addendum. Only the 16 hazard names and the 11 Warden
-  names are in `tools/review_sprite.py` `MANIFEST` so far — Hive, Stellar Heart and map names
+- **Phase 6d-2 boss art — Batch 5 (Hive) accepted 2026-12-21:** all eleven Hive SVGs delivered
+  and stored in `assets/art/svg/`: `boss_hive`, `boss_hive_shell_outer`,
+  `boss_hive_shell_fortress`, `boss_hive_shell_sovereign`, `boss_hive_bay_left`,
+  `boss_hive_bay_right`, `boss_hive_hatchery_ring`, `boss_hive_incubator`,
+  `boss_hive_lattice`, `boss_hive_core`, `boss_hive_damage` — exactly the eleven files of
+  §13.10, no deviation. `tools/review_sprite.py` gained MANIFEST entries for all eleven names
+  (structural violet `#51406C`, shell violet `#B06CFF`, manufacturing green `#43B87E`) and
+  exempted them from the symmetry check. All eleven pass; shells, bays, incubator and lattice
+  show the expected centre-offset warning. Assembled composites verified (rev 1, rev 3, rev 4,
+  open chamber, damage, full stack; 64 px enlargements). Not wired into `GameScene` yet.
+- Remaining art batches (prompts issued 2026-12-21): Batch 6–10 = `boss_final*` / `fx_final_*`
+  (44); Batch 11 = ten 256² `map_*.svg` chapter nodes; plus the pending
+  `boss_warden_armor_siege.svg` addendum. Only the 16 hazard names, the 11 Warden names and the
+  11 Hive names are in `tools/review_sprite.py` `MANIFEST` so far — Stellar Heart and map names
   must be added when those batches arrive. Boss parts are registered overlays on a shared 512²
   canvas and will need a composite/overlay review mode for the final assembly (currently only
   centre-offset warnings, with symmetry skipped via `ASYMMETRIC`).

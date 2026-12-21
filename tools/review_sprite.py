@@ -75,6 +75,17 @@ MANIFEST = {
     "boss_warden_core.svg": (512, "#39A8DD"),
     "boss_warden_damage.svg": (512, "#382D32"),
     "boss_warden_core_shutter.svg": (512, "#E67532"),
+    "boss_hive.svg": (512, "#51406C"),
+    "boss_hive_shell_outer.svg": (512, "#B06CFF"),
+    "boss_hive_shell_fortress.svg": (512, "#B06CFF"),
+    "boss_hive_shell_sovereign.svg": (512, "#B06CFF"),
+    "boss_hive_bay_left.svg": (512, "#B06CFF"),
+    "boss_hive_bay_right.svg": (512, "#B06CFF"),
+    "boss_hive_hatchery_ring.svg": (512, "#43B87E"),
+    "boss_hive_incubator.svg": (512, "#43B87E"),
+    "boss_hive_lattice.svg": (512, "#B06CFF"),
+    "boss_hive_core.svg": (512, "#43B87E"),
+    "boss_hive_damage.svg": (512, "#43B87E"),
 }
 
 # Assets that are deliberately asymmetric or are registered overlays: the
@@ -105,6 +116,17 @@ ASYMMETRIC = {
     "boss_warden_core.svg",
     "boss_warden_damage.svg",
     "boss_warden_core_shutter.svg",
+    "boss_hive.svg",
+    "boss_hive_shell_outer.svg",
+    "boss_hive_shell_fortress.svg",
+    "boss_hive_shell_sovereign.svg",
+    "boss_hive_bay_left.svg",
+    "boss_hive_bay_right.svg",
+    "boss_hive_hatchery_ring.svg",
+    "boss_hive_incubator.svg",
+    "boss_hive_lattice.svg",
+    "boss_hive_core.svg",
+    "boss_hive_damage.svg",
 }
 
 FORBIDDEN_TAGS = {"text", "tspan", "image", "script", "foreignObject", "iframe"}
