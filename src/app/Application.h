@@ -40,6 +40,7 @@ public:
     ///   --height <px>        override window.height (e.g. 1080, 1440, 2160)
     ///   --fullscreen         start in desktop fullscreen (overrides window.fullscreen)
     ///   --scale <f>          internal render scale 0.5..2.0 (overrides renderer.scale)
+    ///   --autofire           hold Fire for every slot (visual checks, combat FX screenshots)
     ///   --screenshot <path>  save a back-buffer screenshot as <path>.tga and exit
     ///   --screenshot-frame <n> frame to capture (default 30; exits 10 frames later)
     int run(int argc, char** argv);
@@ -71,6 +72,7 @@ private:
     int cliHeight_ = 0;
     float cliScale_ = 0.0f;
     bool cliFullscreen_ = false;
+    bool cliAutoFire_ = false;
     int screenshotFrame_ = 30;
     bool screenshotRequested_ = false;
     platform::Window window_;

@@ -90,6 +90,7 @@ struct EnemyShot {
     float age = 0.0f;
     float lifetime = 6.0f;
     int damage = 10;
+    std::uint8_t archetype = 0;  // EnemyArchetype of the firer (selects the egg art)
     bool alive = false;
 };
 

@@ -4,6 +4,7 @@
 
 #include <bgfx/bgfx.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -22,6 +23,9 @@ bgfx::VertexLayout spriteVertexLayout() {
         .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
         .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
         .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
+        .add(bgfx::Attrib::TexCoord1, 4, bgfx::AttribType::Float)
+        .add(bgfx::Attrib::TexCoord2, 4, bgfx::AttribType::Float)
+        .add(bgfx::Attrib::Color1, 4, bgfx::AttribType::Uint8, true)
         .end();
     return layout;
 }
@@ -102,6 +106,8 @@ void SpriteBatch::begin(std::uint8_t viewId, const ShaderHandles& shaders, const
     viewId_ = viewId;
     shaders_ = shaders;
     textureId_ = texture.isValid() ? texture.id() : Texture::kInvalidId;
+    textureWidth_ = texture.isValid() ? texture.width() : 1;
+    textureHeight_ = texture.isValid() ? texture.height() : 1;
     blend_ = blend;
     quadCount_ = 0;
     drawing_ = true;
@@ -135,6 +141,15 @@ void SpriteBatch::draw(const SpriteDraw& sprite) {
         out[i].u = u[i];
         out[i].v = v[i];
         out[i].color = sprite.color;
+        out[i].fx0[0] = sprite.fx.posterize;
+        out[i].fx0[1] = sprite.fx.saturation;
+        out[i].fx0[2] = sprite.fx.emissive;
+        out[i].fx0[3] = sprite.fx.rimStrength;
+        out[i].fx1[0] = sprite.fx.scrollU;
+        out[i].fx1[1] = sprite.fx.scrollV;
+        out[i].fx1[2] = sprite.fx.dissolve;
+        out[i].fx1[3] = sprite.fx.pulse;
+        out[i].fxColor = sprite.fx.rimColor;
     }
     ++quadCount_;
 }
@@ -171,8 +186,13 @@ void SpriteBatch::flush() {
     bgfx::setIndexBuffer(bgfx::IndexBufferHandle{indexBuffer_}, 0, quadCount_ * 6u);
 
     const float flipV = bgfx::getCaps()->originBottomLeft ? 1.0f : 0.0f;
-    const float spriteParams[4] = {flipV, 0.0f, 0.0f, 0.0f};
+    const float spriteParams[4] = {flipV, timeSeconds_, 0.0f, 0.0f};
     bgfx::setUniform(bgfx::UniformHandle{shaders_.spriteParamsUniform}, spriteParams);
+    const float texel[4] = {1.0f / static_cast<float>(std::max(1, textureWidth_)),
+                            1.0f / static_cast<float>(std::max(1, textureHeight_)),
+                            static_cast<float>(textureWidth_),
+                            static_cast<float>(textureHeight_)};
+    bgfx::setUniform(bgfx::UniformHandle{shaders_.spriteTexelUniform}, texel);
 
     bgfx::setTexture(0, bgfx::UniformHandle{shaders_.samplerUniform},
                      bgfx::TextureHandle{textureId_});

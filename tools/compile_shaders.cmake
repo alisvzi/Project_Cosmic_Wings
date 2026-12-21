@@ -74,6 +74,7 @@ set(CW_SHADERS
     "fs_bloom_prefilter|f"
     "fs_bloom_downsample|f"
     "fs_post|f"
+    "fs_parallax|f"
 )
 
 # bgfx embedded shader array suffix|shaderc profile

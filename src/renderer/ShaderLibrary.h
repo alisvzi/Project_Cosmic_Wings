@@ -10,10 +10,18 @@ struct ShaderHandles {
     std::uint16_t samplerUniform = 0xFFFF;
 
     std::uint16_t spriteProgram = 0xFFFF;
-    std::uint16_t spriteParamsUniform = 0xFFFF;
+    std::uint16_t spriteParamsUniform = 0xFFFF;  // u_spriteParams (flip, time, 0, 0)
+    std::uint16_t spriteTexelUniform = 0xFFFF;   // u_spriteTexel (1/W, 1/H, W, H)
 
     std::uint16_t backgroundProgram = 0xFFFF;
     std::uint16_t bgParamsUniform = 0xFFFF;
+
+    // Parallax background: three art layers composited in one fullscreen pass.
+    std::uint16_t parallaxProgram = 0xFFFF;
+    std::uint16_t parallaxParamsUniform = 0xFFFF;  // u_parallaxParams (time, aspect, drift, 0)
+    std::uint16_t farLayerUniform = 0xFFFF;        // s_farLayer
+    std::uint16_t midLayerUniform = 0xFFFF;        // s_midLayer
+    std::uint16_t nearLayerUniform = 0xFFFF;       // s_nearLayer
 
     std::uint16_t meshProgram = 0xFFFF;
     std::uint16_t meshColorUniform = 0xFFFF;

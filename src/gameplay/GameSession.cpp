@@ -320,6 +320,7 @@ void GameSession::fireEnemyWeapons(const Enemy& enemy, const EnemyTuning& tuning
         shot.radius = 0.26f;
         shot.lifetime = 6.0f;
         shot.damage = tuning.projectileDamage;
+        shot.archetype = static_cast<std::uint8_t>(enemy.archetype);
         if (enemyShots_.spawn(shot)) {
             events_.push_back({GameEventType::EnemyShot, enemy.position, target, 0,
                                static_cast<int>(enemy.archetype)});

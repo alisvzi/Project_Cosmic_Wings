@@ -53,6 +53,8 @@ int Application::run(int argc, char** argv) {
             cliHeight_ = std::atoi(argv[++i]);
         } else if (std::strcmp(argv[i], "--fullscreen") == 0) {
             cliFullscreen_ = true;
+        } else if (std::strcmp(argv[i], "--autofire") == 0) {
+            cliAutoFire_ = true;
         } else if (std::strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
             cliScale_ = static_cast<float>(std::atof(argv[++i]));
         } else if (std::strcmp(argv[i], "--screenshot") == 0 && i + 1 < argc) {
@@ -113,7 +115,16 @@ int Application::run(int argc, char** argv) {
         input_.update();
 
         if (gameSceneActive_) {
-            gameScene_.update(frameDelta, input_.inputs(), static_cast<float>(timeSeconds));
+            // Visual-check aid: --autofire holds Fire on every slot so
+            // screenshot runs exercise bolts, hit flashes and explosions.
+            std::array<input::PlayerInput, input::InputRouter::kMaxPlayers> frameInputs =
+                input_.inputs();
+            if (cliAutoFire_) {
+                for (input::PlayerInput& slot : frameInputs) {
+                    slot.fire = true;
+                }
+            }
+            gameScene_.update(frameDelta, frameInputs, static_cast<float>(timeSeconds));
             renderer_.beginFrame(camera_);
             gameScene_.render(shaders_.handles(), camera_, static_cast<float>(timeSeconds));
             renderer_.endFrame();

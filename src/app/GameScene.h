@@ -71,7 +71,8 @@ private:
     void drawShip(const gameplay::Player& player, float timeSeconds);
     void drawAdditiveEffects(const gameplay::Player& player, float timeSeconds);
     void drawEnemies(const renderer::ShaderHandles& shaders);
-    void drawEnemyShots();
+    void drawEnemyShots(const renderer::ShaderHandles& shaders);
+    void drawPlayerBolts(const renderer::ShaderHandles& shaders);
     void drawPickups(const renderer::ShaderHandles& shaders, float timeSeconds);
     void drawPickupGlows(float timeSeconds);
     void drawHud(const renderer::ShaderHandles& shaders, const renderer::Camera2D& camera);
@@ -104,6 +105,20 @@ private:
     /// crate + ribbon stand-in drawn from pickupBeaconTexture_/pickupRibbonTexture_.
     std::array<renderer::Texture, gameplay::kWeaponCount> pickupBeaconTextures_;
     std::array<bool, gameplay::kWeaponCount> pickupBeaconArt_{};
+
+    /// Delivered Raptor art per player slot (P1 cyan `player_raptor`, P2 amber
+    /// `player_raptor_2`). A false entry keeps the procedural shipTexture_.
+    std::array<renderer::Texture, 2> shipTextures_;
+    std::array<bool, 2> shipArt_{};
+    /// True when the enemy texture for that archetype is the delivered PNG
+    /// (enemy_drone / enemy_weaver / enemy_lancer) instead of the procedural stand-in.
+    std::array<bool, gameplay::kEnemyArchetypeCount> enemyArt_{};
+    /// Player bolt art per player slot (cyan / amber, 64 px canvas at 2x).
+    std::array<renderer::Texture, 2> playerBoltTextures_;
+    std::array<bool, 2> playerBoltArt_{};
+    /// Enemy shot art per archetype (orange / green / purple egg, 128 px at 2x).
+    std::array<renderer::Texture, gameplay::kEnemyArchetypeCount> enemyEggTextures_;
+    std::array<bool, gameplay::kEnemyArchetypeCount> enemyEggArt_{};
 };
 
 }  // namespace cw::app

@@ -277,6 +277,7 @@ TEST(GameSession, DroneFiresStraightDown) {
         EXPECT_FLOAT_EQ(shot.velocity.y, -8.0f);
         EXPECT_EQ(shot.damage, 10);
         EXPECT_LT(shot.position.y, 4.0f);
+        EXPECT_EQ(static_cast<int>(shot.archetype), static_cast<int>(EnemyArchetype::Drone));
         checkedShot = true;
         break;
     }
@@ -333,6 +334,8 @@ TEST(GameSession, WeaverWeavesAndFiresAimedAtNearestPlayer) {
                 if (shotSpeed < 1.0e-3f) {
                     continue;
                 }
+                EXPECT_EQ(static_cast<int>(shot.archetype),
+                          static_cast<int>(EnemyArchetype::Weaver));
                 if (glm::dot(shot.velocity / shotSpeed, expectedDirection) > 0.999f) {
                     sawAimedShot = true;
                 }
@@ -378,6 +381,7 @@ TEST(GameSession, LancerFiresThreeWaySpread) {
         EXPECT_NEAR(glm::length(shot.velocity), 9.0f, 1.0e-3f);
         EXPECT_EQ(shot.damage, 15);
         EXPECT_LT(shot.velocity.y, 0.0f);
+        EXPECT_EQ(static_cast<int>(shot.archetype), static_cast<int>(EnemyArchetype::Lancer));
         if (shot.velocity.x < -0.5f) {
             ++left;
         } else if (shot.velocity.x > 0.5f) {

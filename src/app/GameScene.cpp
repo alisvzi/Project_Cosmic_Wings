@@ -17,17 +17,47 @@ namespace {
 
 constexpr const char* kLogCategory = "game";
 
-// Pickup sprites prefer the 2x canvas raster (256 px, uploaded with a mip
-// chain) and fall back to the original 64 px raster so an older asset checkout
-// still loads. tools/rasterize_sprites.py regenerates both.
-std::filesystem::path findPickupArt(const std::string& stem) {
-    for (const char* suffix : {"_256.png", "_64.png"}) {
+// Delivered sprite art lives in assets/art/png as 2x canvas rasters (mip
+// mapped on upload). Each lookup takes the suffixes it accepts in preference
+// order, so an older or partial asset checkout still resolves a fallback.
+std::filesystem::path findArt(const std::string& stem,
+                              std::initializer_list<const char*> suffixes) {
+    for (const char* suffix : suffixes) {
         std::filesystem::path path = findAssetPath("assets/art/png/" + stem + suffix);
         if (!path.empty()) {
             return path;
         }
     }
     return {};
+}
+
+// Pickup sprites prefer the 2x canvas raster (256 px) and fall back to the
+// original 64 px raster. tools/rasterize_sprites.py regenerates both.
+std::filesystem::path findPickupArt(const std::string& stem) {
+    return findArt(stem, {"_256.png", "_64.png"});
+}
+
+/// Loads a delivered PNG over `target`; returns false (leaving `target`
+/// untouched) when the file is missing or fails to decode.
+bool loadArtTexture(renderer::Texture& target, const std::string& stem,
+                    std::initializer_list<const char*> suffixes, const char* label) {
+    const std::filesystem::path path = findArt(stem, suffixes);
+    if (path.empty()) {
+        return false;
+    }
+    renderer::Texture art;
+    std::string error;
+    if (!art.loadFromFile(path, &error)) {
+        core::Log::warn(kLogCategory, std::string("sprite art failed to load for ") + label +
+                                          " (" + error + "); keeping procedural stand-in");
+        return false;
+    }
+    const std::string summary = std::to_string(art.width()) + "x" + std::to_string(art.height()) +
+                                ", " + std::to_string(art.mipLevels()) + " mips";
+    target = std::move(art);
+    core::Log::info(kLogCategory,
+                    "loaded sprite art: " + path.generic_string() + " (" + summary + ")");
+    return true;
 }
 
 constexpr float kShipSize = 2.0f;
@@ -64,7 +94,19 @@ std::uint32_t enemyRgb(gameplay::EnemyArchetype archetype) {
     return renderer::packRgba(255, 255, 255, 255);
 }
 
-float enemyDrawSize(gameplay::EnemyArchetype archetype) {
+// Delivered enemy art fills ~89-92% of its canvas (vs ~70% for the procedural
+// shapes), so the art path trims the quad by ~10% to keep the same on-screen mass.
+float enemyDrawSize(gameplay::EnemyArchetype archetype, bool art) {
+    if (art) {
+        switch (archetype) {
+            case gameplay::EnemyArchetype::Drone:
+                return 1.30f;
+            case gameplay::EnemyArchetype::Weaver:
+                return 1.55f;
+            case gameplay::EnemyArchetype::Lancer:
+                return 2.00f;
+        }
+    }
     switch (archetype) {
         case gameplay::EnemyArchetype::Drone:
             return 1.45f;
@@ -74,6 +116,19 @@ float enemyDrawSize(gameplay::EnemyArchetype archetype) {
             return 2.25f;
     }
     return 1.5f;
+}
+
+// Delivered enemy egg art per archetype (orange / green / purple family).
+const char* enemyEggStem(int archetypeIndex) {
+    switch (static_cast<gameplay::EnemyArchetype>(archetypeIndex)) {
+        case gameplay::EnemyArchetype::Drone:
+            return "projectile_egg_orange";
+        case gameplay::EnemyArchetype::Weaver:
+            return "projectile_egg_green";
+        case gameplay::EnemyArchetype::Lancer:
+            return "projectile_egg_purple";
+    }
+    return "projectile_egg_orange";
 }
 
 std::uint32_t rgbFrom(const std::array<std::uint8_t, 3>& c, std::uint8_t alpha = 255) {
@@ -112,6 +167,25 @@ bool GameScene::initialize(const renderer::ShaderHandles& shaders, const gamepla
     if (!createTextures(errorOut)) {
         shutdown();
         return false;
+    }
+    // Three-layer parallax background (far / mid / near); when any layer is
+    // missing the procedural starfield stays active.
+    {
+        const std::array<std::filesystem::path, 3> layers = {
+            findAssetPath("assets/art/png/bg_space_far_2048x1152.png"),
+            findAssetPath("assets/art/png/bg_space_mid_2048x1152.png"),
+            findAssetPath("assets/art/png/bg_space_near_2048x1152.png"),
+        };
+        std::string bgError;
+        if (layers[0].empty() || layers[1].empty() || layers[2].empty()) {
+            core::Log::warn(kLogCategory,
+                            "parallax background art missing; using procedural starfield");
+        } else if (!background_.loadParallaxLayers(layers, &bgError)) {
+            core::Log::warn(kLogCategory, "parallax background unavailable (" + bgError +
+                                              "); using procedural starfield");
+        } else {
+            core::Log::info(kLogCategory, "parallax background active (3 layers)");
+        }
     }
 
     // Text is optional: when fonts or the shaping stack are unavailable the
@@ -226,6 +300,33 @@ bool GameScene::createTextures(std::string* errorOut) {
                                               gameplay::weaponId(type));
         }
     }
+    // Ships: P1 cyan Raptor and P2 amber Raptor (identical geometry, different
+    // emissive family); a missing PNG keeps the procedural ship for that slot.
+    shipArt_.fill(false);
+    for (int slot = 0; slot < 2; ++slot) {
+        const std::string stem = slot == 0 ? "player_raptor" : "player_raptor_2";
+        shipArt_[static_cast<std::size_t>(slot)] = loadArtTexture(
+            shipTextures_[static_cast<std::size_t>(slot)], stem, {"_1024.png"}, "player ship");
+    }
+
+    // Enemies: delivered chicken-trooper art per archetype.
+    enemyArt_.fill(false);
+    enemyArt_[0] = loadArtTexture(enemyDroneTexture_, "enemy_drone", {"_1024.png"}, "drone");
+    enemyArt_[1] = loadArtTexture(enemyWeaverTexture_, "enemy_weaver", {"_1024.png"}, "weaver");
+    enemyArt_[2] = loadArtTexture(enemyLancerTexture_, "enemy_lancer", {"_1024.png"}, "lancer");
+
+    // Player bolts (drawn additively) and enemy eggs per archetype.
+    playerBoltArt_.fill(false);
+    playerBoltArt_[0] = loadArtTexture(playerBoltTextures_[0], "player_bolt_cyan", {"_128.png"},
+                                       "cyan bolt");
+    playerBoltArt_[1] = loadArtTexture(playerBoltTextures_[1], "player_bolt_amber", {"_128.png"},
+                                       "amber bolt");
+    enemyEggArt_.fill(false);
+    for (int a = 0; a < gameplay::kEnemyArchetypeCount; ++a) {
+        enemyEggArt_[static_cast<std::size_t>(a)] =
+            loadArtTexture(enemyEggTextures_[static_cast<std::size_t>(a)], enemyEggStem(a),
+                           {"_256.png"}, "enemy egg");
+    }
     return true;
 }
 
@@ -233,6 +334,19 @@ void GameScene::shutdown() noexcept {
     titleText_.shutdown();
     hudText_.shutdown();
     glowTexture_.destroy();
+    for (renderer::Texture& texture : enemyEggTextures_) {
+        texture.destroy();
+    }
+    for (renderer::Texture& texture : playerBoltTextures_) {
+        texture.destroy();
+    }
+    for (renderer::Texture& texture : shipTextures_) {
+        texture.destroy();
+    }
+    shipArt_.fill(false);
+    enemyArt_.fill(false);
+    playerBoltArt_.fill(false);
+    enemyEggArt_.fill(false);
     for (renderer::Texture& texture : pickupBeaconTextures_) {
         texture.destroy();
     }
@@ -542,8 +656,22 @@ void GameScene::drawShip(const gameplay::Player& player, float timeSeconds) {
     sprite.position = player.position();
     sprite.size = glm::vec2(kShipSize, kShipSize);
     sprite.rotation = 0.0f;
-    sprite.color = renderer::packRgba(visuals.r, visuals.g, visuals.b, alpha);
     sprite.depth = 0.0f;
+    if (shipArt_[static_cast<std::size_t>(player.index())]) {
+        // Delivered Raptor art carries its own palette (P1 cyan, P2 amber):
+        // draw untinted, cel-band the hull, light the emissive vents (pulsing
+        // hotter during overdrive) and outline the silhouette in the player colour.
+        const bool overdrive = player.isOverdriveActive();
+        sprite.color = renderer::packRgba(255, 255, 255, alpha);
+        sprite.fx.posterize = 6.0f;
+        sprite.fx.saturation = 1.08f;
+        sprite.fx.emissive = overdrive ? 0.95f : 0.42f;
+        sprite.fx.pulse = overdrive ? 0.55f : 0.12f;
+        sprite.fx.rimStrength = 0.85f;
+        sprite.fx.rimColor = renderer::packRgba(visuals.r, visuals.g, visuals.b, 255);
+    } else {
+        sprite.color = renderer::packRgba(visuals.r, visuals.g, visuals.b, alpha);
+    }
     batch_.draw(sprite);
 }
 
@@ -599,6 +727,8 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders) {
         if (texture == nullptr || !texture->isValid()) {
             continue;
         }
+        const bool art = enemyArt_[static_cast<std::size_t>(archetypeIndex)];
+        const std::uint32_t accent = enemyRgb(archetype);
         bool started = false;
         for (const gameplay::Enemy& enemy : enemies) {
             if (!enemy.alive || static_cast<int>(enemy.archetype) != archetypeIndex) {
@@ -611,11 +741,22 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders) {
             }
             renderer::SpriteDraw sprite;
             sprite.position = enemy.position;
-            const float size = enemyDrawSize(enemy.archetype);
+            const float size = enemyDrawSize(enemy.archetype, art);
             sprite.size = {size, size};
             sprite.rotation = 0.0f;
             sprite.color = renderer::packRgba(255, 255, 255, 255);
             sprite.depth = 0.01f;
+            if (art) {
+                const float hit = std::clamp(enemy.hitFlash / 0.12f, 0.0f, 1.0f);
+                // Brief burn-in when an enemy spawns, brighter emissive + rim on hit.
+                sprite.fx.posterize = 6.0f;
+                sprite.fx.saturation = 1.06f;
+                sprite.fx.emissive = 0.34f + 1.6f * hit;
+                sprite.fx.pulse = hit > 0.0f ? 0.9f : 0.10f;
+                sprite.fx.rimStrength = 0.70f + 0.6f * hit;
+                sprite.fx.rimColor = accent;
+                sprite.fx.dissolve = std::clamp(1.0f - enemy.age / 0.28f, 0.0f, 1.0f);
+            }
             batch_.draw(sprite);
         }
         if (started) {
@@ -624,9 +765,61 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders) {
     }
 }
 
-void GameScene::drawEnemyShots() {
-    for (const gameplay::EnemyShot& shot : session_.enemyShots().shots()) {
-        if (!shot.alive) {
+void GameScene::drawEnemyShots(const renderer::ShaderHandles& shaders) {
+    const auto& shots = session_.enemyShots().shots();
+
+    // Delivered egg art: one alpha batch per archetype texture. The egg sprite
+    // faces down (broad rounded end leads), so it is rotated by velocity + 90 deg.
+    for (int a = 0; a < gameplay::kEnemyArchetypeCount; ++a) {
+        if (!enemyEggArt_[static_cast<std::size_t>(a)]) {
+            continue;
+        }
+        const auto archetype = static_cast<gameplay::EnemyArchetype>(a);
+        const std::uint32_t accent = enemyRgb(archetype);
+        bool started = false;
+        for (const gameplay::EnemyShot& shot : shots) {
+            if (!shot.alive || static_cast<int>(shot.archetype) != a) {
+                continue;
+            }
+            if (!started) {
+                batch_.begin(renderer::Renderer::kWorldView, shaders,
+                             enemyEggTextures_[static_cast<std::size_t>(a)],
+                             renderer::BlendMode::Alpha);
+                started = true;
+            }
+            const float rotation = std::atan2(shot.velocity.y, shot.velocity.x) + kPi * 0.5f;
+            renderer::SpriteDraw egg;
+            egg.position = shot.position;
+            egg.size = {0.82f, 0.98f};
+            egg.rotation = rotation;
+            egg.color = renderer::packRgba(255, 255, 255, 245);
+            egg.depth = 0.07f;
+            egg.fx.emissive = 0.5f;
+            egg.fx.pulse = 0.35f;
+            egg.fx.rimStrength = 0.45f;
+            egg.fx.rimColor = accent;
+            batch_.draw(egg);
+        }
+        if (started) {
+            batch_.end();
+        }
+    }
+
+    // Procedural fallback for any archetype whose egg art is missing.
+    bool anyFallback = false;
+    for (const gameplay::EnemyShot& shot : shots) {
+        if (shot.alive && !enemyEggArt_[static_cast<std::size_t>(shot.archetype)]) {
+            anyFallback = true;
+            break;
+        }
+    }
+    if (!anyFallback) {
+        return;
+    }
+    batch_.begin(renderer::Renderer::kWorldView, shaders, glowTexture_,
+                 renderer::BlendMode::Additive);
+    for (const gameplay::EnemyShot& shot : shots) {
+        if (!shot.alive || enemyEggArt_[static_cast<std::size_t>(shot.archetype)]) {
             continue;
         }
         const float rotation = std::atan2(shot.velocity.y, shot.velocity.x) - kPi * 0.5f;
@@ -645,6 +838,66 @@ void GameScene::drawEnemyShots() {
         core.color = renderer::packRgba(255, 240, 220, 235);
         core.depth = 0.08f;
         batch_.draw(core);
+    }
+    batch_.end();
+}
+
+void GameScene::drawPlayerBolts(const renderer::ShaderHandles& shaders) {
+    const auto& projectiles = session_.projectiles().projectiles();
+    for (int owner = 0; owner < 2; ++owner) {
+        if (!playerBoltArt_[static_cast<std::size_t>(owner)]) {
+            continue;
+        }
+        bool any = false;
+        for (const gameplay::Projectile& projectile : projectiles) {
+            if (projectile.alive && projectile.owner == owner) {
+                any = true;
+                break;
+            }
+        }
+        if (!any) {
+            continue;
+        }
+        batch_.begin(renderer::Renderer::kWorldView, shaders,
+                     playerBoltTextures_[static_cast<std::size_t>(owner)],
+                     renderer::BlendMode::Additive);
+        for (const gameplay::Projectile& projectile : projectiles) {
+            if (!projectile.alive || projectile.owner != owner) {
+                continue;
+            }
+            // The delivered bolt art points up (nose at the top, fading tail at
+            // the bottom), drawn additively with no dark contour.
+            glm::vec2 size{0.80f, 1.65f};
+            float rotation = std::atan2(projectile.velocity.y, projectile.velocity.x) - kPi * 0.5f;
+            switch (static_cast<gameplay::ShotVisual>(projectile.visual)) {
+                case gameplay::ShotVisual::Bolt:
+                    break;
+                case gameplay::ShotVisual::Heavy:
+                    size = {1.40f, 2.40f};
+                    break;
+                case gameplay::ShotVisual::Lance:
+                    size = {0.52f, 3.05f};
+                    break;
+                case gameplay::ShotVisual::Mortar:
+                    size = {1.15f, 1.15f};
+                    rotation = 0.0f;
+                    break;
+                case gameplay::ShotVisual::Arc:
+                    size = {0.68f, 1.20f};
+                    break;
+            }
+            renderer::SpriteDraw bolt;
+            bolt.position = projectile.position;
+            bolt.size = size;
+            bolt.rotation = rotation;
+            bolt.color = renderer::packRgba(255, 255, 255, 240);
+            bolt.depth = 0.05f;
+            bolt.fx.saturation = 1.1f;
+            bolt.fx.emissive = 0.30f;
+            bolt.fx.pulse = 0.25f;
+            batch_.draw(bolt);
+        }
+        batch_.end();
     }
 }
 
@@ -679,6 +932,12 @@ void GameScene::drawPickups(const renderer::ShaderHandles& shaders, float timeSe
             sprite.color = pickupCoreArt_ ? renderer::packRgba(255, 255, 255, 255)
                                           : renderer::packRgba(225, 246, 255, 245);
             sprite.depth = 0.03f;
+            if (pickupCoreArt_) {
+                sprite.fx.emissive = 0.55f;
+                sprite.fx.pulse = 0.30f;
+                sprite.fx.rimStrength = 0.55f;
+                sprite.fx.rimColor = renderer::packRgba(150, 225, 255, 255);
+            }
             batch_.draw(sprite);
         }
         batch_.end();
@@ -719,6 +978,11 @@ void GameScene::drawPickups(const renderer::ShaderHandles& shaders, float timeSe
                 sprite.rotation = spin + pickup.phase;
                 sprite.color = renderer::packRgba(255, 255, 255, 250);
                 sprite.depth = 0.03f;
+                const gameplay::WeaponDef& def = session_.config().weapons.forType(type);
+                sprite.fx.emissive = 0.40f;
+                sprite.fx.pulse = 0.25f;
+                sprite.fx.rimStrength = 0.60f;
+                sprite.fx.rimColor = rgbFrom(def.accent);
                 batch_.draw(sprite);
             }
             batch_.end();
@@ -843,17 +1107,25 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
     if (!ready_) {
         return;
     }
+    batch_.setTimeSeconds(timeSeconds);
 
     background_.render(renderer::Renderer::kBackgroundView, shaders, timeSeconds, camera.aspect(),
                        1.0f, 1.0f);
 
-    // Ships (alpha blended).
-    batch_.begin(renderer::Renderer::kWorldView, shaders, shipTexture_,
-                 renderer::BlendMode::Alpha);
+    // Ships (alpha blended): per-slot art texture (P1 cyan Raptor, P2 amber
+    // Raptor), with the shared procedural texture as the fallback.
     for (int index = 0; index < session_.playerCount(); ++index) {
-        drawShip(session_.player(index), timeSeconds);
+        const gameplay::Player& player = session_.player(index);
+        if (!player.isAlive()) {
+            continue;
+        }
+        const bool art = shipArt_[static_cast<std::size_t>(index)];
+        batch_.begin(renderer::Renderer::kWorldView, shaders,
+                     art ? shipTextures_[static_cast<std::size_t>(index)] : shipTexture_,
+                     renderer::BlendMode::Alpha);
+        drawShip(player, timeSeconds);
+        batch_.end();
     }
-    batch_.end();
 
     // Pickups (alpha blended, above ships and enemies).
     drawPickups(shaders, timeSeconds);
@@ -861,8 +1133,8 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
     // Enemies, grouped per archetype texture.
     drawEnemies(shaders);
 
-    // Shield/overdrive halos, pickup glows, enemy hit flashes, projectiles and
-    // enemy shots (additive).
+    // Additive glow layer: shield/overdrive halos, pickup glows, enemy hit
+    // flashes, soft halos behind enemy eggs and procedural projectile fallbacks.
     batch_.begin(renderer::Renderer::kWorldView, shaders, glowTexture_,
                  renderer::BlendMode::Additive);
     for (int index = 0; index < session_.playerCount(); ++index) {
@@ -875,7 +1147,8 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
         }
         renderer::SpriteDraw flash;
         flash.position = enemy.position;
-        const float size = enemyDrawSize(enemy.archetype) * 1.5f;
+        const bool art = enemyArt_[static_cast<std::size_t>(enemy.archetype)];
+        const float size = enemyDrawSize(enemy.archetype, art) * 1.5f;
         flash.size = {size, size};
         const float strength = std::clamp(enemy.hitFlash / 0.12f, 0.0f, 1.0f);
         flash.color =
@@ -883,10 +1156,28 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
         flash.depth = 0.04f;
         batch_.draw(flash);
     }
-    for (const gameplay::Projectile& projectile : session_.projectiles().projectiles()) {
-        if (!projectile.alive) {
+    for (const gameplay::EnemyShot& shot : session_.enemyShots().shots()) {
+        if (!shot.alive || !enemyEggArt_[static_cast<std::size_t>(shot.archetype)]) {
             continue;
         }
+        // Soft accent halo behind the egg so the projectile feeds the bloom chain.
+        const auto archetype = static_cast<gameplay::EnemyArchetype>(shot.archetype);
+        renderer::SpriteDraw halo;
+        halo.position = shot.position;
+        halo.size = {1.15f, 1.15f};
+        const std::uint32_t accent = enemyRgb(archetype);
+        halo.color = renderer::packRgba(static_cast<std::uint8_t>((accent >> 0) & 0xFFu),
+                                        static_cast<std::uint8_t>((accent >> 8) & 0xFFu),
+                                        static_cast<std::uint8_t>((accent >> 16) & 0xFFu), 90);
+        halo.depth = 0.065f;
+        batch_.draw(halo);
+    }
+    for (const gameplay::Projectile& projectile : session_.projectiles().projectiles()) {
+        if (!projectile.alive ||
+            playerBoltArt_[static_cast<std::size_t>(std::clamp(projectile.owner, 0, 1))]) {
+            continue;
+        }
+        // Procedural fallback for players whose bolt art is missing.
         const PlayerVisuals visuals = visualsFor(projectile.owner);
         glm::vec2 boltSize{0.6f, 1.35f};
         glm::vec2 coreSize{0.28f, 0.7f};
@@ -929,8 +1220,11 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
         core.depth = 0.06f;
         batch_.draw(core);
     }
-    drawEnemyShots();
     batch_.end();
+
+    // Enemy shots (delivered egg art, alpha blended) and player bolt art (additive).
+    drawEnemyShots(shaders);
+    drawPlayerBolts(shaders);
 
     particles_.render(batch_, renderer::Renderer::kWorldView, shaders, glowTexture_,
                       renderer::BlendMode::Additive);

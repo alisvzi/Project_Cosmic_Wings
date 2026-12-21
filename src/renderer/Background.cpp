@@ -1,5 +1,7 @@
 #include "renderer/Background.h"
 
+#include "core/Log.h"
+
 #include <bgfx/bgfx.h>
 
 namespace cw::renderer {
@@ -76,7 +78,39 @@ void Background::shutdown() noexcept {
         bgfx::destroy(bgfx::IndexBufferHandle{indexBuffer_});
         indexBuffer_ = 0xFFFF;
     }
+    for (Texture& layer : layers_) {
+        layer.destroy();
+    }
+    parallaxReady_ = false;
     initialized_ = false;
+}
+
+bool Background::loadParallaxLayers(const std::array<std::filesystem::path, 3>& layerPaths,
+                                    std::string* errorOut) {
+    static const char* kNames[3] = {"far", "mid", "near"};
+    for (Texture& layer : layers_) {
+        layer.destroy();
+    }
+    parallaxReady_ = false;
+    for (std::size_t i = 0; i < layers_.size(); ++i) {
+        std::string layerError;
+        if (!layers_[i].loadFromFile(layerPaths[i], &layerError)) {
+            for (Texture& layer : layers_) {
+                layer.destroy();
+            }
+            setError(errorOut, std::string("parallax layer ") + kNames[i] + " failed: " +
+                                   layerError);
+            return false;
+        }
+        core::Log::info("renderer",
+                        std::string("parallax layer ") + kNames[i] + ": " +
+                            layerPaths[i].generic_string() + " (" +
+                            std::to_string(layers_[i].width()) + "x" +
+                            std::to_string(layers_[i].height()) + ", " +
+                            std::to_string(layers_[i].mipLevels()) + " mips)");
+    }
+    parallaxReady_ = true;
+    return true;
 }
 
 void Background::render(std::uint8_t viewId, const ShaderHandles& shaders, float timeSeconds,
@@ -84,11 +118,23 @@ void Background::render(std::uint8_t viewId, const ShaderHandles& shaders, float
     if (!initialized_) {
         return;
     }
-    const float params[4] = {timeSeconds, aspect, starSpeed, nebulaIntensity};
-    bgfx::setUniform(bgfx::UniformHandle{shaders.bgParamsUniform}, params);
     bgfx::setVertexBuffer(0, bgfx::VertexBufferHandle{vertexBuffer_});
     bgfx::setIndexBuffer(bgfx::IndexBufferHandle{indexBuffer_});
     bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
+    if (parallaxReady_ && shaders.parallaxProgram != 0xFFFF) {
+        const float params[4] = {timeSeconds, aspect, starSpeed, 0.0f};
+        bgfx::setUniform(bgfx::UniformHandle{shaders.parallaxParamsUniform}, params);
+        bgfx::setTexture(0, bgfx::UniformHandle{shaders.farLayerUniform},
+                         bgfx::TextureHandle{layers_[0].id()});
+        bgfx::setTexture(1, bgfx::UniformHandle{shaders.midLayerUniform},
+                         bgfx::TextureHandle{layers_[1].id()});
+        bgfx::setTexture(2, bgfx::UniformHandle{shaders.nearLayerUniform},
+                         bgfx::TextureHandle{layers_[2].id()});
+        bgfx::submit(viewId, bgfx::ProgramHandle{shaders.parallaxProgram});
+        return;
+    }
+    const float params[4] = {timeSeconds, aspect, starSpeed, nebulaIntensity};
+    bgfx::setUniform(bgfx::UniformHandle{shaders.bgParamsUniform}, params);
     bgfx::submit(viewId, bgfx::ProgramHandle{shaders.backgroundProgram});
 }
 

@@ -16,6 +16,23 @@ enum class BlendMode {
     Additive,
 };
 
+/// Per-sprite graphical effects evaluated in fs_sprite (see the shader for
+/// the channel layout). All fields default to a neutral, no-op pass-through,
+/// so a SpriteDraw without fx renders exactly like the original sprite shader.
+/// The values travel as extra vertex attributes, so mixing FX sprites in one
+/// batch does not break batching.
+struct SpriteFx {
+    float posterize = 0.0f;     // 0 = off, else luminance bands (2..8) for a cel/flat look
+    float saturation = 1.0f;    // 1 = unchanged
+    float emissive = 0.0f;      // bright-pixel self-illumination (feeds the bloom chain)
+    float rimStrength = 0.0f;   // neon inner-edge outline strength
+    float scrollU = 0.0f;       // UV scroll U per second (energy flow, parallax)
+    float scrollV = 0.0f;       // UV scroll V per second
+    float dissolve = 0.0f;      // 0 = solid, 1 = fully dissolved (hot burn edge)
+    float pulse = 0.0f;         // emissive pulse amplitude
+    std::uint32_t rimColor = 0xFFFFFFFFu;  // packed rim/burn colour (alpha = tint)
+};
+
 /// One textured, coloured quad submitted to a SpriteBatch.
 struct SpriteDraw {
     glm::vec2 position{0.0f, 0.0f};  // centre in world units
@@ -25,6 +42,7 @@ struct SpriteDraw {
     glm::vec2 uvMax{1.0f, 1.0f};     // bottom-right UV
     std::uint32_t color = 0xFFFFFFFFu;  // packed 0xAABBGGRR (vertex tint)
     float depth = 0.0f;                 // world-space z
+    SpriteFx fx{};                      // optional per-sprite graphical FX
 };
 
 /// Packs an RGBA colour into the byte order bgfx vertex colour attributes use
@@ -60,6 +78,8 @@ public:
     void begin(std::uint8_t viewId, const ShaderHandles& shaders, const Texture& texture,
                BlendMode blend = BlendMode::Alpha);
     void draw(const SpriteDraw& sprite);
+    /// Time in seconds used by time-driven sprite FX (UV scroll, pulse).
+    void setTimeSeconds(float seconds) noexcept { timeSeconds_ = seconds; }
     /// Flushes pending quads and closes the batch.
     void end();
 
@@ -76,6 +96,9 @@ private:
         float u;
         float v;
         std::uint32_t color;
+        float fx0[4];      // TEXCOORD1: posterize, saturation, emissive, rimStrength
+        float fx1[4];      // TEXCOORD2: scrollU, scrollV, dissolve, pulse
+        std::uint32_t fxColor;  // COLOR1: rim / burn colour
     };
 
     std::uint16_t indexBuffer_ = 0xFFFF;
@@ -86,6 +109,9 @@ private:
     std::uint8_t viewId_ = 0;
     ShaderHandles shaders_{};
     std::uint16_t textureId_ = Texture::kInvalidId;
+    int textureWidth_ = 1;
+    int textureHeight_ = 1;
+    float timeSeconds_ = 0.0f;
     BlendMode blend_ = BlendMode::Alpha;
     bool drawing_ = false;
     bool initialized_ = false;
