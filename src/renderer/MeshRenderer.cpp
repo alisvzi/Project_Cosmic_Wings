@@ -169,10 +169,28 @@ void MeshRenderer::render(std::uint8_t viewId, const ShaderHandles& shaders,
             }
             const assets::Mesh& mesh = asset.meshes()[static_cast<std::size_t>(primitiveIndex)];
 
-            const float color[4] = {mesh.baseColor.r, mesh.baseColor.g, mesh.baseColor.b,
-                                    mesh.baseColor.a};
-            const float emissive[4] = {mesh.emissive.r, mesh.emissive.g, mesh.emissive.b,
-                                       params.emissiveGain};
+            // Meshes without a paint-colour channel take their gloss from the
+            // material roughness (u_meshColor.a); authored paint meshes keep
+            // their per-vertex gloss (COLOR_0.a) and pass a neutral 1.0.
+            glm::vec3 baseRgb = glm::vec3(mesh.baseColor);
+            glm::vec3 emRgb = mesh.emissive;
+            // Trim and lamp materials follow the player accent colour, so P2's
+            // Raptor gets amber strips and lamps instead of P1's cyan.
+            const bool accentTint =
+                params.accent.w > 0.5f &&
+                (mesh.materialName.rfind("Blue_", 0) == 0 ||
+                 mesh.materialName.rfind("Lamp_", 0) == 0);
+            if (accentTint) {
+                const float basePeak = std::max({baseRgb.r, baseRgb.g, baseRgb.b});
+                const float emPeak = std::max({emRgb.r, emRgb.g, emRgb.b});
+                baseRgb = glm::vec3(params.accent) * basePeak;
+                emRgb = glm::vec3(params.accent) * emPeak;
+            }
+            const float gloss = mesh.hasVertexColor
+                                    ? 1.0f
+                                    : std::clamp(1.0f - mesh.roughness, 0.0f, 1.0f);
+            const float color[4] = {baseRgb.r, baseRgb.g, baseRgb.b, gloss};
+            const float emissive[4] = {emRgb.r, emRgb.g, emRgb.b, params.emissiveGain};
             const glm::mat4 model = rootTransform * node.worldMatrix;
             bgfx::setTransform(&model[0][0]);
             bgfx::setUniform(bgfx::UniformHandle{shaders.meshColorUniform}, color);

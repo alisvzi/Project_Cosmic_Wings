@@ -119,18 +119,32 @@ Do not use unlicensed assets in a distributable build.
   `GameScene` now prefers the 256 px rasters (`_256.png`) and logs
   `loaded sprite art: ... (256x256, 9 mips)`.
 
-### Player Raptor 3D model — `assets/models/player_raptor.gltf`
-- The player ship is a real 3D mesh (637 vertices, 634 triangles, 3 primitives)
-  generated deterministically by `python tools/make_raptor_mesh.py` in the
-  style of the `player_raptor` sprite art: chined fuselage loft, glossy bubble
-  canopy, delta wings with accent leading-edge bevels, inset panels and lit
-  strips, twin engine pods with glowing vents/nozzles, canted tail fins with
-  blinking tip strips, slotted hull vents, spine chevrons and a dark nose
-  barrel. Authored in world units (nose +Y, right +X, top +Z) with embedded
-  base64 buffer; materials `hull`, `glass` (never emissive) and `lamp`
-  (`emissiveFactor` 1,1,1, tinted per player by the accent colour in
-  `fs_mesh`). `GameScene` renders it as the player ship and falls back to the
-  2D Raptor sprite (with its lamp map) if the file is missing.
+### Player Raptor 3D model — `assets/models/player_raptor.glb` (TD-030)
+- The player ship is a Blender-authored, high-detail 3D mesh: 19 named parts,
+  86 primitives, 33,352 triangles, 15 PBR materials (1.89 MB GLB). It follows
+  the `player_raptor` SVG art: bevelled layered hull plates, faceted almond
+  glass canopy in a raised dark frame, delta wings with pale leading-edge
+  bevels, cyan light strips, inset panels, service seams, wingtip lamps, twin
+  outrigger pods, hollow twin nozzles with turbine vanes, swept tail fins,
+  vent slats, spine chevrons and bolted greebles. Colours live in the
+  materials (hull steel `#91A9C0 → #202936`, bevel `#D1E1F0`, cyan trim,
+  four glass tones, three emissive lamp materials); `Blue_*` and `Lamp_*`
+  materials are re-tinted to the player accent colour at draw time.
+- Reproduce in three steps:
+  1. `blender -b --factory-startup --python tools/make_raptor_blender.py`
+     (Blender 4.x; `RAPTOR_OUTPUT_DIR` selects the output directory) builds
+     the model, exports `player_raptor.glb` (glTF Y-up) and renders the
+     4-view studio sheet `raptor_4view_sheet.png`.
+  2. `python tools/prep_raptor_glb.py [src.glb] [dest.glb]` rotates every
+     POSITION/NORMAL accessor by +90° about X — `(x, y, z) → (x, −z, y)` —
+     from glTF Y-up (nose −Z) into engine mesh space (nose +Y, up +Z, right
+     +X) and writes `assets/models/player_raptor.glb`.
+  3. `GameScene::loadShipModel()` loads the committed `.glb`; a missing or
+     invalid file logs a warning and falls back to the 2D Raptor sprite
+     (with its lamp map). Blender is not a build dependency.
+- Meshes without `COLOR_0` take their gloss from the material roughness
+  (`1 − roughnessFactor`, passed in `u_meshColor.a`); meshes with authored
+  paint colours keep the per-vertex gloss (`COLOR_0.a`).
 
 ### Lamp maps — `tools/make_lamp_masks.py`
 - Generates `assets/art/png/<stem>_lamps_512.png` for the player Raptor
@@ -186,7 +200,7 @@ Do not use unlicensed assets in a distributable build.
 |---|---|---|
 | Sprite | `vs_sprite` + `fs_sprite` | Textured, tinted quads via `SpriteBatch` (alpha or additive, premultiplied output) with per-sprite FX: posterize, saturation, lamp-map-restricted emissive + pulse, alpha-edge neon rim, UV scroll, dissolve with burn edge, pseudo-3D bank/pitch/perspective with diffuse shade + specular glint, and blinking hull lamps (masked by `s_texLamp`) |
 | Background | `vs_fullscreen` + `fs_starfield` | Procedural starfield + nebula fullscreen quad in clip space |
-| Mesh | `vs_mesh` + `fs_mesh` | glTF meshes with base color, material texture, vertex paint + gloss, key light + hemisphere ambient, optional cel bands, Blinn-Phong gloss specular, fresnel rim, player accent tint and emissive lamps with pulse/blink |
+| Mesh | `vs_mesh` + `fs_mesh` | glTF meshes with base color, material texture, vertex paint + gloss (or material roughness gloss), key light + hemisphere ambient, optional cel bands, Blinn-Phong gloss specular, fresnel rim, player accent tint and emissive lamps with pulse/blink |
 | Bloom prefilter | `vs_fullscreen` + `fs_bloom_prefilter` | Half-resolution bright-pass of the scene target with a soft-knee threshold → bloom level 0 (HDR when the targets are RGBA16F) |
 | Bloom downsample | `vs_fullscreen` + `fs_bloom_downsample` | 13-tap tent downsample, each level half the previous (levels 1–4) |
 | Bloom upsample | `vs_fullscreen` + `fs_bloom_upsample` | 3×3 tent upsample of the next smaller level, combined with the current level's downsample target (levels 3 → 0, 4 passes) |
@@ -209,10 +223,11 @@ batch has none and the flag is 0).
 `fs_parallax` uses `u_parallaxParams = (time, aspect, drift scale, 0)` and
 samplers `s_farLayer`, `s_midLayer`, `s_nearLayer`.
 
-**Mesh shading channels (TD-029):** `vs_mesh` passes `a_color0` (paint rgb,
+**Mesh shading channels (TD-029 / TD-030):** `vs_mesh` passes `a_color0` (paint rgb,
 gloss alpha) as `v_color0` and `a_color1` (accent tint weight, lamp blink
 weight, blink phase, emissive pulse weight) as `v_accent : COLOR2`.
-`fs_mesh` uniforms: `u_meshColor` (material base), `u_lightDir` (xyz key
+`fs_mesh` uniforms: `u_meshColor` (material base rgb, gloss multiplier a),
+`u_lightDir` (xyz key
 light, w ambient), `u_meshEmissive` (material emissive rgb, gain),
 `u_meshParams` (rim rgb, strength), `u_meshParams2` (time, blink strength,
 cel bands, specular gain), `u_meshAccent` (accent rgb, tint strength).

@@ -4,7 +4,8 @@ $input v_normal, v_texcoord0, v_color0, v_accent
 
 SAMPLER2D(s_texColor, 0);
 
-// rgb = material base color multiplier, a = material alpha
+// rgb = material base color multiplier, a = gloss multiplier (material
+// roughness for meshes without a paint-colour channel, 1.0 otherwise)
 uniform vec4 u_meshColor;
 // xyz = world-space direction towards the light, w = ambient factor
 uniform vec4 u_lightDir;
@@ -54,8 +55,9 @@ void main()
     vec3 color = paint * light;
 
     // Specular: Blinn-Phong against the orthographic view axis (+Z towards the
-    // camera); the vertex gloss channel sets tightness and strength.
-    float gloss = clamp(v_color0.a, 0.0, 1.0);
+    // camera); the vertex gloss channel (or material roughness) sets tightness
+    // and strength.
+    float gloss = clamp(v_color0.a * u_meshColor.a, 0.0, 1.0);
     vec3 view = vec3(0.0, 0.0, 1.0);
     vec3 halfVec = normalize(l + view);
     float ndh = max(dot(n, halfVec), 0.0);

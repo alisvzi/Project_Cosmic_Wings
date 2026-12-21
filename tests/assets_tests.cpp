@@ -225,6 +225,31 @@ TEST(GltfAsset, ReadsEmissiveAndAccentChannels) {
     EXPECT_NEAR(mesh.emissive.g, 1.0f, kEpsilon);
     EXPECT_NEAR(mesh.emissive.b, 0.5f, kEpsilon);
     EXPECT_FLOAT_EQ(mesh.baseColor.r, 0.1f);
+    EXPECT_TRUE(mesh.hasVertexColor);
+}
+
+TEST(GltfAsset, MaterialRoughnessFeedsGlossWhenNoVertexColors) {
+    std::string json = makeTriangleGltf();
+    GltfAsset plain;
+    std::string error;
+    ASSERT_TRUE(plain.loadFromMemory(json.data(), json.size(), nullptr, &error)) << error;
+    ASSERT_EQ(plain.meshes().size(), 1u);
+    // No COLOR_0 channel: gloss comes from the material roughness (default 1).
+    EXPECT_FALSE(plain.meshes()[0].hasVertexColor);
+    EXPECT_FLOAT_EQ(plain.meshes()[0].roughness, 1.0f);
+
+    const std::string needle =
+        "\"pbrMetallicRoughness\": {\"baseColorFactor\": [0.2, 0.4, 0.6, 1.0]}";
+    const std::size_t pos = json.find(needle);
+    ASSERT_NE(pos, std::string::npos);
+    json.replace(pos, needle.size(),
+                 "\"pbrMetallicRoughness\": {\"baseColorFactor\": [0.2, 0.4, 0.6, 1.0], "
+                 "\"roughnessFactor\": 0.25}");
+    GltfAsset rough;
+    ASSERT_TRUE(rough.loadFromMemory(json.data(), json.size(), nullptr, &error)) << error;
+    ASSERT_EQ(rough.meshes().size(), 1u);
+    EXPECT_NEAR(rough.meshes()[0].roughness, 0.25f, kEpsilon);
+    EXPECT_FALSE(rough.meshes()[0].hasVertexColor);
 }
 
 TEST(GltfAsset, EvaluatesLoopingTranslationAnimation) {

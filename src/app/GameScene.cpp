@@ -443,10 +443,10 @@ bool GameScene::createTextures(std::string* errorOut) {
 }
 
 bool GameScene::loadShipModel() {
-    const std::filesystem::path path = findAssetPath("assets/models/player_raptor.gltf");
+    const std::filesystem::path path = findAssetPath("assets/models/player_raptor.glb");
     if (path.empty()) {
         core::Log::warn(kLogCategory,
-                        "player ship model assets/models/player_raptor.gltf not found; using 2D sprite");
+                        "player ship model assets/models/player_raptor.glb not found; using 2D sprite");
         return false;
     }
     std::string error;
@@ -899,7 +899,9 @@ void GameScene::drawShipMesh(const renderer::ShaderHandles& shaders, const gamep
     params.rimColor = glm::vec4(accent.r, accent.g, accent.b, overdrive ? 0.65f : 0.30f);
     params.emissiveGain = overdrive ? 2.4f : 1.55f;
     params.blinkStrength = overdrive ? 1.0f : 0.75f;
-    params.celBands = 5.0f;
+    // The Blender-built Raptor has bevelled hard-surface detail, so keep the
+    // lighting smooth; the cel bands are reserved for the flatter fallback mesh.
+    params.celBands = 0.0f;
     params.specularGain = 1.0f;
     params.timeSeconds = timeSeconds;
     shipMeshRenderer_.render(renderer::Renderer::kWorldView, shaders, shipModel_,

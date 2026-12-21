@@ -3,13 +3,14 @@
 Automated tests live here and are built by CMake when GoogleTest is available
 (`find_package(GTest CONFIG QUIET)`).
 
-Current suites (124 tests total):
+Current suites (125 tests total):
 - `core_tests.cpp` (9) — Config defaults/load/save/malformed JSON, FixedTimestep
   stepping/cap/negative delta, WallClock monotonicity, Log level setter.
-- `assets_tests.cpp` (6) — glTF loading (meshes, node hierarchy, materials, data
+- `assets_tests.cpp` (7) — glTF loading (meshes, node hierarchy, materials, data
   URIs), COLOR_0 gloss / COLOR_1 accent channels and emissiveFactor (with
-  KHR_materials_emissive_strength), looping/step/cubic-spline/slerp animation
-  evaluation, malformed input.
+  KHR_materials_emissive_strength), material roughness feeding gloss when no
+  vertex colours exist, looping/step/cubic-spline/slerp animation evaluation,
+  malformed input.
 - `renderer_tests.cpp` (23) — `Camera2D` playfield/aspect/pixel-NDC conventions,
   deterministic `ParticleSystem` emission/update/expiry/pool capacity,
   `SpriteBatch` packed colour order, mip chain, text density, post-processing
@@ -57,10 +58,10 @@ Current suites (124 tests total):
   volume, polyphony recycling and invalid input handling; output clamping when
   voices stack; safe behaviour while uninitialized.
 
-Status (2026-12-22): `ctest --preset windows-mingw` passes **124/124** (GCC 16.2.0,
+Status (2026-12-22): `ctest --preset windows-mingw` passes **125/125** (GCC 16.2.0,
 SDL3 3.4.22, bgfx 1.178.9690 D3D12, FreeType 2.15.0, HarfBuzz 15.2.0,
 FriBidi 1.0.18). The `windows-vcpkg` / Visual Studio path has not been run.
-See `docs/TECHNICAL_DECISIONS.md` TD-011–029.
+See `docs/TECHNICAL_DECISIONS.md` TD-011–030.
 
 Run after building:
 ```powershell

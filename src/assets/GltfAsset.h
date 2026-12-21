@@ -34,6 +34,12 @@ struct Mesh {
     glm::vec4 baseColor{1.0f, 1.0f, 1.0f, 1.0f};
     /// Material emissive factor (rgb, scaled by KHR_materials_emissive_strength).
     glm::vec3 emissive{0.0f, 0.0f, 0.0f};
+    /// Material roughness factor (0 = mirror, 1 = matte). Used as the gloss
+    /// source for meshes that carry no COLOR_0 vertex channel.
+    float roughness = 1.0f;
+    /// True when the primitive provides a COLOR_0 accessor (paint colour in
+    /// rgb, gloss in a). Authored paint-colour meshes override roughness.
+    bool hasVertexColor = false;
     int materialIndex = -1;
     int sourceMeshIndex = -1;
     bool hasTexture = false;

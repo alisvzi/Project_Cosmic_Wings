@@ -154,6 +154,7 @@ bool importCgltf(cgltf_data* parsed, ImportOutput* out, std::string* errorOut) {
                 cgltf_find_accessor(&primitive, cgltf_attribute_type_color, 0);
             const cgltf_accessor* accentAccessor =
                 cgltf_find_accessor(&primitive, cgltf_attribute_type_color, 1);
+            mesh.hasVertexColor = colorAccessor != nullptr;
 
             mesh.vertices.resize(positionAccessor->count);
             for (cgltf_size v = 0; v < positionAccessor->count; ++v) {
@@ -216,6 +217,7 @@ bool importCgltf(cgltf_data* parsed, ImportOutput* out, std::string* errorOut) {
                     mesh.baseColor = glm::vec4(factor[0], factor[1], factor[2], factor[3]);
                     mesh.hasTexture =
                         material.pbr_metallic_roughness.base_color_texture.texture != nullptr;
+                    mesh.roughness = material.pbr_metallic_roughness.roughness_factor;
                 }
                 mesh.emissive = glm::vec3(material.emissive_factor[0],
                                           material.emissive_factor[1],
