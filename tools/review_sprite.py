@@ -123,6 +123,28 @@ MANIFEST = {
     "fx_final_emitter_charge.svg": (128, "#FF942B"),
     "fx_final_beam_aperture.svg": (256, "#77749D"),
     "fx_final_radial_charge.svg": (512, "#FF942B"),
+    # Stellar Heart remaining pieces (P1 tail + P2) and the ten campaign map
+    # destination nodes (Document #1 chapter nodes, 256x256 each).
+    "fx_final_compression.svg": (512, "#FFC443"),
+    "fx_final_anchor_charge.svg": (128, "#FF942B"),
+    "fx_final_attack_origin.svg": (128, "#FF942B"),
+    "fx_final_debris_large_a.svg": (256, "#77749D"),
+    "fx_final_debris_large_b.svg": (256, "#77749D"),
+    "fx_final_stellar_point.svg": (128, "#FFC443"),
+    "fx_final_debris_small_a.svg": (128, "#77749D"),
+    "fx_final_debris_small_b.svg": (128, "#77749D"),
+    "fx_final_release_secondary.svg": (512, "#FFC443"),
+    "fx_final_residual_energy.svg": (256, "#AB91FF"),
+    "map_vesper_reach.svg": (256, "#284E7A"),
+    "map_nymora.svg": (256, "#176256"),
+    "map_kharos_drift.svg": (256, "#70402E"),
+    "map_velith_crown.svg": (256, "#593B84"),
+    "map_shatterveil.svg": (256, "#43566B"),
+    "map_ossyra.svg": (256, "#285966"),
+    "map_theryn_forge.svg": (256, "#773326"),
+    "map_elaris_scar.svg": (256, "#702F71"),
+    "map_caelith_gate.svg": (256, "#73502B"),
+    "map_aurevex.svg": (256, "#A84D21"),
 }
 
 # Assets that are deliberately asymmetric or are registered overlays: the
@@ -199,6 +221,27 @@ ASYMMETRIC = {
     "fx_final_emitter_charge.svg",
     "fx_final_beam_aperture.svg",
     "fx_final_radial_charge.svg",
+    # Stellar Heart remaining pieces and the campaign map nodes.
+    "fx_final_compression.svg",
+    "fx_final_anchor_charge.svg",
+    "fx_final_attack_origin.svg",
+    "fx_final_debris_large_a.svg",
+    "fx_final_debris_large_b.svg",
+    "fx_final_stellar_point.svg",
+    "fx_final_debris_small_a.svg",
+    "fx_final_debris_small_b.svg",
+    "fx_final_release_secondary.svg",
+    "fx_final_residual_energy.svg",
+    "map_vesper_reach.svg",
+    "map_nymora.svg",
+    "map_kharos_drift.svg",
+    "map_velith_crown.svg",
+    "map_shatterveil.svg",
+    "map_ossyra.svg",
+    "map_theryn_forge.svg",
+    "map_elaris_scar.svg",
+    "map_caelith_gate.svg",
+    "map_aurevex.svg",
 }
 
 FORBIDDEN_TAGS = {"text", "tspan", "image", "script", "foreignObject", "iframe"}

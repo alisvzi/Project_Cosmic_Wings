@@ -245,14 +245,27 @@ canvases:
 | `fx_final_emitter_charge.svg` | 128 | Localized firing-source charge: glowing radial `charge` node in a steel ring mount with two lilac side sockets and `spill` glow | alloy + `#FFE171` `#FF942B` `#FFFDF2` |
 | `fx_final_beam_aperture.svg` | 256 | Major directed beam preparation: downward aperture housing (steel arch with lilac inner channel) emitting a gold cone with white throat (`frame`, `beam`, `flare`) | alloy + `#FFF8D7` `#FFE171` `#FF942B` |
 | `fx_final_radial_charge.svg` | 512 (overlay) | Radial attack preparation: concentric thin gold rings and radial ticks spreading from the centre (bbox 56,55–456,456) with a soft radial `field` glow | `#FF942B` `#FFC443` `#FFE171` `#FFF1A1` |
+| `fx_final_compression.svg` | 512 (overlay) | Core compression presentation: concentric contracting energy bands and inward-curving ribbons around the central cavity (bbox 124,123–388,388), radial `field` glow, swirling `stream`/`mass` lobes; transparent outside the inner ring | `#FFC443` `#FF942B` `#FFE171` `#FFF8D7` `#FFFDF2` `#E96B25` `#B84920` |
+| `fx_final_anchor_charge.svg` | 128 | Active mechanical emitter preparation: gold-white radial `charge` node in a dark hexagonal anchor mount (alloy housing, lilac slot, steel side cheeks, four bolts) | alloy + `#FFB73E` `#FF942B` `#FFE171` `#FFF8CF` `#FFFDF2` |
+| `fx_final_attack_origin.svg` | 128 ↓ | Energy projectile emission point: dark mechanical muzzle ring (steel housing, lilac slot, two lower jaws) with a downward teardrop jet (`jet` gradient) and white core, pointing DOWN | alloy + `#FF942B` `#FFE171` `#FFF1A1` `#FFFDF2` |
+| `fx_final_debris_large_a.svg` | 256 | Large curved structural fragment: curved violet alloy hull arc (`plate`, `rail`) with layered plates, a purple conduit arc, torn heated break edge (`hot`) and two bent conduit stubs | alloy + `#8065D9` `#AB91FF` `#D5C5FF` + `#B94B29` `#F9792D` `#FFDA59` |
+| `fx_final_debris_large_b.svg` | 256 | Broken anchor fragment: angular mechanical block (hexagonal core housing with a purple-lit socket, armour plates, side cheek) with a torn heated lower-right break, trailing cable stub and bolts | alloy + `#8065D9` `#AB91FF` + `#B94B29` `#F9792D` `#FFDA59` |
+| `fx_final_stellar_point.svg` | 128 | Maximum compression point: tiny intense white-gold point (`point` radial, white core, gold rim) with a soft radial `aura` and two specular arcs | `#FFFDF2` `#FFF1A1` `#FFE171` `#FFC443` `#FF942B` |
+| `fx_final_debris_small_a.svg` | 128 | Small dark mechanical debris chip: compact faceted violet-grey alloy plate chunk with layered plates, recessed slot, torn edge and two rivets | `#77749D` `#5D587F` `#48436D` `#302B50` `#211E3D` |
+| `fx_final_debris_small_b.svg` | 128 | Heated mechanical debris chip: same chip family with a glowing ember lower edge (`ember`) and two ember cracks | alloy + `#B94B29` `#F9792D` `#FFDA59` |
+| `fx_final_release_secondary.svg` | 512 (overlay) | Softer secondary release ring: thin amber ring (r ≈ 211–219) with a low-opacity radial `wave`, broken arc highlights, uneven fragments and small dots; clearly dimmer than `fx_final_energy_ring` | `#FF942B` `#FFC443` |
+| `fx_final_residual_energy.svg` | 256 | Dissipating stellar energy: faint pale violet and amber wisps forming a loose spiral, very low opacity, sparse motes, no bright core | `#AB91FF` `#FFC443` |
 
-Stellar Heart-art notes: Batch 6 delivered **34 of the 44 assets of §14.8 — all 21 P0 files plus
-13 P1 files** (`boss_final_core_critical`, `boss_final_inner_lock`, `boss_final_lock_damaged`,
+Stellar Heart-art notes: Batch 6 delivered 34 of the 44 assets of §14.8 (all 21 P0 + 13 P1) and
+**Batch 7 delivered the remaining 10 (6 P1 + 4 P2), so the Stellar Heart set is complete
+(44/44; P0 21 / P1 19 / P2 4; canvases 512² × 28, 256² × 5, 128² × 11)** — no name deviation in
+either batch. Batch 6 files: all 21 P0 files plus
+`boss_final_core_critical`, `boss_final_inner_lock`, `boss_final_lock_damaged`,
 `boss_final_socket_burned`, `fx_final_shell_cracks_a/b/c`, `fx_final_inner_frame_damage`,
 `fx_final_conduit_failure`, `fx_final_molten_edges`, `fx_final_plasma_prominence_a/b`,
-`fx_final_plasma_leak`); the canvas split is 512² × 26, 256² × 2 (`fx_final_beam_aperture`,
-`fx_final_plasma_leak`), 128² × 6 (five locks + `fx_final_emitter_charge`), exactly as tabulated in
-§14.8. `boss_final.svg` is the flattened intact reference composition (it already bakes the ring,
+`fx_final_plasma_leak`; Batch 7 files: `fx_final_compression`, `fx_final_anchor_charge`,
+`fx_final_attack_origin`, `fx_final_debris_large_a/b`, `fx_final_stellar_point`,
+`fx_final_debris_small_a/b`, `fx_final_release_secondary`, `fx_final_residual_energy`. `boss_final.svg` is the flattened intact reference composition (it already bakes the ring,
 7 clamps, 6 rotated anchors, heart, shells, lower aperture and both rear prominences); the modular
 layers rebuild the same assembly. Stack (back to front, following §14.8 "Recommended rendering
 order"): `boss_final_stellar_body` → `fx_final_plasma_ribbon_a/b` → `boss_final_core` (or
@@ -289,7 +302,53 @@ inner frame/lock, closed/broken lock, beam aperture), gold `#FFC443` (stellar bo
 ring, prominences), hot orange `#FF942B` (exposed/critical core, open/damaged lock, ribbons,
 plasma leak, emitter and radial charge), crack glow `#F9792D` (shell cracks, inner frame damage,
 molten edges), conduit `#8065D9` (conduit failure) and burnt orange `#B94B29`
-(`boss_final_socket_burned`).
+(`boss_final_socket_burned`). Batch 7 checks (composites in `build-mingw/artcheck/`):
+`combo_boss_final_compression.png` — `fx_final_compression` over `boss_final` sits centred on the
+heart, stays inside the containment ring (outer shells untouched) and reads as contracting bands;
+`combo_boss_final_release_secondary.png` — `fx_final_release_secondary` around
+`boss_final_stellar_body` + `boss_final_core_critical` reads as a thin, dimmer amber shockwave;
+`combo_boss_final_debris.png` — the four debris pieces share the violet-alloy + heated-edge
+language (two large curved/anchor wreck pieces, two small chips: dark and ember); the three
+128² telegraph pieces (`combo_fx_final_telegraphs_2x.png`) read as anchor-mounted charge,
+downward muzzle flare (`fx_final_attack_origin` points DOWN) and the white-gold compression
+point. `fx_final_residual_energy` triggers the expected **signature warning** (`#AB91FF` 0.1% vs
+the 2% gate) because the wisps are intentionally very low-opacity (pale violet/amber over
+transparency); accepted as designed. Signature colours added in Batch 7: gold `#FFC443`
+(compression, stellar point, release ring), hot orange `#FF942B` (anchor charge, attack origin),
+alloy `#77749D` (all four debris pieces) and violet `#AB91FF` (residual energy). All 10 new names
+are exempt from the symmetry check (`ASYMMETRIC`).
+
+Phase 6d-2 campaign map art — ten chapter destination nodes (Document #1 chapter nodes; SVGs in
+`assets/art/svg/`, manifest entries and `ASYMMETRIC` exemption in `tools/review_sprite.py`). Each
+file is a standalone 256² canvas: only the destination world artwork, filling ≈ 80–88 % of the
+canvas and centred; navigation brackets, completion markers, route lines and selection effects
+are drawn by the interface at runtime:
+
+| File | Canvas | Role / concept | Key colours |
+| --- | --- | --- | --- |
+| `map_vesper_reach.svg` | 256 | Blue twilight relay world: banded blue planet with a thin tilted relay ring carrying four relay structures, cloud bands, a handful of surface lights and a night-side shade | `#050C20` `#162D59` `#284E7A` `#9BCFFF` |
+| `map_nymora.svg` | 256 | Emerald ocean world: teal-green planet with sweeping translucent turquoise cloud bands, bright cloud crests and soft shadow | `#04171D` `#0B3941` `#176256` `#8CE8CF` |
+| `map_kharos_drift.svg` | 256 | Copper mineral world: dusty copper planet with cracked plate seams, glowing mineral highlights, impact craters and six drifting rock fragments around the disc | `#180F17` `#452536` `#70402E` `#FFD39B` |
+| `map_velith_crown.svg` | 256 | Violet planet with fractured rings: violet world with a broken, tilted ring system (detached arc segments and debris blocks) passing in front of and behind the disc | `#0E0A24` `#30205A` `#593B84` `#D0B5FF` |
+| `map_shatterveil.svg` | 256 | Broken crescent of lunar debris: grey-blue shattered moon forming a broken crescent with craters, a fracture web and a scatter of drifting shards to the right | `#090F19` `#203043` `#43566B` `#BDCEE4` |
+| `map_ossyra.svg` | 256 | Cold industrial world: blue-grey machine planet covered in armour plates, panel seams, a horizontal equatorial conduit and a vertical spine, a central hub port and vent slots | `#07131D` `#173445` `#285966` `#8CE4F4` |
+| `map_theryn_forge.svg` | 256 | Charcoal volcanic world: dark basalt plates separated by a glowing orange fissure network with bright lava pockets and heated rims | `#1A0B12` `#48202B` `#773326` `#FFB578` |
+| `map_elaris_scar.svg` | 256 | Magenta ion fracture: dark magenta world cut diagonally by a bright ionised fracture with branching cracks, a glowing core line and drifting embers | `#120C25` `#392056` `#702F71` `#FFB7E6` |
+| `map_caelith_gate.svg` | 256 | Gold-lit fortified orbit: concentric fortified station/gate — eight radial armour blocks around a segmented gold ring, a dark inner core with an octagonal aperture and four small port slots | `#171018` `#44272B` `#73502B` `#FFE0A1` |
+| `map_aurevex.svg` | 256 | Golden stellar disc with a layered corona: golden star with a bright inner heart, swirling convection bands, asymmetric layered corona flares and a soft radial glow | `#230D14` `#692321` `#A84D21` `#FFE9B5` |
+
+Map-art notes: all ten nodes pass `review_sprite.py` on their 256² canvas, are centred (offsets
+≤ 1.5 px) and keep ≥ 13 px transparent margin; only `map_vesper_reach` (14/29/13/29 px) and
+`map_velith_crown` (19/39/21/39 px) are non-circular because of the relay ring and the tilted
+ring system, which is intended. All ten are exempt from the symmetry check (`ASYMMETRIC`) and
+the signature colours are the mid-tone planet body colour (`#284E7A`, `#176256`, `#70402E`,
+`#593B84`, `#43566B`, `#285966`, `#773326`, `#702F71`, `#73502B`, `#A84D21`; 24–56 % of opaque
+pixels). Composite check `combo_map_nodes.png` (5×2 sheet at 256 px) and
+`combo_map_nodes_64_up.png` (same grid rendered at 64 px): every node is distinguishable at a
+glance — blue relay ring, emerald cloud bands, copper cracked world, violet broken rings, grey
+lunar crescent, teal machine plates, charcoal lava cracks, magenta ion slash, gold octagonal
+gate, golden corona star — none reads as a UI button, a Star Core pickup or a flat sun icon
+(`map_aurevex` has asymmetric layered flares and a dense core); all ten still read at 64 px.
 
 ## 3. SVG production rules (for the authoring model)
 
@@ -472,6 +531,26 @@ Engine constraints to keep in mind when integrating:
 | `fx_final_emitter_charge.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 14 shapes, 3 gradients (`socket`, `charge` radial, `spill` radial), 0 `<use>`, 2,091 bytes; coverage 54.3%; bbox (12,12)–(115,115); margins 12 px all sides; symmetry 99.4% (exempt); centre offset (0.0, 0.0) px; signature `#FF942B` 6.0% | Localized firing-source charge (128²): glowing radial node in a steel ring mount with two lilac side sockets. Reads as a charged emitter at 64 px. |
 | `fx_final_beam_aperture.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 23 shapes, 3 gradients (`frame`, `beam`, `flare` radial), 0 `<use>`, 3,708 bytes; coverage 57.4%; bbox (20,13)–(234,240); margins 20/13/21/15 px; symmetry 99.5% (exempt); centre offset (−0.5, −1.0) px; signature `#77749D` 9.2% | Major directed beam preparation (256²): downward aperture housing (steel arch, lilac inner channel) emitting a gold cone with white throat. Reads as a charged beam aperture pointing DOWN. |
 | `fx_final_radial_charge.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 13 shapes, 1 gradient (`field` radial), 0 `<use>`, 2,197 bytes; coverage 25.3%; bbox (56,55)–(456,456); margins 56/55/55/55 px; symmetry 98.0% (exempt); centre offset (+0.5, 0.0) px; signature `#FF942B` 12.6% | Radial attack preparation: concentric thin gold rings and radial ticks spreading from the centre. Composited over `boss_final` the rings are concentric on the pivot and read as a radial-attack telegraph. |
+| `fx_final_compression.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 25 shapes, 3 gradients (`field`, `mass`, `stream`), 0 `<use>`, 4,549 bytes; coverage 20.8%; bbox (124,123)–(388,388); margins 124/123/123/123 px; symmetry 99.4% (exempt); centre offset (+0.5, 0.0) px; signature gold `#FFC443` 17.9% | Batch 7 (Stellar Heart P1 tail). Core compression presentation: concentric contracting energy bands and inward-curving ribbons around the central cavity, swirling lobes and pale centre. Composited over `boss_final` it sits centred on the heart, stays inside the containment ring (shells untouched) and reads as contracting bands. |
+| `fx_final_anchor_charge.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 33 shapes, 3 gradients (`alloy`, `socket` radial, `charge` radial), 0 `<use>`, 3,626 bytes; coverage 58.7%; bbox (7,9)–(120,118); margins 7/9/7/9 px; symmetry 100.0% (exempt); centre offset (0.0, 0.0) px; signature `#FF942B` 2.4% | Active mechanical emitter preparation: gold-white radial charge node inside a dark hexagonal anchor mount (alloy housing, lilac slot, steel side cheeks, four bolts). Reads as an anchor-mounted emitter at 64 px. |
+| `fx_final_attack_origin.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 24 shapes, 3 gradients (`metal`, `heat` radial, `jet`), 0 `<use>`, 3,238 bytes; coverage 47.8%; bbox (13,10)–(114,118); margins 13/10/13/9 px; symmetry 100.0% (exempt); centre offset (0.0, +0.5) px; signature `#FF942B` 6.0% | Energy projectile emission point: dark mechanical muzzle ring (steel housing, lilac slot, two lower jaws) with a downward teardrop jet and white core — points DOWN as briefed. |
+| `fx_final_debris_large_a.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 34 shapes, 3 gradients (`plate`, `rail`, `hot`), 0 `<use>`, 4,625 bytes; coverage 34.4%; bbox (16,23)–(237,233); margins 16/23/18/22 px; symmetry 67.4% (exempt); centre offset (−1.0, +0.5) px; signature `#77749D` 16.4% | Large curved structural fragment: curved violet alloy hull arc with layered plates, a purple conduit arc, torn heated break edge and two bent conduit stubs. Reads as containment-alloy wreckage, not a ship. |
+| `fx_final_debris_large_b.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 42 shapes, 3 gradients (`armor`, `side`, `wire`), 0 `<use>`, 5,134 bytes; coverage 47.9%; bbox (20,23)–(232,228); margins 20/23/23/27 px; symmetry 85.0% (exempt); centre offset (−1.5, −2.0) px; signature `#77749D` 9.2% | Broken anchor fragment: angular mechanical block with hexagonal core housing (purple-lit socket), armour plates, torn heated lower-right break, trailing cable stub and bolts. Matches the anchor design language. |
+| `fx_final_stellar_point.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 7 shapes, 2 gradients (`aura`, `point` radial), 0 `<use>`, 1,253 bytes; coverage 16.3%; bbox (35,35)–(92,92); margins 35 px all sides; symmetry 100.0% (exempt); centre offset (0.0, 0.0) px; signature `#FFC443` 7.8% | Maximum compression point: tiny intense white-gold point (white core, gold rim) with soft radial aura and two specular arcs. Clean and compact. |
+| `fx_final_debris_small_a.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 16 shapes, 1 gradient (`chip`), 0 `<use>`, 1,766 bytes; coverage 39.7%; bbox (14,16)–(112,112); margins 14/16/15/15 px; symmetry 94.1% (exempt); centre offset (−0.5, +0.5) px; signature `#77749D` 20.3% | Small dark mechanical debris chip: compact faceted violet-grey alloy chunk with layered plates, recessed slot, torn edge and two rivets. |
+| `fx_final_debris_small_b.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 17 shapes, 2 gradients (`alloy`, `ember`), 0 `<use>`, 2,262 bytes; coverage 41.8%; bbox (12,17)–(113,112); margins 12/17/14/15 px; symmetry 93.5% (exempt); centre offset (−1.0, +1.0) px; signature `#77749D` 14.6% | Heated debris chip: same chip family with a glowing ember lower edge and two ember cracks. Distinct from the dark chip at 64 px. |
+| `fx_final_release_secondary.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 38 shapes, 1 gradient (`wave` radial), 0 `<use>`, 3,061 bytes; coverage 16.6%; bbox (26,24)–(487,487); margins 26/24/24/24 px; symmetry 99.5% (exempt); centre offset (+1.0, 0.0) px; signature `#FFC443` 26.4% | Softer secondary release ring: thin amber ring (r ≈ 211–219) with broken arc highlights, uneven fragments and small dots. Around the critical core it reads as a dimmer secondary shockwave, clearly weaker than `fx_final_energy_ring`. |
+| `fx_final_residual_energy.svg` | 2026-12-21 | **Accepted** (excellent) | PASS (with warning) — 25 shapes, 2 gradients (`violet`, `amber`), 0 `<use>`, 2,764 bytes; coverage 9.8%; bbox (25,30)–(230,227); margins 25/30/25/28 px; symmetry 88.8% (exempt); centre offset (0.0, +1.0) px; signature `#AB91FF` 0.1% → WARN (very low-opacity wisps by design) | Dissipating stellar energy (256²): faint pale violet and amber wisps forming a loose spiral, sparse motes, no bright core. The signature warning is expected — the wisps are intentionally low opacity over transparency; accepted by eye on the bright preview. |
+| `map_vesper_reach.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 32 shapes, 3 gradients (`world`, `night`, `orbit`), 0 `<use>`, 3,950 bytes; coverage 48.3%; bbox (14,29)–(242,226); margins 14/29/13/29 px; symmetry 97.1% (exempt); centre offset (+0.5, 0.0) px; signature `#284E7A` 49.0% | Batch 8 (campaign map nodes, 256²). Blue twilight relay world: banded blue planet with a thin tilted relay ring carrying four relay structures, cloud bands, surface lights and night-side shade. Reads as a destination body, not a button; distinct at 64 px. |
+| `map_nymora.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 18 shapes, 3 gradients (`sea`, `shadow`, `cloud`), 0 `<use>`, 3,276 bytes; coverage 56.1%; bbox (20,20)–(235,235); margins 20 px all sides; symmetry 100.0% (exempt); centre offset (0.0, 0.0) px; signature `#176256` 51.9% | Emerald ocean world: teal-green planet with sweeping translucent turquoise cloud bands, bright crests and soft shadow. Distinct emerald identity at 64 px. |
+| `map_kharos_drift.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 30 shapes, 3 gradients (`mineral`, `shade`, `rock`), 0 `<use>`, 3,951 bytes; coverage 53.0%; bbox (19,22)–(239,233); margins 19/22/16/22 px; symmetry 91.1% (exempt); centre offset (+1.5, 0.0) px; signature `#70402E` 56.0% | Copper mineral world: dusty copper planet with cracked plate seams, glowing mineral highlights, craters and six drifting rock fragments around the disc. |
+| `map_velith_crown.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 23 shapes, 3 gradients (`planet`, `shade`, `ring`), 0 `<use>`, 3,773 bytes; coverage 43.1%; bbox (19,39)–(234,216); margins 19/39/21/39 px; symmetry 89.7% (exempt); centre offset (−1.0, 0.0) px; signature `#593B84` 45.1% | Violet planet with a fractured ring system: broken tilted ring segments and debris blocks passing in front of and behind the disc. Clearly distinct from the intact ring of Vesper Reach. |
+| `map_shatterveil.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 28 shapes, 2 gradients (`stone`, `shard`), 0 `<use>`, 4,019 bytes; coverage 43.3%; bbox (20,23)–(234,232); margins 20/23/21/23 px; symmetry 77.7% (exempt); centre offset (−0.5, 0.0) px; signature `#43566B` 33.7% | Broken crescent of lunar debris: grey-blue shattered moon forming a broken crescent with craters, a fracture web and drifting shards to the right. The only crescent silhouette in the set. |
+| `map_ossyra.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 33 shapes, 3 gradients (`body`, `plate`, `shade`), 0 `<use>`, 4,114 bytes; coverage 54.9%; bbox (21,21)–(234,234); margins 21 px all sides; symmetry 100.0% (exempt); centre offset (0.0, 0.0) px; signature `#285966` 44.0% | Cold industrial world: blue-grey machine planet with armour plates, panel seams, an equatorial conduit and vertical spine, a central hub port and vent slots. Reads as an engineered world, distinct from the natural planets. |
+| `map_theryn_forge.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 19 shapes, 3 gradients (`mantle`, `basalt`, `shade`), 0 `<use>`, 3,703 bytes; coverage 54.9%; bbox (21,21)–(234,234); margins 21 px all sides; symmetry 100.0% (exempt); centre offset (0.0, 0.0) px; signature `#773326` 37.4% | Charcoal volcanic world: dark basalt plates separated by a glowing orange fissure network with bright lava pockets and heated rims. Distinct charcoal + lava identity at 64 px. |
+| `map_elaris_scar.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 18 shapes, 3 gradients (`world`, `shade`, `scar`), 0 `<use>`, 3,627 bytes; coverage 54.9%; bbox (22,22)–(233,233); margins 22 px all sides; symmetry 97.8% (exempt); centre offset (0.0, 0.0) px; signature `#702F71` 44.3% | Magenta ion fracture: dark magenta world cut diagonally by a bright ionised fracture with branching cracks, a glowing core line and drifting embers. |
+| `map_caelith_gate.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 35 shapes, 3 gradients (`gold`, `armor`, `interior` radial), 0 `<use>`, 4,524 bytes; coverage 55.4%; bbox (17,19)–(237,237); margins 17/19/18/18 px; symmetry 99.3% (exempt); centre offset (−0.5, +0.5) px; signature `#73502B` 28.7% | Gold-lit fortified orbit: concentric station/gate — eight radial armour blocks around a segmented gold ring, dark inner core with an octagonal aperture and four port slots. Reads as a fortified gate, not a planet. |
+| `map_aurevex.svg` | 2026-12-21 | **Accepted** (excellent) | PASS — 28 shapes, 4 gradients (`corona`, `star`, `flare`, `heart`), 0 `<use>`, 4,960 bytes; coverage 63.7%; bbox (15,15)–(240,240); margins 15 px all sides; symmetry 96.1% (exempt); centre offset (0.0, 0.0) px; signature `#A84D21` 24.5% | Golden stellar disc with a layered corona: bright inner heart, swirling convection bands, asymmetric layered corona flares and a soft radial glow. Distinct from a flat sun icon and from the boss heart; strongest node at 64 px. |
 
 ## 6. Lessons and next steps
 
@@ -588,18 +667,40 @@ Engine constraints to keep in mind when integrating:
   (prominences + radial charge), release ring, and the five-state lock sheet. The full damage
   stack is the busiest state at 64 px (acceptable; reduced-effects mode can drop the P1 crack
   overlays). Not wired into `GameScene` yet.
-- **Stellar Heart remaining (10 of 44):** P1 `fx_final_compression` (512), `fx_final_anchor_charge`
-  (128), `fx_final_attack_origin` (128), `fx_final_debris_large_a/b` (256), `fx_final_stellar_point`
-  (128); P2 `fx_final_debris_small_a/b` (128), `fx_final_release_secondary` (512),
-  `fx_final_residual_energy` (256). These 10 names are not yet in `MANIFEST`.
-- Remaining art batches (prompts issued 2026-12-21): Batch 7 = the 10 remaining Stellar Heart
-  files; Batch 11 = ten 256² `map_*.svg` chapter nodes. The Warden addendum
-  (`boss_warden_armor_siege.svg`) is delivered. The 16 hazard names, the 11 Warden names, the 11
-  Hive names and 34 Stellar Heart names are in `tools/review_sprite.py` `MANIFEST` — the 10
-  remaining Stellar Heart names and the map names must be added when those batches arrive. Boss
-  parts are registered overlays on a shared 512² canvas and currently rely on centre-offset
-  warnings with symmetry skipped via `ASYMMETRIC` plus manual composite checks; a composite /
-  overlay review mode in the tool is still an optional follow-up for the final assembly.
+- **Phase 6d-2 boss art — Batch 7 (Stellar Heart, part 2 — set complete) accepted 2026-12-21:**
+  the remaining 10 Stellar Heart SVGs delivered and stored in `assets/art/svg/` — P1
+  `fx_final_compression` (512), `fx_final_anchor_charge` (128), `fx_final_attack_origin` (128),
+  `fx_final_debris_large_a/b` (256), `fx_final_stellar_point` (128); P2 `fx_final_debris_small_a/b`
+  (128), `fx_final_release_secondary` (512), `fx_final_residual_energy` (256) — no name deviation.
+  `tools/review_sprite.py` gained MANIFEST entries for all ten names (gold `#FFC443`, hot orange
+  `#FF942B`, alloy `#77749D`, violet `#AB91FF`) and exempted them from the symmetry check. All ten
+  pass; `fx_final_residual_energy` shows the expected signature warning (0.1 % vs the 2 % gate)
+  because the wisps are deliberately very low opacity — accepted. Composites verified:
+  `combo_boss_final_compression.png` (overlay stays inside the containment ring),
+  `combo_boss_final_release_secondary.png` (thin dimmer amber shockwave),
+  `combo_boss_final_debris.png` (two large wreck pieces + two small chips share one alloy
+  language) and `combo_fx_final_telegraphs_2x.png` (anchor charge, downward muzzle flare,
+  white-gold point). **The Stellar Heart set is complete: 44/44** (P0 21 / P1 19 / P2 4;
+  512² × 28, 256² × 5, 128² × 11). Not wired into `GameScene` yet.
+- **Campaign map art — Batch 8 (10 chapter nodes) accepted 2026-12-21:** all ten 256² `map_*.svg`
+  nodes delivered and stored in `assets/art/svg/` (`map_vesper_reach`, `map_nymora`,
+  `map_kharos_drift`, `map_velith_crown`, `map_shatterveil`, `map_ossyra`, `map_theryn_forge`,
+  `map_elaris_scar`, `map_caelith_gate`, `map_aurevex`) — no name deviation. `tools/review_sprite.py`
+  gained MANIFEST entries for all ten names (signature = mid-tone body colour) and exempted them
+  from the symmetry check. All ten pass, centred (≤ 1.5 px), margins ≥ 13 px, signature share
+  24–56 %. Composite checks: `combo_map_nodes.png` (5×2 sheet at 256 px) and
+  `combo_map_nodes_64_up.png` (same grid at 64 px) — every node is distinct at a glance and at
+  64 px, none reads as a button/pickup/flat sun icon. Not wired into the UI yet (campaign map
+  screen does not exist).
+- **Art delivery is complete:** all planned SVGs are now in `assets/art/svg/` (108 files):
+  16 hazards + 11 Warden + 11 Hive + 44 Stellar Heart + 10 map nodes + the 16 base sprites
+  (2 player ships, 3 enemies, 3 eggs, 2 bolts, 6 pickups) = 108; every name is in
+  `tools/review_sprite.py` `MANIFEST`. What remains is integration, not art: rasterize runtime PNGs
+  and wire the art into `GameScene` / the campaign map screen when the corresponding 6d-2 gameplay
+  slices exist (procedural fallbacks stay the runtime path until then). Boss parts are registered
+  overlays on a shared 512² canvas and currently rely on centre-offset warnings with symmetry
+  skipped via `ASYMMETRIC` plus manual composite checks; a composite / overlay review mode in the
+  tool is still an optional follow-up for the final assembly.
 - **Phase 6a pickup briefs (§2 rows `pickup_*`)** are the current art request:
   six 128 px sprites (`pickup_star_core.svg` + five `pickup_beacon_<weapon>.svg`).
   `tools/review_sprite.py` already lists them in `MANIFEST` (canvas 128,

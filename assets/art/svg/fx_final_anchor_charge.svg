@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="alloy" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#AAA9CC"/>
+      <stop offset=".26" stop-color="#77749D"/>
+      <stop offset=".58" stop-color="#48436D"/>
+      <stop offset="1" stop-color="#302B50"/>
+    </linearGradient>
+    <radialGradient id="socket">
+      <stop stop-color="#FFB73E"/>
+      <stop offset=".4" stop-color="#D96028"/>
+      <stop offset=".72" stop-color="#594052"/>
+      <stop offset="1" stop-color="#241C31"/>
+    </radialGradient>
+    <radialGradient id="charge" cx=".38" cy=".32" r=".7">
+      <stop stop-color="#FFFDF2"/>
+      <stop offset=".48" stop-color="#FFF8CF"/>
+      <stop offset=".76" stop-color="#FFE171"/>
+      <stop offset="1" stop-color="#FF942B"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#17152B" stroke-linejoin="round">
+    <path d="M41 12H87L98 23V34L113 46L118 82L106 100L87 105L78 116H50L41 105L22 100L10 82L15 46L30 34V23Z" fill="#211E3D" stroke-width="5"/>
+    <path d="M40 16H88L95 24V40L84 50H44L33 40V24Z" fill="url(#alloy)" stroke-width="3"/>
+    <path d="M43 20H85L89 24H39Z" fill="#D3D5EA" stroke="none"/>
+    <path d="M48 25H80L85 32L79 43H49L43 32Z" fill="#302B50" stroke-width="3"/>
+    <path d="M53 29H75L78 33L74 37H54L50 33Z" fill="#8065D9" stroke="none"/>
+    <path d="M54 30H74" fill="none" stroke="#D5C5FF" stroke-width="2"/>
+    <path d="M15 47L29 36L43 42L47 56L42 87L30 99L18 94L11 80Z" fill="url(#alloy)" stroke-width="3.5"/>
+    <path d="M113 47L99 36L85 42L81 56L86 87L98 99L110 94L117 80Z" fill="url(#alloy)" stroke-width="3.5"/>
+    <path d="M16 49L29 40L37 43L27 46L20 53L16 78L14 74Z" fill="#AAA9CC" stroke="none"/>
+    <path d="M91 43L99 40L110 49L105 48L99 45L88 50Z" fill="#AAA9CC" stroke="none"/>
+    <path d="M18 67L24 53L32 51L29 75L23 84L17 80Z" fill="#302B50" stroke-width="2"/>
+    <path d="M110 67L104 53L96 51L99 75L105 84L111 80Z" fill="#302B50" stroke-width="2"/>
+    <path d="M24 59L22 71M104 59L106 71" fill="none" stroke="#AB91FF" stroke-width="3"/>
+    <path d="M37 90L49 83H79L91 90L83 105L75 112H53L45 105Z" fill="url(#alloy)" stroke-width="3"/>
+    <path d="M48 101H80L74 108H54Z" fill="#211E3D" stroke="none"/>
+    <path d="M48 33H80L96 49L100 72L91 91L77 99H51L37 91L28 72L32 49Z" fill="#302B50" stroke-width="4"/>
+    <path d="M50 37H78L92 51L95 72L87 87L75 94H53L41 87L33 72L36 51Z" fill="url(#alloy)" stroke-width="2.5"/>
+    <circle cx="64" cy="66" r="26" fill="#211E3D" stroke-width="3"/>
+    <circle cx="64" cy="66" r="21" fill="url(#socket)" stroke="#392A35" stroke-width="3"/>
+  </g>
+  <path d="M39 59A26 26 0 0 1 60 40M69 40A26 26 0 0 1 84 49" fill="none" stroke="#D3D5EA" stroke-width="2.5"/>
+  <path d="M89 72A26 26 0 0 1 69 92M56 91L46 84" fill="none" stroke="#17152B" stroke-width="3"/>
+  <circle cx="64" cy="66" r="19" fill="#FF942B" opacity=".25"/>
+  <path d="M48 63A16 16 0 0 1 61 50M69 51A16 16 0 0 1 80 64M78 73A16 16 0 0 1 66 82M59 81A16 16 0 0 1 49 72" fill="none" stroke="#FFB73E" stroke-width="3" stroke-linecap="round"/>
+  <path d="M61 52L69 54L76 60L77 69L71 77L62 79L54 74L51 66L54 57Z" fill="url(#charge)" stroke="#FFE98C" stroke-width="1.5"/>
+  <circle cx="63" cy="65" r="7.5" fill="#FFFDF2"/>
+  <g fill="#17152B">
+    <circle cx="29" cy="89" r="4"/>
+    <circle cx="99" cy="89" r="4"/>
+    <circle cx="42" cy="28" r="3"/>
+    <circle cx="86" cy="28" r="3"/>
+  </g>
+  <g fill="#AAA9CC">
+    <circle cx="28.5" cy="88.5" r="2"/>
+    <circle cx="98.5" cy="88.5" r="2"/>
+    <circle cx="41.5" cy="27.5" r="1.5"/>
+    <circle cx="85.5" cy="27.5" r="1.5"/>
+  </g>
+</svg>

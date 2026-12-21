@@ -1515,6 +1515,12 @@ The route should gently curve instead of forming a perfectly straight ladder.
 
 Use each chapter's existing palette as the basis for its map asset.
 
+> **Art status (2026-12-21):** all ten `map_*.svg` nodes are delivered and accepted — stored in
+> `assets/art/svg/` (256² canvases, destination world only, no brackets/markers), MANIFEST entries
+> added in `tools/review_sprite.py`, review rows and composite checks in
+> `docs/ART_DIRECTION.md` §2/§5 (`combo_map_nodes.png`, `combo_map_nodes_64_up.png`). Not wired
+> into the UI yet — the campaign map screen does not exist in code.
+
 #### Map node states
 
 | State | Treatment |

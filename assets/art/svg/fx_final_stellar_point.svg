@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="aura">
+      <stop stop-color="#FFF8D7" stop-opacity=".85"/>
+      <stop offset=".28" stop-color="#FFE171" stop-opacity=".52"/>
+      <stop offset=".6" stop-color="#FFC443" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#FF942B" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="point" cx=".4" cy=".36" r=".66">
+      <stop stop-color="#FFFDF2"/>
+      <stop offset=".58" stop-color="#FFFDF2"/>
+      <stop offset=".82" stop-color="#FFF1A1"/>
+      <stop offset="1" stop-color="#FFE171"/>
+    </radialGradient>
+  </defs>
+  <circle cx="64" cy="64" r="34" fill="url(#aura)"/>
+  <circle cx="64" cy="64" r="17" fill="#FFC443" opacity=".16"/>
+  <circle cx="64" cy="64" r="13.5" fill="#FF942B" opacity=".46"/>
+  <circle cx="64" cy="64" r="11.8" fill="url(#point)" stroke="#FFC443" stroke-width="1.8"/>
+  <circle cx="64" cy="64" r="9.5" fill="#FFFDF2" stroke="#FFE171" stroke-width="1"/>
+  <path d="M52 62A12 12 0 0 1 62 52" fill="none" stroke="#FFF8D7" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M76 66A12 12 0 0 1 67 76" fill="none" stroke="#FFC443" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="alloy" x1="0" y1="0" x2=".9" y2="1">
+      <stop stop-color="#77749D"/>
+      <stop offset=".5" stop-color="#5D587F"/>
+      <stop offset="1" stop-color="#302B50"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="0" y1="0" x2=".4" y2="1">
+      <stop stop-color="#5B302E"/>
+      <stop offset=".55" stop-color="#B94B29"/>
+      <stop offset="1" stop-color="#F9792D"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 51L33 29L57 20L81 25L101 43L108 64L100 75L111 84L94 93L83 107L65 99L52 110L39 95L22 91L25 73L15 65Z" fill="#211E3D" stroke="#17152B" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M21 51L35 32L58 23L79 28L98 45L104 63L93 75L79 81L65 75L49 87L32 81L29 68L19 63Z" fill="url(#alloy)" stroke="#17152B" stroke-width="3"/>
+  <path d="M22 51L36 34L58 26L79 30L87 38L59 32L40 40L27 56Z" fill="#77749D"/>
+  <path d="M30 43L37 34L58 26L73 29L58 30L41 37Z" fill="#AAA9CC"/>
+  <path d="M35 53L47 39L63 36L81 44L88 59L76 70L64 65L53 72L40 67Z" fill="#48436D" stroke="#302B50" stroke-width="3"/>
+  <path d="M40 53L50 44L63 41L78 47L79 52L63 46L52 49L44 59Z" fill="#77749D"/>
+  <path d="M48 57L55 51L68 51L77 56L72 61L61 57L53 63Z" fill="#211E3D"/>
+  <path d="M25 74L41 77L49 84L63 72L79 79L94 70L100 75L110 84L93 93L83 105L65 97L52 108L39 93L23 90Z" fill="#392B39" stroke="#17152B" stroke-width="2.5"/>
+  <path d="M26 79L40 82L49 91L63 80L79 86L95 77L106 84L91 89L81 101L65 93L52 104L40 90L26 88Z" fill="url(#ember)"/>
+  <path d="M26 87L40 90L52 104L65 93L81 101L91 89L106 84L96 77" fill="none" stroke="#F9792D" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M32 88L40 90L46 97M54 102L65 93L73 97M84 97L92 89L99 87" fill="none" stroke="#FFDA59" stroke-width="1.8"/>
+  <path d="M49 90L54 77L50 70L55 65M79 86L75 74L82 68L82 60M65 81L64 70" fill="none" stroke="#B94B29" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M49 88L54 78M79 85L76 76" fill="none" stroke="#F9792D" stroke-width="1.5"/>
+  <circle cx="34" cy="59" r="4" fill="#17152B"/>
+  <circle cx="33.5" cy="58.5" r="2" fill="#77749D"/>
+  <circle cx="91" cy="50" r="3.5" fill="#17152B"/>
+  <circle cx="90.5" cy="49.5" r="1.7" fill="#77749D"/>
+</svg>
