@@ -9,10 +9,11 @@ namespace cw::platform {
 
 struct WindowDesc {
     std::string title = "Project Cosmic Wings";
-    int width = 1280;
-    int height = 720;
+    int width = 1920;
+    int height = 1080;
     bool resizable = true;
     bool highDpi = true;
+    bool fullscreen = false;  // desktop fullscreen (borderless) at creation
 };
 
 /// Owning RAII wrapper over an SDL3 window. Exposes its native handle so the

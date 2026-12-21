@@ -14,6 +14,9 @@ bool Window::create(const WindowDesc& desc, std::string* errorOut) {
     destroy();
 
     SDL_WindowFlags flags = 0;
+    if (desc.fullscreen) {
+        flags |= SDL_WINDOW_FULLSCREEN;
+    }
     if (desc.resizable) {
         flags |= SDL_WINDOW_RESIZABLE;
     }
@@ -21,8 +24,11 @@ bool Window::create(const WindowDesc& desc, std::string* errorOut) {
         flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
     }
 
-    // SDL3 CreateWindow signature: (title, w, h, flags).
-    SDL_Window* window = SDL_CreateWindow(desc.title.c_str(), desc.width, desc.height, flags);
+    // SDL3 CreateWindow signature: (title, w, h, flags). The requested size is
+    // clamped to a sane minimum so a bad config cannot create a 0-pixel window.
+    const int requestedWidth = desc.width > 0 ? desc.width : 1920;
+    const int requestedHeight = desc.height > 0 ? desc.height : 1080;
+    SDL_Window* window = SDL_CreateWindow(desc.title.c_str(), requestedWidth, requestedHeight, flags);
     if (window == nullptr) {
         if (errorOut != nullptr) {
             *errorOut = SDL_GetError();
@@ -31,8 +37,8 @@ bool Window::create(const WindowDesc& desc, std::string* errorOut) {
     }
 
     window_ = window;
-    width_ = desc.width;
-    height_ = desc.height;
+    width_ = requestedWidth;
+    height_ = requestedHeight;
     refreshPixelSize();
     return true;
 }

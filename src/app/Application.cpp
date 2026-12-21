@@ -47,6 +47,14 @@ int Application::run(int argc, char** argv) {
             playerCount_ = std::clamp(requested, 1, input::InputRouter::kMaxPlayers);
         } else if (std::strcmp(argv[i], "--locale") == 0 && i + 1 < argc) {
             requestedLocale_ = argv[++i];
+        } else if (std::strcmp(argv[i], "--width") == 0 && i + 1 < argc) {
+            cliWidth_ = std::atoi(argv[++i]);
+        } else if (std::strcmp(argv[i], "--height") == 0 && i + 1 < argc) {
+            cliHeight_ = std::atoi(argv[++i]);
+        } else if (std::strcmp(argv[i], "--fullscreen") == 0) {
+            cliFullscreen_ = true;
+        } else if (std::strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
+            cliScale_ = static_cast<float>(std::atof(argv[++i]));
         } else if (std::strcmp(argv[i], "--screenshot") == 0 && i + 1 < argc) {
             screenshotPath_ = argv[++i];
         } else if (std::strcmp(argv[i], "--screenshot-frame") == 0 && i + 1 < argc) {
@@ -247,10 +255,15 @@ bool Application::initialize() {
 
     platform::WindowDesc desc;
     desc.title = config_.getString("window.title", "Project Cosmic Wings");
-    desc.width = config_.getInt("window.width", 1280);
-    desc.height = config_.getInt("window.height", 720);
+    // Resolution presets: 1280x720, 1920x1080 (default), 2560x1440, 3840x2160.
+    // Command line --width/--height override the config file.
+    desc.width = std::clamp(cliWidth_ > 0 ? cliWidth_ : config_.getInt("window.width", 1920),
+                            320, 7680);
+    desc.height = std::clamp(cliHeight_ > 0 ? cliHeight_ : config_.getInt("window.height", 1080),
+                             180, 4320);
     desc.resizable = config_.getBool("window.resizable", true);
     desc.highDpi = config_.getBool("window.highDpi", true);
+    desc.fullscreen = cliFullscreen_ || config_.getBool("window.fullscreen", false);
 
     std::string error;
     if (!window_.create(desc, &error)) {
@@ -269,10 +282,21 @@ bool Application::initialize() {
     rdesc.pixelWidth = window_.pixelWidth();
     rdesc.pixelHeight = window_.pixelHeight();
     rdesc.vsync = config_.getBool("renderer.vsync", true);
+    const double configScale = config_.getDouble("renderer.scale", 1.0);
+    rdesc.renderScale = cliScale_ > 0.0f ? cliScale_ : static_cast<float>(configScale);
 
     if (!renderer_.initialize(rdesc, &error)) {
         core::Log::error(kRendererCategory, "renderer init failed: " + error);
         return false;
+    }
+
+    {
+        char scaleText[32];
+        std::snprintf(scaleText, sizeof(scaleText), "%.2f", renderer_.renderScale());
+        core::Log::info(kRendererCategory,
+                        std::string("render scale ") + scaleText + " (scene target " +
+                            std::to_string(renderer_.renderWidth()) + "x" +
+                            std::to_string(renderer_.renderHeight()) + ")");
     }
 
     camera_.setViewport(window_.pixelWidth(), window_.pixelHeight());

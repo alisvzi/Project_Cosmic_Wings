@@ -13,8 +13,11 @@ using namespace cw::core;
 TEST(Config, DefaultsProvideExpectedValues) {
     const Config config = Config::defaults();
     EXPECT_EQ(config.getString("locale", "??"), "en");
-    EXPECT_EQ(config.getInt("window.width", 0), 1280);
+    EXPECT_EQ(config.getInt("window.width", 0), 1920);
+    EXPECT_EQ(config.getInt("window.height", 0), 1080);
     EXPECT_TRUE(config.getBool("window.resizable", false));
+    EXPECT_FALSE(config.getBool("window.fullscreen", true));
+    EXPECT_DOUBLE_EQ(config.getDouble("renderer.scale", 0.0), 1.0);
 }
 
 TEST(Config, MissingKeysReturnFallback) {

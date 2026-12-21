@@ -2,7 +2,19 @@
 
 #include <bgfx/bgfx.h>
 
+#include <algorithm>
+#include <cmath>
+
 namespace cw::renderer {
+
+namespace {
+float clampRenderScale(float scale) noexcept {
+    if (!(scale > 0.0f)) {
+        return 1.0f;  // NaN or non-positive falls back to native resolution
+    }
+    return std::clamp(scale, Renderer::kMinRenderScale, Renderer::kMaxRenderScale);
+}
+}  // namespace
 
 Renderer::~Renderer() {
     shutdown();
@@ -33,6 +45,7 @@ bool Renderer::initialize(const RendererDesc& desc, std::string* errorOut) {
     pixelWidth_ = desc.pixelWidth > 0 ? desc.pixelWidth : 1;
     pixelHeight_ = desc.pixelHeight > 0 ? desc.pixelHeight : 1;
     vsync_ = desc.vsync;
+    renderScale_ = clampRenderScale(desc.renderScale);
     nativeWindowHandle_ = desc.nativeWindowHandle;
 
     // bgfx (current master) carries the main window in Init::swapChain; the
@@ -86,6 +99,18 @@ void Renderer::resize(int pixelWidth, int pixelHeight) {
     bgfx::reset(resetFlags(), &swapChain);
 
     applyViewRects();
+}
+
+void Renderer::setRenderScale(float scale) noexcept {
+    renderScale_ = clampRenderScale(scale);
+}
+
+int Renderer::renderWidth() const noexcept {
+    return std::max(1, static_cast<int>(std::lround(static_cast<double>(pixelWidth_) * renderScale_)));
+}
+
+int Renderer::renderHeight() const noexcept {
+    return std::max(1, static_cast<int>(std::lround(static_cast<double>(pixelHeight_) * renderScale_)));
 }
 
 void Renderer::beginFrame(const Camera2D& camera, std::uint32_t clearColor) {

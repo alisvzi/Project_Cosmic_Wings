@@ -134,6 +134,9 @@ Optional CMake flags: `-DCOSMIC_WINGS_WARNINGS_AS_ERRORS=ON`, `-DCOSMIC_WINGS_BU
 | `--demo` | Runs the renderer/asset showcase scene instead of gameplay. |
 | `--locale <en\|fa>` | Startup language: English (LTR) or Persian (RTL). |
 | `--config <path>` | Core JSON config file (missing file is non-fatal; defaults are used). |
+| `--width <px>` / `--height <px>` | Override `window.width` / `window.height` for this run (presets: 1280×720, 1920×1080, 2560×1440, 3840×2160; clamped to 320–7680 × 180–4320). |
+| `--fullscreen` | Start in desktop fullscreen (overrides `window.fullscreen`). |
+| `--scale <f>` | Internal render scale 0.5–2.0 (overrides `renderer.scale`; 1.5 = supersampling, 0.75 = performance). |
 | `--screenshot <path>` | Captures an in-app frame to `<path>.tga` and exits — useful for headless/CI visual checks. |
 | `--screenshot-frame <n>` | Frame to capture with `--screenshot` (default 30; the process exits 10 frames later, e.g. `--screenshot-frame 420` captures the Weaver wave). |
 
@@ -148,9 +151,11 @@ Optional CMake flags: `-DCOSMIC_WINGS_WARNINGS_AS_ERRORS=ON`, `-DCOSMIC_WINGS_BU
 | `audio.volume` | `60` | Master volume, 0–100. |
 | `game.players` | `2` | Active player count, clamped to 1–2. |
 | `window.title` | `"Project Cosmic Wings"` | Window title. |
-| `window.width` / `window.height` | `1280` / `720` | Initial window size. |
+| `window.width` / `window.height` | `1920` / `1080` | Initial window size in logical pixels (Full HD default; 2560×1440 / 3840×2160 supported). |
 | `window.resizable` / `window.highDpi` | `true` | Window flags. |
+| `window.fullscreen` | `false` | Start in desktop fullscreen (borderless). |
 | `renderer.vsync` | `true` | Vertical sync. |
+| `renderer.scale` | `1.0` | Internal render scale, clamped to 0.5–2.0. The scene target is `backbuffer × scale` (logged as `render scale 1.00 (scene target WxH)`); the offscreen scene pass that consumes it arrives with the presentation pipeline. |
 | `log.level` | `"info"` | Log level. |
 
 **Gameplay tuning** lives in [`assets/data/gameplay.json`](assets/data/gameplay.json) and is always loaded from the fixed asset paths (it is not overridden by `--config`). It holds ship and weapon tuning, session rules (shared lives, respawn and invulnerability timers), per-archetype enemy tuning (`enemies.drone`, `enemies.weaver`, `enemies.lancer`) and the wave script (`wave.clearDelay`, `wave.clearBonus`, `wave.healthScalePerWave`, `wave.formations[]`). Missing keys fall back to built-in defaults; malformed values are rejected with a log message.

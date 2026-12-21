@@ -9,9 +9,14 @@ namespace cw::renderer {
 
 struct RendererDesc {
     void* nativeWindowHandle = nullptr;
-    int pixelWidth = 1280;
-    int pixelHeight = 720;
+    int pixelWidth = 1920;
+    int pixelHeight = 1080;
     bool vsync = true;
+    /// Internal scene resolution multiplier (0.5 = performance, 1.0 = native,
+    /// 1.5 = supersampling for 2K/4K crispness). The backbuffer always stays at
+    /// the window's pixel size; the scene target is sized renderWidth() x
+    /// renderHeight() once the offscreen presentation pass is active.
+    float renderScale = 1.0f;
 };
 
 /// Owns the bgfx device lifecycle. This is the only boundary allowed to call
@@ -22,6 +27,10 @@ public:
     static constexpr std::uint8_t kBackgroundView = 0;
     /// View 1: 2.5D world (background → sprites/particles/meshes).
     static constexpr std::uint8_t kWorldView = 1;
+
+    /// Allowed range for RendererDesc::renderScale / setRenderScale().
+    static constexpr float kMinRenderScale = 0.5f;
+    static constexpr float kMaxRenderScale = 2.0f;
 
     Renderer() = default;
     ~Renderer();
@@ -36,6 +45,19 @@ public:
 
     /// Resizes the backbuffer (pixel dimensions, hi-DPI aware).
     void resize(int pixelWidth, int pixelHeight);
+
+    /// Sets the internal scene resolution multiplier (clamped to
+    /// [kMinRenderScale, kMaxRenderScale]).
+    void setRenderScale(float scale) noexcept;
+    float renderScale() const noexcept { return renderScale_; }
+
+    /// Backbuffer size in pixels (window pixel size, hi-DPI aware).
+    int pixelWidth() const noexcept { return pixelWidth_; }
+    int pixelHeight() const noexcept { return pixelHeight_; }
+
+    /// Internal scene target size in pixels: backbuffer size x renderScale.
+    int renderWidth() const noexcept;
+    int renderHeight() const noexcept;
 
     /// Starts a scene frame: configures the background/world view clear,
     /// rectangles and the world view transform from the supplied camera.
@@ -61,6 +83,7 @@ private:
 
     bool initialized_ = false;
     bool vsync_ = true;
+    float renderScale_ = 1.0f;
     int pixelWidth_ = 0;
     int pixelHeight_ = 0;
     void* nativeWindowHandle_ = nullptr;

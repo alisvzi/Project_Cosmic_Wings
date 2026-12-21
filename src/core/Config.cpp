@@ -90,11 +90,13 @@ double Config::getDouble(std::string_view key, double fallback) const {
 Config Config::defaults() {
     Config config;
     config.set("window.title", "Project Cosmic Wings");
-    config.set("window.width", 1280);
-    config.set("window.height", 720);
+    config.set("window.width", 1920);
+    config.set("window.height", 1080);
     config.set("window.resizable", true);
     config.set("window.highDpi", true);
+    config.set("window.fullscreen", false);
     config.set("renderer.vsync", true);
+    config.set("renderer.scale", 1.0);
     config.set("locale", "en");
     config.set("log.level", "info");
     return config;
