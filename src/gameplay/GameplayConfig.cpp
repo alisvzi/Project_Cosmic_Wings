@@ -431,6 +431,161 @@ bool readHazards(const nlohmann::json& node, HazardConfig* out, std::string* err
     return true;
 }
 
+bool readCourier(const nlohmann::json& node, CourierConfig* out, std::string* errorOut) {
+    if (!node.is_object()) {
+        setError(errorOut, "'courier' must be an object");
+        return false;
+    }
+    CourierConfig courier = *out;
+    if (!readBool(node, "enabled", &courier.enabled, errorOut) ||
+        !readBool(node, "phase6bEnabled", &courier.phase6bEnabled, errorOut) ||
+        !readNumber(node, "radius", &courier.radius, errorOut) ||
+        !readNumber(node, "visualWidth", &courier.visualWidth, errorOut) ||
+        !readNumber(node, "visualHeight", &courier.visualHeight, errorOut) ||
+        !readNumber(node, "travelSpeed", &courier.travelSpeed, errorOut) ||
+        !readNumber(node, "escapeDeadline", &courier.escapeDeadline, errorOut) ||
+        !readNumber(node, "exitDuration", &courier.exitDuration, errorOut) ||
+        !readNumber(node, "escapeWarning", &courier.escapeWarning, errorOut) ||
+        !readNumber(node, "initialFireDelay", &courier.initialFireDelay, errorOut) ||
+        !readNumber(node, "shotSpeed", &courier.shotSpeed, errorOut) ||
+        !readNumber(node, "aimTelegraph", &courier.aimTelegraph, errorOut) ||
+        !readNumber(node, "shotInterval", &courier.shotInterval, errorOut) ||
+        !readInt(node, "shotDamage", &courier.shotDamage, errorOut) ||
+        !readNumber(node, "coopHealthScale", &courier.coopHealthScale, errorOut) ||
+        !readNumber(node, "rewardWindow", &courier.rewardWindow, errorOut) ||
+        !readNumber(node, "rewardCoreDelay", &courier.rewardCoreDelay, errorOut)) {
+        return false;
+    }
+    if (node.contains("chapters")) {
+        const nlohmann::json& list = node.at("chapters");
+        if (!list.is_array() || list.empty()) {
+            setError(errorOut, "'courier.chapters' must be a non-empty array");
+            return false;
+        }
+        courier.chapters.clear();
+        for (std::size_t i = 0; i < list.size(); ++i) {
+            const nlohmann::json& entry = list[i];
+            if (!entry.is_object()) {
+                setError(errorOut, "'courier.chapters' entries must be objects");
+                return false;
+            }
+            CourierChapterStats stats;
+            if (!readInt(entry, "chapter", &stats.chapter, errorOut) ||
+                !readInt(entry, "hp", &stats.health, errorOut) ||
+                !readInt(entry, "score", &stats.score, errorOut) ||
+                !readNumber(entry, "pathSpeedMultiplier", &stats.pathSpeedMultiplier, errorOut) ||
+                !readNumber(entry, "shotInterval", &stats.shotInterval, errorOut)) {
+                return false;
+            }
+            if (stats.chapter < 1 || stats.chapter > kCampaignChapters) {
+                setError(errorOut, "'courier.chapters[].chapter' must be within 1..10");
+                return false;
+            }
+            for (const CourierChapterStats& existing : courier.chapters) {
+                if (existing.chapter == stats.chapter) {
+                    setError(errorOut, "duplicate 'courier.chapters[].chapter' entry");
+                    return false;
+                }
+            }
+            if (entry.contains("escorts")) {
+                const nlohmann::json& escorts = entry.at("escorts");
+                if (!escorts.is_array()) {
+                    setError(errorOut, "'courier.chapters[].escorts' must be an array");
+                    return false;
+                }
+                for (const nlohmann::json& item : escorts) {
+                    EnemyArchetype archetype = EnemyArchetype::Drone;
+                    if (!item.is_string() || !parseArchetype(item.get<std::string>(), &archetype)) {
+                        setError(errorOut,
+                                 "'courier.chapters[].escorts' must list drone, weaver or lancer");
+                        return false;
+                    }
+                    stats.escorts.push_back(archetype);
+                }
+            }
+            if (stats.health < 1 || stats.score < 0 || stats.pathSpeedMultiplier <= 0.0f ||
+                stats.shotInterval <= 0.0f) {
+                setError(errorOut, "'courier.chapters[]' has out-of-range values");
+                return false;
+            }
+            courier.chapters.push_back(std::move(stats));
+        }
+    }
+    courier.radius = std::clamp(courier.radius, 0.1f, 5.0f);
+    courier.visualWidth = std::clamp(courier.visualWidth, 0.2f, 10.0f);
+    courier.visualHeight = std::clamp(courier.visualHeight, 0.2f, 10.0f);
+    courier.travelSpeed = std::clamp(courier.travelSpeed, 0.1f, 40.0f);
+    courier.escapeDeadline = std::clamp(courier.escapeDeadline, 3.0f, 120.0f);
+    courier.exitDuration = std::clamp(courier.exitDuration, 0.0f, 10.0f);
+    courier.escapeWarning = std::clamp(courier.escapeWarning, 0.0f, courier.escapeDeadline);
+    courier.initialFireDelay = std::clamp(courier.initialFireDelay, 0.0f, 60.0f);
+    courier.shotSpeed = std::clamp(courier.shotSpeed, 0.5f, 40.0f);
+    courier.aimTelegraph = std::clamp(courier.aimTelegraph, 0.0f, 3.0f);
+    courier.shotInterval = std::clamp(courier.shotInterval, 0.1f, 30.0f);
+    courier.shotDamage = std::max(0, courier.shotDamage);
+    courier.coopHealthScale = std::clamp(courier.coopHealthScale, 0.1f, 10.0f);
+    courier.rewardWindow = std::clamp(courier.rewardWindow, 0.0f, 30.0f);
+    courier.rewardCoreDelay = std::clamp(courier.rewardCoreDelay, 0.0f, 10.0f);
+    *out = std::move(courier);
+    return true;
+}
+
+bool readSupplyRun(const nlohmann::json& node, SupplyRunConfig* out, std::string* errorOut) {
+    if (!node.is_object()) {
+        setError(errorOut, "'supplyRun' must be an object");
+        return false;
+    }
+    SupplyRunConfig run = *out;
+    if (!readBool(node, "enabled", &run.enabled, errorOut) ||
+        !readNumber(node, "duration", &run.duration, errorOut) ||
+        !readNumber(node, "hazardDensityMultiplier", &run.hazardDensityMultiplier, errorOut) ||
+        !readInt(node, "maxHazards", &run.maxHazards, errorOut) ||
+        !readBool(node, "allowBigAsteroids", &run.allowBigAsteroids, errorOut) ||
+        !readBool(node, "allowRandomDrops", &run.allowRandomDrops, errorOut) ||
+        !readBool(node, "allowEnemies", &run.allowEnemies, errorOut) ||
+        !readNumber(node, "coopExtraCoreTime", &run.coopExtraCoreTime, errorOut)) {
+        return false;
+    }
+    if (node.contains("deliveries")) {
+        const nlohmann::json& list = node.at("deliveries");
+        if (!list.is_array() || list.empty()) {
+            setError(errorOut, "'supplyRun.deliveries' must be a non-empty array");
+            return false;
+        }
+        run.deliveries.clear();
+        for (std::size_t i = 0; i < list.size(); ++i) {
+            const nlohmann::json& entry = list[i];
+            if (!entry.is_object()) {
+                setError(errorOut, "'supplyRun.deliveries' entries must be objects");
+                return false;
+            }
+            SupplyDelivery delivery;
+            if (!readNumber(entry, "time", &delivery.time, errorOut)) {
+                return false;
+            }
+            if (!entry.contains("pickup") || !entry.at("pickup").is_string() ||
+                !parsePickupTypeName(entry.at("pickup").get<std::string>(), &delivery.pickup)) {
+                setError(errorOut, "'supplyRun.deliveries[].pickup' must be star_core or weapon_beacon");
+                return false;
+            }
+            run.deliveries.push_back(delivery);
+        }
+        std::stable_sort(run.deliveries.begin(), run.deliveries.end(),
+                         [](const SupplyDelivery& a, const SupplyDelivery& b) {
+                             return a.time < b.time;
+                         });
+    }
+    run.duration = std::clamp(run.duration, 1.0f, 120.0f);
+    run.hazardDensityMultiplier = std::clamp(run.hazardDensityMultiplier, 0.0f, 5.0f);
+    run.maxHazards = std::clamp(run.maxHazards, 0, 48);
+    run.coopExtraCoreTime = std::clamp(run.coopExtraCoreTime, 0.0f, run.duration);
+    for (SupplyDelivery& delivery : run.deliveries) {
+        delivery.time = std::clamp(delivery.time, 0.0f, run.duration);
+    }
+    *out = std::move(run);
+    return true;
+}
+
 bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* errorOut) {
     if (!root.is_object()) {
         setError(errorOut, "gameplay config root must be a JSON object");
@@ -624,6 +779,18 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
 
     if (root.contains("hazards")) {
         if (!readHazards(root.at("hazards"), &config.hazards, errorOut)) {
+            return false;
+        }
+    }
+
+    if (root.contains("courier")) {
+        if (!readCourier(root.at("courier"), &config.courier, errorOut)) {
+            return false;
+        }
+    }
+
+    if (root.contains("supplyRun")) {
+        if (!readSupplyRun(root.at("supplyRun"), &config.supplyRun, errorOut)) {
             return false;
         }
     }

@@ -55,6 +55,8 @@ int Application::run(int argc, char** argv) {
             cliFullscreen_ = true;
         } else if (std::strcmp(argv[i], "--autofire") == 0) {
             cliAutoFire_ = true;
+        } else if (std::strcmp(argv[i], "--start-wave") == 0 && i + 1 < argc) {
+            cliStartWave_ = std::clamp(std::atoi(argv[++i]), 1, 100000);
         } else if (std::strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
             cliScale_ = static_cast<float>(std::atof(argv[++i]));
         } else if (std::strcmp(argv[i], "--screenshot") == 0 && i + 1 < argc) {
@@ -368,7 +370,8 @@ bool Application::initialize() {
         } else {
             loadGameplayConfig();
             if (gameScene_.initialize(shaders_.handles(), gameConfig_, playerCount_,
-                                      &localization_, &audio_.mixer(), &sceneError)) {
+                                      &localization_, &audio_.mixer(), &sceneError,
+                                      cliStartWave_)) {
                 gameSceneActive_ = true;
             } else {
                 core::Log::error(kLogCategory, "game scene init failed: " + sceneError);

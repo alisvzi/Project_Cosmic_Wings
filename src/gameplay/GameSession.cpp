@@ -24,9 +24,10 @@ constexpr glm::vec2 kLancerRightMuzzle{0.75f, -0.44f};
 
 }  // namespace
 
-void GameSession::initialize(const GameplayConfig& config, int playerCount) {
+void GameSession::initialize(const GameplayConfig& config, int playerCount, int startWave) {
     config_ = config;
     playerCount_ = std::clamp(playerCount, 1, kMaxPlayers);
+    startWave_ = std::max(1, startWave);
     projectiles_.initialize(static_cast<std::uint32_t>(config_.tuning.projectilePoolCapacity));
     enemies_.initialize(static_cast<std::uint32_t>(config_.tuning.enemyPoolCapacity));
     enemyShots_.initialize(static_cast<std::uint32_t>(config_.tuning.enemyShotPoolCapacity));
@@ -45,6 +46,17 @@ void GameSession::reset() {
     enemyShots_.clear();
     pickups_.clear();
     hazards_.clear();
+    courier_ = Courier{};
+    encounterKind_ = EncounterKind::None;
+    encounterResolved_ = true;
+    encounterChapter_ = campaignChapterForWave(startWave_);
+    lastChapter_ = encounterChapter_;
+    bombLaunchedThisChapter_ = false;
+    supplyRunTime_ = 0.0f;
+    supplyDeliveredMask_ = 0;
+    for (PendingReward& reward : pendingRewards_) {
+        reward = PendingReward{};
+    }
     hazardSpawnAccumulator_ = 0.0f;
     hazardAlternateTimer_ = 4.0f;
     hazardAlternateSign_ = 1;
@@ -56,7 +68,7 @@ void GameSession::reset() {
     }
     events_.clear();
 
-    wave_ = 1;
+    wave_ = startWave_;
     waveTime_ = 0.0f;
     nextFormation_ = 0;
     waveState_ = WaveState::Spawning;
@@ -72,6 +84,7 @@ void GameSession::reset() {
     }
 
     events_.push_back({GameEventType::WaveStarted, {0.0f, 0.0f}, -1, wave_, 0});
+    beginEncounterForWave();
     spawnCharityForWave();
 }
 
@@ -95,6 +108,9 @@ Player& GameSession::player(int index) noexcept {
 }
 
 int GameSession::pendingFormations() const noexcept {
+    if (encounterKind_ == EncounterKind::SupplyRun && !encounterResolved_) {
+        return 0;  // Drift Cache waves replace ordinary formations
+    }
     const std::size_t total = config_.wave.formations.size();
     return nextFormation_ >= total ? 0 : static_cast<int>(total - nextFormation_);
 }
@@ -223,6 +239,12 @@ void GameSession::firePlayerVolley(int index, const Player& ship) {
 
 void GameSession::updateWave(float dt) {
     if (waveState_ == WaveState::Spawning) {
+        if (encounterKind_ == EncounterKind::SupplyRun) {
+            // Drift Cache: no ordinary alien formations are required this wave.
+            nextFormation_ = config_.wave.formations.size();
+            waveState_ = WaveState::Clearing;
+            return;
+        }
         waveTime_ += dt;
         const auto& specs = config_.wave.formations;
         while (nextFormation_ < specs.size() && specs[nextFormation_].time <= waveTime_) {
@@ -245,6 +267,7 @@ void GameSession::updateWave(float dt) {
             hazardAlternateSign_ = 1;
             resetWaveDropBudget();
             events_.push_back({GameEventType::WaveStarted, {0.0f, 0.0f}, -1, wave_, 0});
+            beginEncounterForWave();
             spawnCharityForWave();
         }
     }
@@ -411,6 +434,26 @@ void GameSession::updateEnemies(float dt) {
             continue;
         }
         const EnemyTuning& tuning = config_.enemies.forArchetype(enemy.archetype);
+        if (enemy.escort) {
+            // Courier escorts (Phase 6d-2B): follow the courier during entry and
+            // the first traverse, then break into ordinary attack movement.
+            enemy.age += dt;
+            if (enemy.hitFlash > 0.0f) {
+                enemy.hitFlash = std::max(0.0f, enemy.hitFlash - dt);
+            }
+            updateEscortEnemy(enemy, tuning, dt);
+            if (enemy.position.y < -half.y - 1.4f) {
+                removeEnemy(index);
+                continue;
+            }
+            enemy.fireCooldown -= dt;
+            if (enemy.fireCooldown <= 0.0f && enemy.position.y < half.y + 0.6f &&
+                enemy.position.y > -half.y + 1.0f) {
+                enemy.fireCooldown = enemy.fireInterval;
+                fireEnemyWeapons(enemy, tuning);
+            }
+            continue;
+        }
         const FormationRuntime& formation =
             formations_[static_cast<std::size_t>(std::max(0, enemy.formationSlot))];
 
@@ -540,6 +583,42 @@ void GameSession::resolveCollisions() {
             }
             --shot.pierce;
         }
+        if (!shot.alive) {
+            continue;
+        }
+        // 1c. Player projectiles vs the bonus courier (Phase 6d-2B): same shot
+        // traits apply (pierce continues past it, splash and chain include it,
+        // one shot hits it once). The courier only takes damage while
+        // targetable and before its outcome is committed.
+        if (courier_.alive && courier_.targetable && !courier_.resolved && !shot.courierHit) {
+            const float reach = shot.radius + courier_.radius;
+            const glm::vec2 delta = courier_.position - shot.position;
+            if (glm::dot(delta, delta) <= reach * reach) {
+                shot.courierHit = true;
+                const int damage = shot.damage;
+                const int owner = shot.owner;
+                const glm::vec2 impact = courier_.position;
+                applyCourierDamage(damage, owner);
+                if (shot.splashRadius > 0.0f) {
+                    const int splashDamage =
+                        std::max(1, static_cast<int>(std::lround(damage * shot.splashDamageScale)));
+                    applySplash(impact, shot.splashRadius, splashDamage, owner, shot);
+                    events_.push_back({GameEventType::ProjectileBurst, impact, owner,
+                                       static_cast<int>(std::lround(shot.splashRadius * 100.0f)),
+                                       shot.visual});
+                }
+                if (shot.chainCount > 0) {
+                    const int chainDamage =
+                        std::max(1, static_cast<int>(std::lround(damage * shot.chainDamageScale)));
+                    applyChain(impact, shot.chainCount, shot.chainRange, chainDamage, owner, shot);
+                }
+                if (shot.pierce <= 1) {
+                    projectiles_.retire(p);
+                } else {
+                    --shot.pierce;
+                }
+            }
+        }
     }
 
     // 2. Enemy shots vs player ships.
@@ -585,6 +664,26 @@ void GameSession::resolveCollisions() {
             const int archetype = static_cast<int>(enemy.archetype);
             removeEnemy(e);
             events_.push_back({GameEventType::EnemyDestroyed, deathPosition, i, 0, archetype});
+            damagePlayer(i, config_.tuning.enemyCollisionDamage);
+            break;
+        }
+    }
+
+    // 3b. Courier body vs player ships: one normal hit per pass to the ship; the
+    // courier itself is not destroyed, scored or interrupted by contact.
+    if (courier_.alive && courier_.targetable && !courier_.resolved &&
+        courier_.contactCooldown <= 0.0f) {
+        for (int i = 0; i < playerCount_; ++i) {
+            const Player& ship = players_[static_cast<std::size_t>(i)];
+            if (!ship.isAlive() || ship.isInvulnerable()) {
+                continue;
+            }
+            const float reach = courier_.radius + config_.tuning.playerRadius;
+            const glm::vec2 delta = ship.position() - courier_.position;
+            if (glm::dot(delta, delta) > reach * reach) {
+                continue;
+            }
+            courier_.contactCooldown = 0.8f;  // one hit per overlapping pass
             damagePlayer(i, config_.tuning.enemyCollisionDamage);
             break;
         }
@@ -666,11 +765,13 @@ void GameSession::applyEnemyDamage(std::uint32_t enemyIndex, int damage, int own
         const glm::vec2 deathPosition = enemy.position;
         const int scoreValue = enemy.scoreValue;
         const int archetype = static_cast<int>(enemy.archetype);
+        const bool escort = enemy.escort;
         removeEnemy(enemyIndex);
         awardScore(scoreValue, owner);
         events_.push_back(
             {GameEventType::EnemyDestroyed, deathPosition, owner, scoreValue, archetype});
-        tryDropPickup(deathPosition);
+        // Escorts never roll random drops during the courier encounter (§3.6).
+        tryDropPickup(deathPosition, !escort);
     }
 }
 
@@ -702,6 +803,15 @@ void GameSession::applySplash(const glm::vec2& center, float radius, int damage,
         }
         markHazardHit(shot, h);
         applyHazardDamage(h, damage, owner, &shot);
+    }
+    // Cinder splash also catches the bonus courier when it is targetable.
+    if (courier_.alive && courier_.targetable && !courier_.resolved && !shot.courierHit) {
+        const float reach = radius + courier_.radius;
+        const glm::vec2 delta = courier_.position - center;
+        if (glm::dot(delta, delta) <= reach * reach) {
+            shot.courierHit = true;
+            applyCourierDamage(damage, owner);
+        }
     }
 }
 
@@ -738,12 +848,26 @@ void GameSession::applyChain(const glm::vec2& center, int count, float range, in
                 bestEnemy = -1;
             }
         }
+        bool bestCourier = false;
+        if (courier_.alive && courier_.targetable && !courier_.resolved && !shot.courierHit) {
+            const glm::vec2 delta = courier_.position - center;
+            const float distanceSq = glm::dot(delta, delta);
+            if (distanceSq < bestDistanceSq) {
+                bestDistanceSq = distanceSq;
+                bestCourier = true;
+                bestEnemy = -1;
+                bestHazard = -1;
+            }
+        }
         if (bestEnemy >= 0) {
             markHit(shot, static_cast<std::uint32_t>(bestEnemy));
             applyEnemyDamage(static_cast<std::uint32_t>(bestEnemy), damage, owner);
         } else if (bestHazard >= 0) {
             markHazardHit(shot, static_cast<std::uint32_t>(bestHazard));
             applyHazardDamage(static_cast<std::uint32_t>(bestHazard), damage, owner, &shot);
+        } else if (bestCourier) {
+            shot.courierHit = true;
+            applyCourierDamage(damage, owner);
         } else {
             break;
         }
@@ -875,8 +999,9 @@ Hazard GameSession::makeHazard(HazardSize size, HazardTemperature temperature,
     return hazard;
 }
 
-void GameSession::spawnHazardRoot(const HazardProfile& profile) {
-    if (hazards_.activeCount() >= kMaxActiveHazards) {
+void GameSession::spawnHazardRoot(const HazardProfile& profile, bool allowBig,
+                                  std::uint32_t maxActive) {
+    if (hazards_.activeCount() >= maxActive) {
         return;
     }
     const glm::vec2 half = config_.tuning.playfieldHalfExtents;
@@ -918,11 +1043,15 @@ void GameSession::spawnHazardRoot(const HazardProfile& profile) {
     }
 
     for (int i = 0; i < count; ++i) {
-        if (hazards_.activeCount() >= kMaxActiveHazards) {
+        if (hazards_.activeCount() >= maxActive) {
             break;
         }
         HazardSize size = sampleHazardSize(profile);
         HazardTemperature temperature = sampleHazardTemperature(profile);
+        if (!allowBig && size == HazardSize::Big) {
+            // Drift Cache pressure prefers small rocks and fragments only.
+            size = HazardSize::Small;
+        }
         if (size == HazardSize::Big) {
             int bigCount = 0;
             int ricochetCount = 0;
@@ -998,13 +1127,23 @@ void GameSession::updateHazards(float dt) {
             }
         }
         const HazardProfile& profile = hc.profileForWave(wave_);
-        const float density = profile.density * (playerCount_ >= 2 ? hc.coopDensityScale : 1.0f);
+        const bool supplyRun = encounterKind_ == EncounterKind::SupplyRun && !encounterResolved_;
+        float density = profile.density * (playerCount_ >= 2 ? hc.coopDensityScale : 1.0f);
+        if (supplyRun) {
+            density *= config_.supplyRun.hazardDensityMultiplier;
+        }
         // Clamp the accumulator so a paused/discarded stretch never turns into
         // a sudden burst of catch-up spawns.
         hazardSpawnAccumulator_ = std::min(hazardSpawnAccumulator_ + density * dt, 2.0f);
         while (hazardSpawnAccumulator_ >= 1.0f) {
             hazardSpawnAccumulator_ -= 1.0f;
-            spawnHazardRoot(profile);
+            if (supplyRun) {
+                spawnHazardRoot(profile, config_.supplyRun.allowBigAsteroids,
+                                static_cast<std::uint32_t>(
+                                    std::clamp(config_.supplyRun.maxHazards, 0, 48)));
+            } else {
+                spawnHazardRoot(profile);
+            }
         }
     }
 
@@ -1172,6 +1311,595 @@ void GameSession::splitHazard(const Hazard& parent, Projectile* shot) {
     }
 }
 
+// --- Phase 6d-2B: bonus courier (Orivyn Relay) and Drift Cache ---------------
+
+namespace {
+
+// Nominal courier path windows (§3.4); the state clock is exact so the 15 s
+// warning and 18 s deadline never drift.
+constexpr float kCourierEnterEnd = 1.5f;
+constexpr float kCourierTraverseEnd = 6.0f;
+constexpr float kCourierReturnEnd = 10.5f;
+constexpr float kCourierEntryPulse = 0.35f;  // targetable once the entry pulse passes
+constexpr float kCourierEscortDelay = 0.55f;
+// Authored travel region (§3.4) as fractions of the playfield; height is
+// measured from the top edge (0 = top, 1 = bottom).
+constexpr float kCourierMinXFraction = 0.12f;
+constexpr float kCourierMaxXFraction = 0.88f;
+constexpr float kCourierMinYFraction = 0.18f;
+constexpr float kCourierMaxYFraction = 0.42f;
+constexpr float kCourierEnterYFraction = 0.22f;
+constexpr float kCourierReturnYFraction = 0.35f;
+constexpr float kCourierWarningExitYFraction = 0.06f;
+constexpr float kCourierEscapedYFraction = -0.30f;
+
+}  // namespace
+
+void GameSession::beginEncounterForWave() {
+    encounterKind_ = EncounterKind::None;
+    encounterResolved_ = true;
+    courier_ = Courier{};
+    supplyRunTime_ = 0.0f;
+    supplyDeliveredMask_ = 0;
+
+    const int chapter = campaignChapterForWave(wave_);
+    encounterChapter_ = chapter;
+    if (chapter != lastChapter_) {
+        // Chapter transition resets the chapter-level Nova Bomb launch history.
+        lastChapter_ = chapter;
+        bombLaunchedThisChapter_ = false;
+    }
+    if (campaignLocalWave(wave_) != kCourierLocalWave) {
+        return;
+    }
+
+    // Eligibility is evaluated once, here at local wave 9 entry. `courier.enabled`
+    // is the master switch for bonus encounters; with it off the wave is ordinary.
+    if (!config_.courier.enabled) {
+        return;
+    }
+    const bool courierAllowed =
+        chapter != kHazardOnlyChapter && config_.courier.statsForChapter(chapter) != nullptr;
+    const bool bombLaunched = config_.courier.phase6bEnabled && bombLaunchedThisChapter_;
+    if (courierAllowed && !bombLaunched) {
+        encounterKind_ = EncounterKind::Courier;
+        encounterResolved_ = false;
+        spawnCourier();
+        return;
+    }
+    // Chapter 5 (Shatterveil) and Nova Bomb chapters use the Drift Cache.
+    if (config_.supplyRun.enabled) {
+        encounterKind_ = EncounterKind::SupplyRun;
+        encounterResolved_ = false;
+    }
+}
+
+void GameSession::spawnCourier() {
+    const CourierConfig& cc = config_.courier;
+    const CourierChapterStats* stats = cc.statsForChapter(encounterChapter_);
+    if (stats == nullptr) {
+        encounterKind_ = EncounterKind::None;
+        encounterResolved_ = true;
+        return;
+    }
+    const glm::vec2 half = config_.tuning.playfieldHalfExtents;
+    Courier c;
+    c.alive = true;
+    c.resolved = false;
+    c.destroyed = false;
+    c.targetable = false;
+    c.state = CourierState::Entering;
+    c.radius = cc.radius;
+    c.visualWidth = cc.visualWidth;
+    c.visualHeight = cc.visualHeight;
+    c.entrySide = nextRandom() < 0.5f ? -1 : 1;
+    // Enter from the upper corner on the chosen side, just above the top edge.
+    const float entryNormX = c.entrySide < 0 ? kCourierMinXFraction : kCourierMaxXFraction;
+    c.entryPoint = {-half.x + entryNormX * 2.0f * half.x, half.y + 0.06f * 2.0f * half.y};
+    c.position = c.entryPoint;
+    c.velocity = {0.0f, -cc.travelSpeed * 0.5f};
+    c.chapter = encounterChapter_;
+    // Authored chapter HP, scaled only by difficulty (standard 1.0) and the
+    // two-player co-op multiplier; never by the ordinary wave HP scaling.
+    const float coop = playerCount_ >= 2 ? cc.coopHealthScale : 1.0f;
+    c.maxHealth =
+        std::max(1, static_cast<int>(std::lround(static_cast<float>(stats->health) * coop)));
+    c.health = c.maxHealth;
+    c.scoreValue = stats->score;
+    c.escapeDeadline = cc.escapeDeadline;
+    c.escapeWarning = cc.escapeWarning;
+    c.pathSpeedMultiplier = stats->pathSpeedMultiplier;
+    c.shotInterval = stats->shotInterval > 0.0f ? stats->shotInterval : cc.shotInterval;
+    c.initialFireDelay = cc.initialFireDelay;
+    c.fireCooldown = cc.initialFireDelay;
+    c.shotSpeed = cc.shotSpeed;
+    c.aimTelegraphDuration = cc.aimTelegraph;
+    c.shotDamage = cc.shotDamage;
+    courier_ = c;
+    events_.push_back({GameEventType::CourierSpawned, courier_.position, -1,
+                       static_cast<int>(std::lround(courier_.escapeDeadline * 1000.0f)),
+                       kCourierDefinitionId});
+}
+
+glm::vec2 GameSession::courierTarget() const noexcept {
+    const Courier& c = courier_;
+    const glm::vec2 half = config_.tuning.playfieldHalfExtents;
+    const float side = static_cast<float>(c.entrySide);  // -1 left, +1 right
+    const auto norm = [&](float nx, float ny) {
+        return glm::vec2(-half.x + nx * 2.0f * half.x, half.y - ny * 2.0f * half.y);
+    };
+    const float homeX = side < 0 ? 0.14f : 0.86f;
+    const float farX = side < 0 ? 0.86f : 0.14f;
+    switch (c.state) {
+        case CourierState::Entering:
+            return norm(homeX, kCourierEnterYFraction);
+        case CourierState::Traverse:
+            return norm(farX, kCourierEnterYFraction);
+        case CourierState::Return:
+            return norm(homeX, kCourierReturnYFraction);
+        case CourierState::Evade: {
+            // Two shorter lateral arcs with readable course changes.
+            const float warningStart =
+                std::max(kCourierReturnEnd + 0.5f, c.escapeDeadline - c.escapeWarning);
+            const float split = (kCourierReturnEnd + warningStart) * 0.5f;
+            if (c.elapsed < split) {
+                return norm(side < 0 ? 0.60f : 0.40f, 0.30f);
+            }
+            return norm(side < 0 ? 0.30f : 0.70f, 0.36f);
+        }
+        case CourierState::EscapeWarning:
+            // Climb to the exit lane near the top edge and hold there.
+            return norm(side < 0 ? 0.30f : 0.70f, kCourierWarningExitYFraction);
+        case CourierState::Escaping:
+        case CourierState::Resolved:
+        default:
+            // Leave through the upper boundary.
+            return norm(side < 0 ? 0.30f : 0.70f, kCourierEscapedYFraction);
+    }
+}
+
+void GameSession::updateCourier(float dt) {
+    Courier& c = courier_;
+    if (!c.alive && !c.resolved) {
+        return;
+    }
+    const glm::vec2 half = config_.tuning.playfieldHalfExtents;
+    const float speed = config_.courier.travelSpeed * c.pathSpeedMultiplier;
+    if (c.resolved) {
+        c.resolvedAge += dt;
+        if (c.hitFlash > 0.0f) {
+            c.hitFlash = std::max(0.0f, c.hitFlash - dt);
+        }
+        if (c.contactCooldown > 0.0f) {
+            c.contactCooldown = std::max(0.0f, c.contactCooldown - dt);
+        }
+        if (!c.alive) {
+            return;  // destroyed: hull separation is presentation only
+        }
+        // Escaped: keep climbing out through the upper boundary.
+        const glm::vec2 target = courierTarget();
+        const glm::vec2 to = target - c.position;
+        const float dist = glm::length(to);
+        glm::vec2 desired{0.0f, 0.0f};
+        if (dist > 1.0e-3f) {
+            desired = to / dist * std::min(speed, dist * 2.5f);
+        }
+        const float blend = 1.0f - std::exp(-dt * 6.0f);
+        c.velocity += (desired - c.velocity) * blend;
+        c.position += c.velocity * dt;
+        const float top = half.y + c.visualHeight;
+        if (c.position.y >= top || c.resolvedAge >= config_.courier.exitDuration) {
+            c.alive = false;
+            c.state = CourierState::Resolved;
+        }
+        return;
+    }
+
+    c.elapsed += dt;
+    if (c.hitFlash > 0.0f) {
+        c.hitFlash = std::max(0.0f, c.hitFlash - dt);
+    }
+    if (c.contactCooldown > 0.0f) {
+        c.contactCooldown = std::max(0.0f, c.contactCooldown - dt);
+    }
+
+    // Path state is derived from the active clock (exact warning/deadline).
+    const float warningStart = std::max(kCourierReturnEnd, c.escapeDeadline - c.escapeWarning);
+    CourierState nextState = CourierState::Entering;
+    if (c.elapsed >= c.escapeDeadline) {
+        nextState = CourierState::Escaping;
+    } else if (c.elapsed >= warningStart) {
+        nextState = CourierState::EscapeWarning;
+    } else if (c.elapsed >= kCourierReturnEnd) {
+        nextState = CourierState::Evade;
+    } else if (c.elapsed >= kCourierTraverseEnd) {
+        nextState = CourierState::Return;
+    } else if (c.elapsed >= kCourierEnterEnd) {
+        nextState = CourierState::Traverse;
+    }
+    if (nextState != c.state) {
+        c.state = nextState;
+        if (c.state == CourierState::Escaping) {
+            // Final departure: cancel any pending muzzle charge, never fire again.
+            c.aimTelegraph = 0.0f;
+        }
+        if (c.state == CourierState::EscapeWarning && !c.warned) {
+            c.warned = true;
+            const int remainingMs = static_cast<int>(
+                std::lround(std::max(0.0f, c.escapeDeadline - c.elapsed) * 1000.0f));
+            events_.push_back({GameEventType::CourierEscapeWarning, c.position, -1, remainingMs,
+                               kCourierDefinitionId});
+        }
+    }
+    if (!c.targetable && c.elapsed >= kCourierEntryPulse) {
+        c.targetable = true;
+    }
+
+    // Steer toward the current waypoint: acceleration-smoothed turns, no
+    // teleportation, and the chapter's path speed multiplier changes how fast
+    // each leg is covered while the state clock stays fixed.
+    const glm::vec2 target = courierTarget();
+    const glm::vec2 to = target - c.position;
+    const float dist = glm::length(to);
+    glm::vec2 desired{0.0f, 0.0f};
+    if (dist > 1.0e-3f) {
+        desired = to / dist * std::min(speed, dist * 2.5f);
+    }
+    if (c.state == CourierState::Traverse) {
+        // Shallow vertical oscillation during the crossing.
+        desired.y += std::cos((c.elapsed - kCourierEnterEnd) * 1.4f) * 0.55f;
+    }
+    const float blend = 1.0f - std::exp(-dt * 5.0f);
+    c.velocity += (desired - c.velocity) * blend;
+    c.position += c.velocity * dt;
+
+    // Authored travel region: horizontal centre stays within 12-88 % of the
+    // width at all times; the vertical band 18-42 % (from the top) applies
+    // while cruising, not during entry or the escape climb.
+    const float minX = -half.x + kCourierMinXFraction * 2.0f * half.x;
+    const float maxX = -half.x + kCourierMaxXFraction * 2.0f * half.x;
+    if (c.position.x < minX) {
+        c.position.x = minX;
+        if (c.velocity.x < 0.0f) c.velocity.x = 0.0f;
+    } else if (c.position.x > maxX) {
+        c.position.x = maxX;
+        if (c.velocity.x > 0.0f) c.velocity.x = 0.0f;
+    }
+    if (c.state == CourierState::Traverse || c.state == CourierState::Return ||
+        c.state == CourierState::Evade) {
+        const float maxY = half.y - kCourierMinYFraction * 2.0f * half.y;
+        const float minY = half.y - kCourierMaxYFraction * 2.0f * half.y;
+        if (c.position.y > maxY) {
+            c.position.y = maxY;
+            if (c.velocity.y > 0.0f) c.velocity.y = 0.0f;
+        } else if (c.position.y < minY) {
+            c.position.y = minY;
+            if (c.velocity.y < 0.0f) c.velocity.y = 0.0f;
+        }
+    }
+
+    // Bank into horizontal motion for presentation.
+    const float maxSpeed = std::max(0.01f, speed);
+    const float targetRotation = std::clamp(-c.velocity.x / maxSpeed, -1.0f, 1.0f) * 0.22f;
+    c.rotation += (targetRotation - c.rotation) * (1.0f - std::exp(-dt * 6.0f));
+
+    // Escorts enter slightly behind the courier.
+    if (!c.escortsSpawned && c.elapsed >= kCourierEscortDelay) {
+        c.escortsSpawned = true;
+        spawnCourierEscorts();
+    }
+
+    // Defensive fire: one aimed shot per attack after a 0.30 s muzzle charge,
+    // never during entry, departure, destruction or reward presentation.
+    const bool canFire = c.targetable &&
+                         (c.state == CourierState::Traverse || c.state == CourierState::Return ||
+                          c.state == CourierState::Evade ||
+                          c.state == CourierState::EscapeWarning);
+    if (c.fireCooldown > 0.0f) {
+        c.fireCooldown = std::max(0.0f, c.fireCooldown - dt);
+    }
+    if (c.aimTelegraph > 0.0f) {
+        c.aimTelegraph -= dt;
+        if (c.aimTelegraph <= 0.0f) {
+            c.aimTelegraph = 0.0f;
+            fireCourierShot();
+        }
+    } else if (canFire && c.fireCooldown <= 0.0f) {
+        startCourierTelegraph();
+        c.fireCooldown = c.aimTargetPlayer >= 0 ? c.shotInterval : 0.25f;
+    }
+}
+
+void GameSession::spawnCourierEscorts() {
+    const CourierChapterStats* stats = config_.courier.statsForChapter(courier_.chapter);
+    if (stats == nullptr || stats->escorts.empty()) {
+        return;
+    }
+    const glm::vec2 half = config_.tuning.playfieldHalfExtents;
+    const int count = static_cast<int>(stats->escorts.size());
+    const float healthScale =
+        1.0f + config_.wave.healthScalePerWave * static_cast<float>(wave_ - 1);
+    const float side = static_cast<float>(courier_.entrySide);
+    for (int i = 0; i < count; ++i) {
+        const EnemyArchetype archetype = stats->escorts[static_cast<std::size_t>(i)];
+        const EnemyTuning& tuning = config_.enemies.forArchetype(archetype);
+        Enemy enemy;
+        enemy.archetype = archetype;
+        enemy.radius = tuning.radius;
+        enemy.fireInterval = tuning.fireInterval;
+        enemy.fireCooldown = tuning.fireInterval * (0.7f + 0.25f * static_cast<float>(i));
+        enemy.maxHealth = std::max(
+            1, static_cast<int>(std::lround(static_cast<float>(tuning.health) * healthScale)));
+        enemy.health = enemy.maxHealth;
+        enemy.scoreValue = tuning.score;
+        enemy.formationSlot = -1;
+        enemy.slot = i;
+        enemy.escort = true;
+        // Flank the courier slightly behind its travel direction.
+        const float trailing = side * 1.1f;
+        const float lateral = count == 1 ? 0.9f : (i == 0 ? 1.1f : -1.1f);
+        enemy.escortOffset = {trailing, lateral};
+        // Enter from the same corner just behind the courier.
+        enemy.position = courier_.entryPoint +
+                         glm::vec2(-side * (0.9f + 0.7f * static_cast<float>(i)),
+                                   0.5f + 0.35f * static_cast<float>(i));
+        enemy.position.x =
+            std::clamp(enemy.position.x, -half.x + 1.0f, half.x - 1.0f);
+        enemy.alive = true;
+        enemies_.spawn(enemy);
+    }
+}
+
+void GameSession::updateEscortEnemy(Enemy& enemy, const EnemyTuning& tuning, float dt) {
+    const glm::vec2 half = config_.tuning.playfieldHalfExtents;
+    const bool guarding = courier_.alive && !courier_.resolved &&
+                          (courier_.state == CourierState::Entering ||
+                           courier_.state == CourierState::Traverse);
+    glm::vec2 next = enemy.position;
+    if (guarding) {
+        // Hold an approximate flanking offset while the courier crosses.
+        const glm::vec2 target = courier_.position + enemy.escortOffset;
+        const float blend = 1.0f - std::exp(-dt * 3.5f);
+        next = enemy.position + (target - enemy.position) * blend;
+    } else {
+        // Break into ordinary attack movement: descend with the archetype's weave.
+        const float sway =
+            std::cos(enemy.age * tuning.swayFrequency + static_cast<float>(enemy.slot) * 1.1f) *
+            tuning.swayAmplitude * tuning.swayFrequency;
+        next.x += sway * dt;
+        next.y -= tuning.speed * dt;
+    }
+    next.x = std::clamp(next.x, -half.x + enemy.radius, half.x - enemy.radius);
+    enemy.velocity = dt > 0.0f ? (next - enemy.position) / dt : glm::vec2{0.0f, 0.0f};
+    enemy.position = next;
+}
+
+void GameSession::startCourierTelegraph() {
+    Courier& c = courier_;
+    // Alternate between valid co-op targets; fall back to the remaining one.
+    int startIndex = 0;
+    if (playerCount_ > 1 && c.lastTargetPlayer >= 0) {
+        startIndex = (c.lastTargetPlayer + 1) % playerCount_;
+    }
+    int target = -1;
+    for (int i = 0; i < playerCount_; ++i) {
+        const int candidate = (startIndex + i) % playerCount_;
+        if (players_[static_cast<std::size_t>(candidate)].isAlive()) {
+            target = candidate;
+            break;
+        }
+    }
+    if (target < 0) {
+        c.aimTargetPlayer = -1;
+        return;
+    }
+    c.aimTargetPlayer = target;
+    c.lastTargetPlayer = target;
+    c.aimTarget = players_[static_cast<std::size_t>(target)].position();  // snapshot
+    c.aimTelegraph = c.aimTelegraphDuration;
+}
+
+void GameSession::fireCourierShot() {
+    Courier& c = courier_;
+    const int target = c.aimTargetPlayer;
+    if (target < 0 || target >= playerCount_) {
+        return;
+    }
+    const glm::vec2 muzzle = c.position + glm::vec2(0.0f, -c.visualHeight * 0.28f);
+    glm::vec2 direction = c.aimTarget - muzzle;  // captured position, never homing
+    const float length = glm::length(direction);
+    direction = length > 1.0e-3f ? direction / length : glm::vec2{0.0f, -1.0f};
+    EnemyShot shot;
+    shot.position = muzzle;
+    shot.velocity = direction * c.shotSpeed;
+    shot.radius = 0.24f;
+    shot.lifetime = 6.0f;
+    shot.damage = c.shotDamage;
+    shot.archetype = kCourierShotArchetype;
+    if (enemyShots_.spawn(shot)) {
+        events_.push_back({GameEventType::EnemyShot, c.position, target, 0,
+                           static_cast<int>(kCourierShotArchetype)});
+    }
+}
+
+void GameSession::resolveCourierDeadline() {
+    Courier& c = courier_;
+    if (!c.alive || c.resolved || c.elapsed < c.escapeDeadline) {
+        return;
+    }
+    // Called after resolveCollisions(): damage accepted in the deadline step has
+    // already been applied, so destruction wins over escape.
+    resolveCourierEscaped();
+}
+
+void GameSession::applyCourierDamage(int damage, int owner) {
+    Courier& c = courier_;
+    if (!c.alive || c.resolved || !c.targetable || damage <= 0) {
+        return;
+    }
+    c.health -= damage;
+    c.hitFlash = 0.12f;
+    if (owner >= 0 && owner < playerCount_) {
+        players_[static_cast<std::size_t>(owner)].addDamageDealt(damage);
+    }
+    events_.push_back({GameEventType::EnemyHit, c.position, owner, damage, kCourierDefinitionId});
+    if (c.health <= 0) {
+        c.health = 0;
+        resolveCourierDestroyed(owner);
+    }
+}
+
+void GameSession::resolveCourierDestroyed(int owner) {
+    Courier& c = courier_;
+    c.resolved = true;
+    c.destroyed = true;
+    c.targetable = false;
+    c.state = CourierState::Resolved;
+    c.alive = false;
+    c.resolvedAge = 0.0f;
+    c.aimTelegraph = 0.0f;
+    awardScore(c.scoreValue, owner);
+    events_.push_back({GameEventType::CourierDestroyed, c.position, owner, c.scoreValue,
+                       kCourierDefinitionId});
+    retireEscortsAndShots();
+    if (!c.rewardReleased) {
+        c.rewardReleased = true;
+        spawnCourierRewards(c.position);
+    }
+    encounterResolved_ = true;
+}
+
+void GameSession::resolveCourierEscaped() {
+    Courier& c = courier_;
+    c.resolved = true;
+    c.destroyed = false;
+    c.targetable = false;
+    c.state = CourierState::Escaping;
+    c.resolvedAge = 0.0f;
+    c.aimTelegraph = 0.0f;
+    events_.push_back(
+        {GameEventType::CourierEscaped, c.position, -1, 0, kCourierDefinitionId});
+    retireEscortsAndShots();
+    encounterResolved_ = true;
+}
+
+void GameSession::retireEscortsAndShots() {
+    // Surviving escorts withdraw: no destruction event, no score, no drops.
+    for (std::uint32_t e = 0; e < enemies_.enemies().size(); ++e) {
+        if (enemies_.enemies()[e].alive && enemies_.enemies()[e].escort) {
+            removeEnemy(e);
+        }
+    }
+    // Courier and escort bolts still in flight are safely retired.
+    const CourierChapterStats* stats = config_.courier.statsForChapter(courier_.chapter);
+    for (std::uint32_t s = 0; s < enemyShots_.shots().size(); ++s) {
+        EnemyShot& shot = enemyShots_.shots()[s];
+        if (!shot.alive) {
+            continue;
+        }
+        bool belongs = shot.archetype == kCourierShotArchetype;
+        if (!belongs && stats != nullptr) {
+            for (EnemyArchetype escort : stats->escorts) {
+                if (shot.archetype == static_cast<std::uint8_t>(escort)) {
+                    belongs = true;
+                    break;
+                }
+            }
+        }
+        if (belongs) {
+            enemyShots_.retire(s);
+        }
+    }
+}
+
+Pickup GameSession::makeRewardPickup(PickupType type, const glm::vec2& position) {
+    const PickupTuning& pt = config_.pickups;
+    Pickup pickup;
+    pickup.type = type;
+    if (type == PickupType::WeaponBeacon) {
+        pickup.weapon = randomWeapon();
+    }
+    pickup.position = position;
+    pickup.radius = pt.pickupRadius;
+    pickup.lifetime = pt.lifetime;
+    pickup.fallSpeed = pt.fallSpeed;
+    pickup.swayAmplitude = pt.swayAmplitude * 0.6f;
+    pickup.swayFrequency = pt.swayFrequency;
+    pickup.phase = nextRandom() * 6.2831853f;
+    pickup.owner = -1;  // shared pickup
+    pickup.fromCharity = false;
+    return pickup;
+}
+
+void GameSession::spawnCourierRewards(const glm::vec2& position) {
+    // Guaranteed explicit encounter reward (§3.7): one shared Weapon Beacon
+    // emerges immediately, one shared Star Core follows 0.65 s later. These are
+    // not random drops and never touch the wave's random-drop budget.
+    pickups_.spawn(makeRewardPickup(PickupType::WeaponBeacon, position));
+    const float delay = config_.courier.rewardCoreDelay;
+    for (PendingReward& reward : pendingRewards_) {
+        if (!reward.active) {
+            reward.pickup = makeRewardPickup(PickupType::StarCore, position);
+            reward.delay = delay;
+            reward.active = true;
+            return;
+        }
+    }
+    // Queue full (cannot happen in practice): release the core immediately.
+    pickups_.spawn(makeRewardPickup(PickupType::StarCore, position));
+}
+
+void GameSession::updatePendingRewards(float dt) {
+    for (PendingReward& reward : pendingRewards_) {
+        if (!reward.active) {
+            continue;
+        }
+        reward.delay -= dt;
+        if (reward.delay <= 0.0f) {
+            reward.active = false;
+            pickups_.spawn(reward.pickup);
+        }
+    }
+}
+
+void GameSession::spawnSupplyPickup(PickupType type, int deliveryIndex) {
+    // Predictable open collection lanes in the upper-middle field, alternating
+    // between sides so players move between deliveries.
+    constexpr float kLanes[4] = {-4.5f, 4.5f, 0.0f, 2.2f};
+    const float halfY = config_.tuning.playfieldHalfExtents.y;
+    const glm::vec2 position{kLanes[static_cast<std::size_t>(deliveryIndex % 4)], halfY * 0.55f};
+    Pickup pickup = makeRewardPickup(type, position);
+    pickup.phase = static_cast<float>(deliveryIndex) * 1.3f;
+    pickups_.spawn(pickup);
+}
+
+void GameSession::updateSupplyRun(float dt) {
+    if (encounterKind_ != EncounterKind::SupplyRun || encounterResolved_) {
+        return;
+    }
+    const SupplyRunConfig& run = config_.supplyRun;
+    supplyRunTime_ += dt;
+    const int deliveryCount = static_cast<int>(run.deliveries.size());
+    for (int i = 0; i < deliveryCount && i < 30; ++i) {
+        const std::uint32_t bit = std::uint32_t{1} << static_cast<unsigned>(i);
+        const SupplyDelivery& delivery = run.deliveries[static_cast<std::size_t>(i)];
+        if ((supplyDeliveredMask_ & bit) == 0 && supplyRunTime_ >= delivery.time) {
+            supplyDeliveredMask_ |= bit;
+            spawnSupplyPickup(delivery.pickup, i);
+        }
+    }
+    constexpr std::uint32_t kCoopExtraBit = std::uint32_t{1} << 31u;
+    if (playerCount_ >= 2 && (supplyDeliveredMask_ & kCoopExtraBit) == 0 &&
+        supplyRunTime_ >= run.coopExtraCoreTime) {
+        supplyDeliveredMask_ |= kCoopExtraBit;
+        spawnSupplyPickup(PickupType::StarCore, deliveryCount);
+    }
+    if (supplyRunTime_ >= run.duration) {
+        supplyRunTime_ = run.duration;
+        encounterResolved_ = true;
+    }
+}
+
 float GameSession::nextRandom() noexcept {
     // xorshift32: deterministic, allocation-free and seedable from the config.
     rngState_ ^= rngState_ << 13;
@@ -1185,10 +1913,14 @@ WeaponType GameSession::randomWeapon() noexcept {
     return static_cast<WeaponType>(std::clamp(roll, 0, kWeaponCount - 1));
 }
 
-void GameSession::tryDropPickup(const glm::vec2& position) {
+void GameSession::tryDropPickup(const glm::vec2& position, bool allowDrop) {
     const PickupTuning& pt = config_.pickups;
-    if (waveDropsRemaining_ <= 0) {
+    if (!allowDrop || waveDropsRemaining_ <= 0) {
         return;
+    }
+    if (encounterKind_ == EncounterKind::SupplyRun && !encounterResolved_ &&
+        !config_.supplyRun.allowRandomDrops) {
+        return;  // the Drift Cache never generates random drops
     }
     if (nextRandom() >= pt.dropChance) {
         return;
@@ -1327,7 +2059,10 @@ void GameSession::applyPickup(int playerIndex, const Pickup& pickup) {
 }
 
 void GameSession::checkWaveCleared() {
-    if (waveState_ != WaveState::Clearing || enemies_.activeCount() != 0) {
+    // The bonus encounter must be resolved (courier destroyed/escaped, or the
+    // Drift Cache interval finished) before the wave can clear.
+    if (waveState_ != WaveState::Clearing || enemies_.activeCount() != 0 ||
+        !encounterResolved_) {
         return;
     }
     waveState_ = WaveState::Intermission;
@@ -1358,9 +2093,15 @@ void GameSession::update(float dt, const std::array<input::PlayerInput, kMaxPlay
     updateWave(dt);
     updateEnemies(dt);
     updateHazards(dt);
+    updateCourier(dt);
+    updateSupplyRun(dt);
+    updatePendingRewards(dt);
     updateEnemyShots(dt);
     updatePickups(dt);
     resolveCollisions();
+    // Deadline arbitration runs after collisions: damage accepted in the
+    // deadline step wins over escape (§3.7).
+    resolveCourierDeadline();
     checkWaveCleared();
 
     ++tickCount_;

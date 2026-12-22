@@ -21,6 +21,12 @@ enum class SoundEffect {
     GameOver,
     Pickup,
     Overheat,
+    // Phase 6d-2B: bonus courier encounter (Orivyn Relay) and Drift Cache.
+    CourierEnter,
+    CourierShot,
+    CourierWarning,
+    CourierDestroyed,
+    CourierEscape,
     Count,
 };
 

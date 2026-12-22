@@ -37,10 +37,12 @@ public:
 
     /// `localization` and `audio` are borrowed and must outlive the scene
     /// (either may be null to disable HUD text or sound). Text rendering and
-    /// audio failures are non-fatal.
+    /// audio failures are non-fatal. `startWave` starts the endless loop at
+    /// that wave (the `--start-wave` QA option jumps straight to an encounter).
     bool initialize(const renderer::ShaderHandles& shaders, const gameplay::GameplayConfig& config,
                     int playerCount, localization::Localization* localization,
-                    audio::AudioMixer* audio = nullptr, std::string* errorOut = nullptr);
+                    audio::AudioMixer* audio = nullptr, std::string* errorOut = nullptr,
+                    int startWave = 1);
     void shutdown() noexcept;
     bool isReady() const noexcept { return ready_; }
 
@@ -85,6 +87,9 @@ private:
     void drawPickups(const renderer::ShaderHandles& shaders, float timeSeconds);
     void drawPickupGlows(float timeSeconds);
     void drawHazards(const renderer::ShaderHandles& shaders, float timeSeconds);
+    void drawCourier(const renderer::ShaderHandles& shaders, float timeSeconds);
+    void updateEncounterPresentation(float dt);
+    void pushBanner(const char* key, std::uint32_t rgb, float seconds, bool small);
     void drawHud(const renderer::ShaderHandles& shaders, const renderer::Camera2D& camera);
 
     renderer::Background background_;
@@ -106,6 +111,9 @@ private:
     renderer::Texture pickupBeaconTexture_;
     renderer::Texture pickupRibbonTexture_;
     renderer::Texture glowTexture_;
+    /// 1x1 white texture for crisp additive HUD/encounter marker lines (courier
+    /// target brackets and health strip); drawn in world space.
+    renderer::Texture markerTexture_;
     renderer::TextRenderer hudText_;
     renderer::TextRenderer titleText_;
 
@@ -176,6 +184,37 @@ private:
     std::array<bool, gameplay::kHazardSizeCount> hazardArt_{};
     std::array<renderer::Texture, gameplay::kHazardSizeCount> hazardHeatTextures_;
     std::array<bool, gameplay::kHazardSizeCount> hazardHeatArt_{};
+
+    /// Bonus courier art (Phase 6d-2B): the pink Orivyn Relay skiff, its cyan
+    /// cargo cradle overlay (drawn additively as the cargo glow and left intact
+    /// during the hull separation), the two curved hull halves for the
+    /// destruction presentation, and the pink courier bolt (drawn additively).
+    renderer::Texture courierTexture_;
+    renderer::Texture courierCradleTexture_;
+    renderer::Texture courierHullLeftTexture_;
+    renderer::Texture courierHullRightTexture_;
+    renderer::Texture courierBoltTexture_;
+    bool courierArt_ = false;
+    bool courierCradleArt_ = false;
+    bool courierHullLeftArt_ = false;
+    bool courierHullRightArt_ = false;
+    bool courierBoltArt_ = false;
+
+    /// Encounter banner/toast queue (courier and Drift Cache announcements).
+    struct Banner {
+        const char* key = nullptr;
+        std::uint32_t rgb = 0xFFFFFFFFu;
+        float duration = 0.0f;
+        float remaining = 0.0f;
+        bool small = false;
+    };
+    static constexpr int kMaxBanners = 4;
+    std::array<Banner, kMaxBanners> banners_{};
+    int bannerCount_ = 0;
+    /// Presentation bookkeeping for the Drift Cache announcement and toasts.
+    gameplay::EncounterKind lastEncounterKind_ = gameplay::EncounterKind::None;
+    int lastSharedBeacons_ = 0;
+    int lastSharedCores_ = 0;
 };
 
 }  // namespace cw::app

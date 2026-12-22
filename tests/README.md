@@ -3,7 +3,7 @@
 Automated tests live here and are built by CMake when GoogleTest is available
 (`find_package(GTest CONFIG QUIET)`).
 
-Current suites (153 tests total):
+Current suites (187 tests total):
 - `core_tests.cpp` (9) — Config defaults/load/save/malformed JSON, FixedTimestep
   stepping/cap/negative delta, WallClock monotonicity, Log level setter.
 - `assets_tests.cpp` (8) — glTF loading (meshes, node hierarchy, materials, data
@@ -72,11 +72,28 @@ Current suites (153 tests total):
   children; Arc chain between nearby rocks; contact damage/no-split/no-score;
   invulnerable player skip; contact grace window; earliest-contact wins in
   co-op; wave completion retires remaining rocks without score.
+- `courier_tests.cpp` (34) — campaign chapter/local-wave mapping; default
+  chapter courier stats and chapter-5 prohibition; encounter/state/pickup name
+  parsing; shipped `courier`/`supplyRun` JSON matches built-in defaults and
+  malformed input is rejected/normalised; courier spawns at local wave 9,
+  ordinary waves have none, master switch disables bonus encounters; higher
+  chapters use authored stats; co-op health scaling applied once; chapter 5
+  falls back to Supply Run; Nova Bomb hook selects Supply Run only with
+  `phase6bEnabled` and is ignored otherwise; session reset restarts the
+  encounter; path state clock, travel-region containment, aimed shot at the
+  captured position, co-op target alternation/skip of defeated players, no
+  fire during entry/departure; escape at the deadline without score/rewards;
+  destruction wins at the deadline; destruction score + shared rewards;
+  entry-pulse damage block; pierce/splash/chain include the courier; escorts
+  guard, withdraw silently and never drop pickups; chapter-4 two escorts;
+  contact damages the player once per pass; Supply Run deliveries on schedule
+  and resolution at duration, co-op extra Star Core, small-only hazard cap,
+  suppressed random drops.
 
-Status (2026-12-22): `ctest --preset windows-mingw` passes **153/153** (GCC 16.2.0,
+Status (2026-12-22): `ctest --preset windows-mingw` passes **187/187** (GCC 16.2.0,
 SDL3 3.4.22, bgfx 1.178.9690 D3D12, FreeType 2.15.0, HarfBuzz 15.2.0,
 FriBidi 1.0.18). The `windows-vcpkg` / Visual Studio path has not been run.
-See `docs/TECHNICAL_DECISIONS.md` TD-011–032.
+See `docs/TECHNICAL_DECISIONS.md` TD-011–033.
 
 Run after building:
 ```powershell
@@ -86,7 +103,7 @@ ctest --preset windows-debug   # Visual Studio + vcpkg path
 
 Future test priorities:
 - Nova Bomb, Wingman pods and boss phases (Phase 6b/6c/6d).
-- Hazard drops/salvage, courier, Sentinel and encounter scripts (6d-2 §2–§4).
+- Hazard drops/salvage, Sentinel and encounter scripts (6d-2 §2, §4).
 - Wave variety and difficulty/scoring curves.
 - Locale preference persistence, high scores and pluralization.
 - Visual regression captures for RTL layouts (using `--screenshot` /

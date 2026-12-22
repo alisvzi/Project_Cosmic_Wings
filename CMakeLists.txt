@@ -172,6 +172,7 @@ add_library(cosmic_core STATIC
     src/gameplay/Pickup.cpp
     src/gameplay/Enemy.cpp
     src/gameplay/Hazard.cpp
+    src/gameplay/Courier.cpp
     src/gameplay/Wave.cpp
     src/gameplay/Player.cpp
     src/gameplay/ProjectilePool.cpp
@@ -281,6 +282,7 @@ if(COSMIC_WINGS_BUILD_TESTS)
             tests/audio_tests.cpp
             tests/localization_tests.cpp
             tests/hazard_tests.cpp
+            tests/courier_tests.cpp
         )
         target_link_libraries(cosmic_core_tests
             PRIVATE

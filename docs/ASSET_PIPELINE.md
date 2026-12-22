@@ -131,8 +131,27 @@ Do not use unlicensed assets in a distributable build.
 - Art is loaded per size with `loadArtTexture(..., "_1024.png")`; a missing
   rock PNG simply draws nothing for that size (no procedural asteroid
   stand-in). `fx_asteroid_cracks_big_1024.png` exists but is not drawn yet
-  (structural fracture overlay, not a temperature state). The courier and
-  Sentinel art stays unwired until those gameplay slices exist.
+  (structural fracture overlay, not a temperature state). The Sentinel art
+  stays unwired until that gameplay slice exists.
+
+### Courier encounter art — `enemy_courier`, `bolt_courier`, `fx_courier_*` (TD-033)
+- Five sprites are wired into `GameScene` for the Orivyn Relay and its Drift
+  Cache presentation: `enemy_courier_1024.png` (the pink/magenta
+  inverted-horseshoe cargo skiff facing down), `bolt_courier_128.png` (pink
+  pellet pointing down; drawn with rotation `atan2(v) + π/2` like the enemy
+  eggs), `fx_courier_cradle_1024.png` (octagonal cradle overlay, centred in
+  its canvas, alpha-blended over the skiff after destruction) and
+  `fx_courier_hull_left_1024.png` / `fx_courier_hull_right_1024.png` (debris
+  halves registered on the courier canvas, drawn in place with the same
+  transform and then drifting apart/rotating/fading for 1.5 s).
+- `drawCourier` draws the skiff in the alpha batch (posterize 5, pink neon rim
+  `#FF609D`, hit flash, warning emissive pulse), then an additive pass adds a
+  pink halo and the cradle glow. A crisp additive target marker (four corner
+  brackets + proportional health strip) is built from a 1×1 white
+  `markerTexture_` created in `createTextures` — the soft radial glow texture
+  made the thin lines too faint. The courier bolt gets a pink additive halo
+  (`packRgba(255, 123, 174)`). Missing courier art degrades gracefully (the
+  skiff is skipped, courier bolts fall back to the pink procedural pellet).
 
 ### Player Raptor 3D model — `assets/models/player_raptor.glb` (TD-030, replaced in TD-031)
 - The player ship is a Blender-authored, high-detail 3D mesh: 22 nodes, 84

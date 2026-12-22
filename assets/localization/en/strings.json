@@ -38,5 +38,19 @@
   "BONUS_FIREPOWER": "Firepower",
   "BONUS_WEAPON_SWITCH": "Weapon Switch",
   "BONUS_FULL_POWER": "Full Power!",
-  "BONUS_RELIEF": "Relief Drop"
+  "BONUS_RELIEF": "Relief Drop",
+  "ENEMY_COURIER": "Orivyn Relay",
+  "ENCOUNTER_DRIFT_CACHE": "Drift Cache",
+  "BANNER_COURIER_INCOMING": "Courier Incoming!",
+  "BANNER_COURIER_TARGET": "Destroy the Courier",
+  "BANNER_COURIER_WARNING": "Courier Escaping!",
+  "BANNER_COURIER_ESCAPED": "Courier Escaped",
+  "BANNER_COURIER_CAPTURED": "Cargo Recovered!",
+  "BANNER_SUPPLY_INCOMING": "Supplies Incoming",
+  "BANNER_SUPPLY_COLLECT": "Collect the Supplies",
+  "HUD_COURIER_ESCAPE": "Escape: {seconds}s",
+  "HUD_COURIER_CARGO": "Weapon Beacon",
+  "TOAST_FIELD_CORE_RELEASED": "Star Core Released",
+  "TOAST_COURIER_BEACON_RELEASED": "Weapon Beacon Released",
+  "TOAST_SUPPLY_RELEASED": "Supplies Released"
 }

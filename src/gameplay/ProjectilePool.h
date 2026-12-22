@@ -30,6 +30,7 @@ struct Projectile {
     int visual = 0;                 // gameplay::ShotVisual
     std::array<std::uint64_t, 2> hitMask{};  // enemies already hit (128 slots)
     std::array<std::uint64_t, 2> hazardMask{};  // hazards already hit (128 slots, Phase 6d-2)
+    bool courierHit = false;  // already damaged the bonus courier (Phase 6d-2B)
 };
 
 /// Fixed-capacity projectile pool (no allocations in the update path).

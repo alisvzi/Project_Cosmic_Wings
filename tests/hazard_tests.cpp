@@ -296,12 +296,15 @@ TEST(HazardProfiles, NamesAndParsingRoundTrip) {
     }
 }
 
-TEST(HazardConfig, ProfileAdvancesWithWaveAndWraps) {
+TEST(HazardConfig, ProfileFollowsChapterBandAndWraps) {
     const HazardConfig config;
     EXPECT_EQ(config.profileForWave(1).id, "cold_sparse");
-    EXPECT_EQ(config.profileForWave(5).id, "shatterveil_mix");
-    EXPECT_EQ(config.profileForWave(10).id, "solar_heated");
-    EXPECT_EQ(config.profileForWave(11).id, "cold_sparse");
+    EXPECT_EQ(config.profileForWave(10).id, "cold_sparse");
+    EXPECT_EQ(config.profileForWave(11).id, "cold_crossing");
+    EXPECT_EQ(config.profileForWave(41).id, "shatterveil_mix");
+    EXPECT_EQ(config.profileForWave(50).id, "shatterveil_mix");
+    EXPECT_EQ(config.profileForWave(91).id, "solar_heated");
+    EXPECT_EQ(config.profileForWave(101).id, "solar_heated");
     EXPECT_EQ(config.profileForWave(0).id, "cold_sparse");
 
     HazardConfig empty;

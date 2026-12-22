@@ -41,6 +41,7 @@ public:
     ///   --fullscreen         start in desktop fullscreen (overrides window.fullscreen)
     ///   --scale <f>          internal render scale 0.5..2.0 (overrides renderer.scale)
     ///   --autofire           hold Fire for every slot (visual checks, combat FX screenshots)
+    ///   --start-wave <n>     begin the endless loop at wave n (QA: 9 = courier, 49 = Drift Cache)
     ///   --screenshot <path>  save a back-buffer screenshot as <path>.tga and exit
     ///   --screenshot-frame <n> frame to capture (default 30; exits 10 frames later)
     int run(int argc, char** argv);
@@ -73,6 +74,7 @@ private:
     float cliScale_ = 0.0f;
     bool cliFullscreen_ = false;
     bool cliAutoFire_ = false;
+    int cliStartWave_ = 1;
     int screenshotFrame_ = 30;
     bool screenshotRequested_ = false;
     platform::Window window_;

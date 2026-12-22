@@ -38,5 +38,19 @@
   "BONUS_FIREPOWER": "قدرت آتش",
   "BONUS_WEAPON_SWITCH": "تغییر سلاح",
   "BONUS_FULL_POWER": "حداکثر قدرت!",
-  "BONUS_RELIEF": "کمک‌رسانی"
+  "BONUS_RELIEF": "کمک‌رسانی",
+  "ENEMY_COURIER": "پیک اوریوین",
+  "ENCOUNTER_DRIFT_CACHE": "محمولهٔ سرگردان",
+  "BANNER_COURIER_INCOMING": "پیک در راه است!",
+  "BANNER_COURIER_TARGET": "پیک را منهدم کن",
+  "BANNER_COURIER_WARNING": "پیک در حال فرار است!",
+  "BANNER_COURIER_ESCAPED": "پیک گریخت",
+  "BANNER_COURIER_CAPTURED": "محموله بازیابی شد!",
+  "BANNER_SUPPLY_INCOMING": "تدارکات در راه است",
+  "BANNER_SUPPLY_COLLECT": "تدارکات را جمع‌آوری کن",
+  "HUD_COURIER_ESCAPE": "فرار: {seconds} ثانیه",
+  "HUD_COURIER_CARGO": "نشانگر سلاح",
+  "TOAST_FIELD_CORE_RELEASED": "هستهٔ ستاره آزاد شد",
+  "TOAST_COURIER_BEACON_RELEASED": "نشانگر سلاح آزاد شد",
+  "TOAST_SUPPLY_RELEASED": "تدارکات آزاد شد"
 }

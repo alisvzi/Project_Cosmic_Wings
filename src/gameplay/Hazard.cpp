@@ -1,5 +1,7 @@
 #include "gameplay/Hazard.h"
 
+#include "gameplay/Campaign.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -190,7 +192,8 @@ const HazardProfile& HazardConfig::profileForWave(int wave) const noexcept {
         static const HazardProfile kFallback = defaultHazardProfiles().front();
         return kFallback;
     }
-    const int index = ((std::max(1, wave) - 1) % static_cast<int>(profiles.size()));
+    const int chapter = campaignChapterForWave(wave);
+    const int index = ((chapter - 1) % static_cast<int>(profiles.size()));
     return profiles[static_cast<std::size_t>(index)];
 }
 

@@ -160,8 +160,9 @@ struct HazardConfig {
     float coopDensityScale = 1.06f;
     std::vector<HazardProfile> profiles = defaultHazardProfiles();
 
-    /// Profile for a wave: the catalogue advances with the wave number and
-    /// wraps after the tenth profile.
+    /// Profile for a wave: the catalogue is indexed by chapter band (waves
+    /// 1-10 use the first profile, 11-20 the second, ...) and wraps after the
+    /// last profile.
     const HazardProfile& profileForWave(int wave) const noexcept;
 };
 

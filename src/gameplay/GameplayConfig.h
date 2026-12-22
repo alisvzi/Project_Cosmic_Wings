@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gameplay/Courier.h"
 #include "gameplay/Enemy.h"
 #include "gameplay/Hazard.h"
 #include "gameplay/Pickup.h"
@@ -113,6 +114,11 @@ struct GameplayConfig {
     /// Environmental asteroid hazards (Phase 6d-2). Disabled in bare defaults;
     /// assets/data/gameplay.json enables them with the ten-profile catalogue.
     HazardConfig hazards{};
+    /// Bonus courier encounter and Drift Cache supply-run fallback carried by
+    /// local wave 9 of every chapter (Phase 6d-2 §3). Disabled in bare defaults;
+    /// assets/data/gameplay.json enables both.
+    CourierConfig courier{};
+    SupplyRunConfig supplyRun{};
 
     static GameplayConfig defaults() noexcept { return GameplayConfig{}; }
 

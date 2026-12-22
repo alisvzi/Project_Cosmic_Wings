@@ -224,6 +224,51 @@
       }
     ]
   },
+  "courier": {
+    "enabled": true,
+    "phase6bEnabled": false,
+    "radius": 0.525,
+    "visualWidth": 1.55,
+    "visualHeight": 1.35,
+    "travelSpeed": 4.625,
+    "escapeDeadline": 18.0,
+    "exitDuration": 1.5,
+    "escapeWarning": 3.0,
+    "initialFireDelay": 2.0,
+    "shotSpeed": 5.5,
+    "aimTelegraph": 0.30,
+    "shotInterval": 3.0,
+    "shotDamage": 10,
+    "coopHealthScale": 1.45,
+    "rewardWindow": 3.0,
+    "rewardCoreDelay": 0.65,
+    "chapters": [
+      {"chapter": 1, "hp": 160, "score": 750, "pathSpeedMultiplier": 0.90, "shotInterval": 3.2, "escorts": []},
+      {"chapter": 2, "hp": 180, "score": 850, "pathSpeedMultiplier": 0.94, "shotInterval": 3.1, "escorts": []},
+      {"chapter": 3, "hp": 210, "score": 1000, "pathSpeedMultiplier": 0.98, "shotInterval": 3.0, "escorts": ["drone"]},
+      {"chapter": 4, "hp": 245, "score": 1200, "pathSpeedMultiplier": 1.00, "shotInterval": 2.8, "escorts": ["drone", "drone"]},
+      {"chapter": 6, "hp": 310, "score": 1500, "pathSpeedMultiplier": 1.04, "shotInterval": 2.7, "escorts": ["weaver"]},
+      {"chapter": 7, "hp": 355, "score": 1750, "pathSpeedMultiplier": 1.08, "shotInterval": 2.6, "escorts": ["drone", "drone"]},
+      {"chapter": 8, "hp": 410, "score": 2000, "pathSpeedMultiplier": 1.12, "shotInterval": 2.5, "escorts": ["weaver", "drone"]},
+      {"chapter": 9, "hp": 470, "score": 2300, "pathSpeedMultiplier": 1.16, "shotInterval": 2.4, "escorts": ["weaver", "weaver"]},
+      {"chapter": 10, "hp": 540, "score": 2700, "pathSpeedMultiplier": 1.20, "shotInterval": 2.3, "escorts": ["lancer"]}
+    ]
+  },
+  "supplyRun": {
+    "enabled": true,
+    "duration": 14.0,
+    "hazardDensityMultiplier": 0.45,
+    "maxHazards": 10,
+    "allowBigAsteroids": false,
+    "allowRandomDrops": false,
+    "allowEnemies": false,
+    "coopExtraCoreTime": 7.5,
+    "deliveries": [
+      {"time": 1.5, "pickup": "star_core"},
+      {"time": 5.5, "pickup": "weapon_beacon"},
+      {"time": 9.5, "pickup": "star_core"}
+    ]
+  },
   "weapons": {
     "maxLevel": 10,
     "starter": "pulse_repeater",

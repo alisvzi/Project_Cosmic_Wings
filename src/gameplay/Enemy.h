@@ -49,6 +49,12 @@ struct Enemy {
     int scoreValue = 100;
     int formationSlot = -1;
     int slot = 0;
+    /// Courier escorts (Phase 6d-2B): ordinary enemies spawned outside any
+    /// formation that flank the courier during its first traverse and break
+    /// into ordinary attack movement afterwards. Retired without score when
+    /// the courier resolves.
+    bool escort = false;
+    glm::vec2 escortOffset{0.0f, 0.0f};
     bool alive = false;
 };
 

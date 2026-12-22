@@ -121,6 +121,16 @@ const char* soundEffectName(SoundEffect effect) noexcept {
             return "pickup";
         case SoundEffect::Overheat:
             return "overheat";
+        case SoundEffect::CourierEnter:
+            return "courier_enter";
+        case SoundEffect::CourierShot:
+            return "courier_shot";
+        case SoundEffect::CourierWarning:
+            return "courier_warning";
+        case SoundEffect::CourierDestroyed:
+            return "courier_destroyed";
+        case SoundEffect::CourierEscape:
+            return "courier_escape";
         case SoundEffect::Count:
             break;
     }
@@ -244,6 +254,56 @@ void SoundBank::generate(int sampleRate) {
         addNoise(buffer, rate, 0.00f, 0.20f, 0.18f, 4.0f, noise);
         clampBuffer(buffer);
         buffers_[static_cast<std::size_t>(SoundEffect::Overheat)] = std::move(buffer);
+    }
+
+    // Courier enter: two-step rising transmission chime (pink courier incoming).
+    {
+        std::vector<float> buffer = bufferFor(0.46f);
+        addTone(buffer, rate, 0.00f, 0.16f, 587.0f, 784.0f, 0.26f, Waveform::Triangle, 1.8f);
+        addTone(buffer, rate, 0.14f, 0.26f, 880.0f, 1175.0f, 0.28f, Waveform::Triangle, 1.5f);
+        addTone(buffer, rate, 0.14f, 0.22f, 1760.0f, 2349.0f, 0.10f, Waveform::Sine, 2.0f);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::CourierEnter)] = std::move(buffer);
+    }
+
+    // Courier shot: compact focused bolt, brighter and shorter than enemy eggs.
+    {
+        std::vector<float> buffer = bufferFor(0.13f);
+        addTone(buffer, rate, 0.00f, 0.12f, 620.0f, 310.0f, 0.26f, Waveform::Saw, 2.4f);
+        addTone(buffer, rate, 0.00f, 0.09f, 310.0f, 180.0f, 0.12f, Waveform::Square, 2.6f);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::CourierShot)] = std::move(buffer);
+    }
+
+    // Courier warning: two urgent high beeps for the final escape window.
+    {
+        std::vector<float> buffer = bufferFor(0.38f);
+        addTone(buffer, rate, 0.00f, 0.11f, 784.0f, 784.0f, 0.26f, Waveform::Square, 1.6f);
+        addTone(buffer, rate, 0.17f, 0.13f, 988.0f, 988.0f, 0.28f, Waveform::Square, 1.4f);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::CourierWarning)] = std::move(buffer);
+    }
+
+    // Courier destroyed: heavier hull breakup with a bright cargo pop on top.
+    {
+        NoiseSource noise;
+        std::vector<float> buffer = bufferFor(0.58f);
+        addNoise(buffer, rate, 0.00f, 0.56f, 0.44f, 2.2f, noise);
+        addTone(buffer, rate, 0.00f, 0.42f, 300.0f, 52.0f, 0.34f, Waveform::Saw, 1.9f);
+        addTone(buffer, rate, 0.10f, 0.26f, 990.0f, 1480.0f, 0.18f, Waveform::Triangle, 1.8f);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::CourierDestroyed)] = std::move(buffer);
+    }
+
+    // Courier escape: descending whoosh as the courier climbs out of the field.
+    {
+        NoiseSource noise;
+        std::vector<float> buffer = bufferFor(0.46f);
+        addTone(buffer, rate, 0.00f, 0.44f, 660.0f, 196.0f, 0.26f, Waveform::Triangle, 1.5f);
+        addTone(buffer, rate, 0.00f, 0.30f, 330.0f, 110.0f, 0.16f, Waveform::Sine, 1.8f);
+        addNoise(buffer, rate, 0.00f, 0.42f, 0.18f, 2.6f, noise);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::CourierEscape)] = std::move(buffer);
     }
 }
 

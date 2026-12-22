@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gameplay/Courier.h"
 #include "gameplay/Enemy.h"
 #include "gameplay/GameplayConfig.h"
 #include "gameplay/Pickup.h"
@@ -8,6 +9,7 @@
 #include "gameplay/Wave.h"
 #include "input/InputTypes.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -47,6 +49,11 @@ enum class GameEventType {
     // Phase 6d-2: environmental hazards (asteroids).
     HazardHit,         // value = damage, archetype = HazardSize, temperature = HazardTemperature
     HazardDestroyed,   // value = score (0 for player contact), archetype = HazardSize
+    // Phase 6d-2B: bonus courier encounter (archetype = kCourierDefinitionId).
+    CourierSpawned,        // value = escape deadline in milliseconds
+    CourierEscapeWarning,  // value = remaining milliseconds
+    CourierDestroyed,      // value = awarded courier score
+    CourierEscaped,        // value = 0
 };
 
 /// One event emitted by the session. `value` carries the score for
@@ -74,8 +81,10 @@ public:
 
     GameSession() = default;
 
-    /// Starts a session with `playerCount` (1 or 2) active ships.
-    void initialize(const GameplayConfig& config, int playerCount);
+    /// Starts a session with `playerCount` (1 or 2) active ships. `startWave`
+    /// begins the endless loop at that wave number (1 by default; the
+    /// `--start-wave` QA option uses it to jump straight to an encounter wave).
+    void initialize(const GameplayConfig& config, int playerCount, int startWave = 1);
     /// Restarts the session with the same config and player count.
     void reset();
 
@@ -134,6 +143,26 @@ public:
         return config_.hazards.profileForWave(wave_);
     }
 
+    /// Bonus encounter running on this wave (Phase 6d-2B): Courier (Orivyn
+    /// Relay) or SupplyRun (Drift Cache), chosen once at local wave 9 entry.
+    const Courier& courier() const noexcept { return courier_; }
+    EncounterKind encounterKind() const noexcept { return encounterKind_; }
+    bool encounterActive() const noexcept {
+        return encounterKind_ != EncounterKind::None && !encounterResolved_;
+    }
+    int encounterChapter() const noexcept { return encounterChapter_; }
+    /// Seconds the Drift Cache has been active (0 when no supply run is running).
+    float supplyRunTime() const noexcept { return supplyRunTime_; }
+    /// Seconds left in the Drift Cache supply interval (0 when inactive).
+    float supplyRunRemaining() const noexcept {
+        return encounterKind_ == EncounterKind::SupplyRun && !encounterResolved_
+                   ? std::max(0.0f, config_.supplyRun.duration - supplyRunTime_)
+                   : 0.0f;
+    }
+    /// Phase 6b hook: records a Nova Bomb launch in the current chapter. With
+    /// `courier.phase6bEnabled` that turns local wave 9 into a Supply Run.
+    void notifyNovaBombLaunched() noexcept { bombLaunchedThisChapter_ = true; }
+
     /// Events emitted since the last clearEvents() call.
     const std::vector<GameEvent>& events() const noexcept { return events_; }
     void clearEvents() noexcept { events_.clear(); }
@@ -169,7 +198,7 @@ private:
     void applyPickup(int playerIndex, const Pickup& pickup);
     void spawnCharityForWave();
     void resetWaveDropBudget() noexcept;
-    void tryDropPickup(const glm::vec2& position);
+    void tryDropPickup(const glm::vec2& position, bool allowDrop = true);
     void applyEnemyDamage(std::uint32_t enemyIndex, int damage, int owner);
     void applySplash(const glm::vec2& center, float radius, int damage, int owner,
                      Projectile& shot);
@@ -182,7 +211,8 @@ private:
 
     // --- Phase 6d-2: environmental hazards (asteroids) ----------------------
     void updateHazards(float dt);
-    void spawnHazardRoot(const HazardProfile& profile);
+    void spawnHazardRoot(const HazardProfile& profile, bool allowBig = true,
+                         std::uint32_t maxActive = 48);
     Hazard makeHazard(HazardSize size, HazardTemperature temperature, const HazardProfile& profile,
                       const glm::vec2& position, float speed, float angleDeg);
     HazardSize sampleHazardSize(const HazardProfile& profile) noexcept;
@@ -192,6 +222,32 @@ private:
     void splitHazard(const Hazard& parent, Projectile* shot);
     bool isMarkedHazard(const Projectile& shot, std::uint32_t hazardIndex) const noexcept;
     void markHazardHit(Projectile& shot, std::uint32_t hazardIndex) noexcept;
+
+    // --- Phase 6d-2B: bonus courier and Drift Cache supply run --------------
+    struct PendingReward {
+        Pickup pickup{};
+        float delay = 0.0f;
+        bool active = false;
+    };
+
+    void beginEncounterForWave();
+    void spawnCourier();
+    void updateCourier(float dt);
+    glm::vec2 courierTarget() const noexcept;
+    void spawnCourierEscorts();
+    void updateEscortEnemy(Enemy& enemy, const EnemyTuning& tuning, float dt);
+    void startCourierTelegraph();
+    void fireCourierShot();
+    void resolveCourierDeadline();
+    void applyCourierDamage(int damage, int owner);
+    void resolveCourierDestroyed(int owner);
+    void resolveCourierEscaped();
+    void retireEscortsAndShots();
+    void spawnCourierRewards(const glm::vec2& position);
+    void updateSupplyRun(float dt);
+    void updatePendingRewards(float dt);
+    void spawnSupplyPickup(PickupType type, int deliveryIndex);
+    Pickup makeRewardPickup(PickupType type, const glm::vec2& position);
 
     GameplayConfig config_{};
     std::array<Player, kMaxPlayers> players_{};
@@ -224,6 +280,18 @@ private:
     float hazardSpawnAccumulator_ = 0.0f;
     float hazardAlternateTimer_ = 4.0f;
     int hazardAlternateSign_ = 1;
+
+    // Bonus encounter state (Phase 6d-2B).
+    Courier courier_{};
+    EncounterKind encounterKind_ = EncounterKind::None;
+    bool encounterResolved_ = true;
+    int encounterChapter_ = 1;
+    int lastChapter_ = 1;
+    bool bombLaunchedThisChapter_ = false;
+    float supplyRunTime_ = 0.0f;
+    std::uint32_t supplyDeliveredMask_ = 0;
+    int startWave_ = 1;
+    std::array<PendingReward, 4> pendingRewards_{};
 };
 
 }  // namespace cw::gameplay

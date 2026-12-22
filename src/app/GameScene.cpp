@@ -249,7 +249,7 @@ GameScene::~GameScene() {
 
 bool GameScene::initialize(const renderer::ShaderHandles& shaders, const gameplay::GameplayConfig& config,
                            int playerCount, localization::Localization* localization,
-                           audio::AudioMixer* audio, std::string* errorOut) {
+                           audio::AudioMixer* audio, std::string* errorOut, int startWave) {
     if (ready_) {
         return true;
     }
@@ -312,12 +312,21 @@ bool GameScene::initialize(const renderer::ShaderHandles& shaders, const gamepla
         }
     }
 
-    session_.initialize(config, playerCount);
+    session_.initialize(config, playerCount, startWave);
     fx_ = {};
+    banners_ = {};
+    bannerCount_ = 0;
+    lastEncounterKind_ = gameplay::EncounterKind::None;
+    lastSharedBeacons_ = 0;
+    lastSharedCores_ = 0;
     ready_ = true;
     core::Log::info(kLogCategory, "game scene ready (" + std::to_string(session_.playerCount()) +
                                       " player(s), " + std::to_string(session_.lives()) +
-                                      " shared lives)");
+                                      " shared lives, wave " + std::to_string(session_.wave()) +
+                                      ", encounter " +
+                                      std::string(gameplay::encounterKindName(
+                                          session_.encounterKind())) +
+                                      ")");
     return true;
 }
 
@@ -341,6 +350,10 @@ bool GameScene::createTextures(std::string* errorOut) {
     constexpr int kGlowSize = 64;
     const std::vector<std::uint8_t> glow = makeGlowTexture(kGlowSize);
     if (!glowTexture_.createRGBA8(kGlowSize, kGlowSize, glow.data(), errorOut)) {
+        return false;
+    }
+    const std::uint8_t markerPixel[4] = {255, 255, 255, 255};
+    if (!markerTexture_.createRGBA8(1, 1, markerPixel, errorOut)) {
         return false;
     }
     constexpr int kPickupSize = 64;
@@ -484,6 +497,17 @@ bool GameScene::createTextures(std::string* errorOut) {
         hazardHeatArt_[index] = loadArtTexture(hazardHeatTextures_[index], hazardHeatStem(s),
                                                {"_1024.png"}, "asteroid heat");
     }
+    // Bonus courier (Orivyn Relay): skiff, cargo cradle overlay, hull
+    // separation halves and the pink courier bolt.
+    courierArt_ = loadArtTexture(courierTexture_, "enemy_courier", {"_1024.png"}, "courier");
+    courierCradleArt_ = loadArtTexture(courierCradleTexture_, "fx_courier_cradle", {"_1024.png"},
+                                       "courier cradle");
+    courierHullLeftArt_ = loadArtTexture(courierHullLeftTexture_, "fx_courier_hull_left",
+                                         {"_1024.png"}, "courier hull left");
+    courierHullRightArt_ = loadArtTexture(courierHullRightTexture_, "fx_courier_hull_right",
+                                          {"_1024.png"}, "courier hull right");
+    courierBoltArt_ =
+        loadArtTexture(courierBoltTexture_, "bolt_courier", {"_128.png"}, "courier bolt");
     return true;
 }
 
@@ -533,6 +557,7 @@ void GameScene::shutdown() noexcept {
     titleText_.shutdown();
     hudText_.shutdown();
     glowTexture_.destroy();
+    markerTexture_.destroy();
     for (renderer::Texture& texture : enemyEggTextures_) {
         texture.destroy();
     }
@@ -550,6 +575,21 @@ void GameScene::shutdown() noexcept {
     }
     hazardArt_.fill(false);
     hazardHeatArt_.fill(false);
+    courierTexture_.destroy();
+    courierCradleTexture_.destroy();
+    courierHullLeftTexture_.destroy();
+    courierHullRightTexture_.destroy();
+    courierBoltTexture_.destroy();
+    courierArt_ = false;
+    courierCradleArt_ = false;
+    courierHullLeftArt_ = false;
+    courierHullRightArt_ = false;
+    courierBoltArt_ = false;
+    banners_ = {};
+    bannerCount_ = 0;
+    lastEncounterKind_ = gameplay::EncounterKind::None;
+    lastSharedBeacons_ = 0;
+    lastSharedCores_ = 0;
     for (renderer::Texture& texture : pickupBeaconTextures_) {
         texture.destroy();
     }
@@ -611,8 +651,88 @@ void GameScene::update(float dt,
 
     processSessionEvents();
     session_.clearEvents();
+    updateEncounterPresentation(dt);
     emitEffects(dt);
     particles_.update(dt);
+}
+
+void GameScene::pushBanner(const char* key, std::uint32_t rgb, float seconds, bool small) {
+    if (key == nullptr || seconds <= 0.0f) {
+        return;
+    }
+    if (bannerCount_ >= kMaxBanners) {
+        // Drop the oldest banner so the newest announcement is never lost.
+        for (int i = 1; i < bannerCount_; ++i) {
+            banners_[static_cast<std::size_t>(i - 1)] = banners_[static_cast<std::size_t>(i)];
+        }
+        bannerCount_ = kMaxBanners - 1;
+    }
+    Banner& banner = banners_[static_cast<std::size_t>(bannerCount_++)];
+    banner.key = key;
+    banner.rgb = rgb;
+    banner.duration = seconds;
+    banner.remaining = seconds;
+    banner.small = small;
+}
+
+void GameScene::updateEncounterPresentation(float dt) {
+    // Advance the banner/toast queue.
+    while (bannerCount_ > 0) {
+        banners_[0].remaining -= dt;
+        if (banners_[0].remaining > 0.0f) {
+            break;
+        }
+        for (int i = 1; i < bannerCount_; ++i) {
+            banners_[static_cast<std::size_t>(i - 1)] = banners_[static_cast<std::size_t>(i)];
+        }
+        --bannerCount_;
+    }
+
+    const gameplay::EncounterKind kind = session_.encounterKind();
+    const bool supplyActive =
+        kind == gameplay::EncounterKind::SupplyRun && session_.encounterActive();
+    // Drift Cache start: announce once when the supply interval begins.
+    if (supplyActive && lastEncounterKind_ != gameplay::EncounterKind::SupplyRun) {
+        if (audio_ != nullptr) {
+            audio_->play(audio::SoundEffect::CourierEnter, 0.55f);
+        }
+        pushBanner("BANNER_SUPPLY_INCOMING", renderer::packRgba(150, 230, 255, 255), 1.5f,
+                   false);
+        pushBanner("BANNER_SUPPLY_COLLECT", renderer::packRgba(235, 245, 255, 255), 1.9f, false);
+    }
+    lastEncounterKind_ = kind;
+
+    // Shared pickups (owner -1, not relief drops) are the Drift Cache deliveries
+    // and the courier rewards; each new one raises a small contextual toast.
+    int sharedBeacons = 0;
+    int sharedCores = 0;
+    for (const gameplay::Pickup& pickup : session_.pickups().pickups()) {
+        if (!pickup.alive || pickup.owner >= 0 || pickup.fromCharity) {
+            continue;
+        }
+        if (pickup.type == gameplay::PickupType::WeaponBeacon) {
+            ++sharedBeacons;
+        } else {
+            ++sharedCores;
+        }
+    }
+    if (supplyActive) {
+        if (sharedBeacons > lastSharedBeacons_ || sharedCores > lastSharedCores_) {
+            pushBanner("TOAST_SUPPLY_RELEASED", renderer::packRgba(190, 235, 255, 255), 1.25f,
+                       true);
+        }
+    } else {
+        if (sharedBeacons > lastSharedBeacons_) {
+            pushBanner("TOAST_COURIER_BEACON_RELEASED", renderer::packRgba(255, 226, 176, 255),
+                       1.35f, true);
+        }
+        if (sharedCores > lastSharedCores_) {
+            pushBanner("TOAST_FIELD_CORE_RELEASED", renderer::packRgba(150, 230, 255, 255), 1.35f,
+                       true);
+        }
+    }
+    lastSharedBeacons_ = sharedBeacons;
+    lastSharedCores_ = sharedCores;
 }
 
 void GameScene::emitBurst(const glm::vec2& position, std::uint32_t rgb, int count, float speedMax,
@@ -647,7 +767,11 @@ void GameScene::processSessionEvents() {
 
             case gameplay::GameEventType::EnemyShot:
                 if (audio_ != nullptr) {
-                    audio_->play(audio::SoundEffect::EnemyShot, 0.4f);
+                    const bool courierBolt =
+                        event.archetype == static_cast<int>(gameplay::kCourierShotArchetype);
+                    audio_->play(courierBolt ? audio::SoundEffect::CourierShot
+                                             : audio::SoundEffect::EnemyShot,
+                                 courierBolt ? 0.5f : 0.4f);
                 }
                 break;
 
@@ -818,6 +942,50 @@ void GameScene::processSessionEvents() {
                 }
                 break;
             }
+
+            case gameplay::GameEventType::CourierSpawned:
+                // Orivyn Relay enters the field: announcement chime and banners.
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::CourierEnter, 0.7f);
+                }
+                pushBanner("BANNER_COURIER_INCOMING", renderer::packRgba(255, 130, 180, 255),
+                           1.6f, false);
+                pushBanner("BANNER_COURIER_TARGET", renderer::packRgba(255, 200, 224, 255), 1.8f,
+                           false);
+                break;
+
+            case gameplay::GameEventType::CourierEscapeWarning:
+                // Final 3 s: cargo lights flash, warning chime and banner.
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::CourierWarning, 0.75f);
+                }
+                emitBurst(event.position, renderer::packRgba(255, 140, 180, 255), 12, 4.2f, 0.7f,
+                          0.4f);
+                pushBanner("BANNER_COURIER_WARNING", renderer::packRgba(255, 170, 96, 255), 1.8f,
+                           false);
+                break;
+
+            case gameplay::GameEventType::CourierDestroyed:
+                // Hull separation: pink debris plus a cyan cargo pop; the reward
+                // toasts follow from updateEncounterPresentation as pickups spawn.
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::CourierDestroyed, 0.85f);
+                }
+                emitBurst(event.position, renderer::packRgba(255, 110, 160, 255), 46, 9.0f, 1.3f,
+                          0.75f);
+                emitBurst(event.position, renderer::packRgba(150, 235, 255, 255), 24, 6.0f, 0.9f,
+                          0.55f);
+                pushBanner("BANNER_COURIER_CAPTURED", renderer::packRgba(150, 235, 255, 255), 2.2f,
+                           false);
+                break;
+
+            case gameplay::GameEventType::CourierEscaped:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::CourierEscape, 0.7f);
+                }
+                pushBanner("BANNER_COURIER_ESCAPED", renderer::packRgba(255, 120, 110, 255), 1.8f,
+                           false);
+                break;
         }
     }
 }
@@ -1260,8 +1428,235 @@ void GameScene::drawHazards(const renderer::ShaderHandles& shaders, float timeSe
     }
 }
 
+void GameScene::drawCourier(const renderer::ShaderHandles& shaders, float timeSeconds) {
+    const gameplay::Courier& c = session_.courier();
+    const bool destroyedDebris = c.resolved && c.destroyed;
+    if (!c.alive && !destroyedDebris) {
+        return;
+    }
+    if (destroyedDebris && c.resolvedAge > 1.5f) {
+        return;  // hull debris and cradle have finished fading
+    }
+    const glm::vec2 canvas{c.visualWidth, c.visualHeight};
+    const std::uint32_t pink = renderer::packRgba(255, 96, 157, 255);
+    const std::uint32_t cyan = renderer::packRgba(91, 229, 242, 255);
+    const bool warning = !c.resolved && c.state == gameplay::CourierState::EscapeWarning;
+    const bool departing = c.state == gameplay::CourierState::Escaping;
+    const float hit = std::clamp(c.hitFlash / 0.12f, 0.0f, 1.0f);
+
+    // --- Solid pass: the skiff, or the two separated hull halves ------------
+    if (courierArt_ && courierTexture_.isValid()) {
+        batch_.begin(renderer::Renderer::kWorldView, shaders, courierTexture_,
+                     renderer::BlendMode::Alpha);
+        if (destroyedDebris) {
+            // Hull separation: the curved halves drift apart, rotate out and fade.
+            const float t = std::clamp(c.resolvedAge / 0.55f, 0.0f, 1.0f);
+            const float ease = 1.0f - (1.0f - t) * (1.0f - t);
+            const float fade = std::clamp(1.0f - (c.resolvedAge - 0.35f) / 0.85f, 0.0f, 1.0f);
+            const std::uint8_t alpha = static_cast<std::uint8_t>(255.0f * fade);
+            if (alpha > 0) {
+                const float sep = ease * 1.35f;
+                const auto drawHalf = [&](renderer::Texture& texture, bool art, float side) {
+                    if (!art || !texture.isValid()) {
+                        return;
+                    }
+                    renderer::SpriteDraw half;
+                    half.position = c.position + glm::vec2(side * sep, side * 0.13f * ease);
+                    half.size = canvas;
+                    half.rotation = c.rotation + side * 0.52f * ease;
+                    half.color = renderer::packRgba(255, 255, 255, alpha);
+                    half.depth = 0.036f;
+                    half.fx.posterize = 5.0f;
+                    half.fx.emissive = 0.30f + 0.50f * (1.0f - ease);
+                    half.fx.rimStrength = 0.55f;
+                    half.fx.rimColor = pink;
+                    batch_.draw(half);
+                };
+                drawHalf(courierHullLeftTexture_, courierHullLeftArt_, -1.0f);
+                drawHalf(courierHullRightTexture_, courierHullRightArt_, 1.0f);
+            }
+        } else {
+            renderer::SpriteDraw skiff;
+            skiff.position = c.position;
+            skiff.size = canvas;
+            skiff.rotation = c.rotation;
+            skiff.color = renderer::packRgba(255, 255, 255, 255);
+            skiff.depth = 0.036f;
+            skiff.fx.posterize = 5.0f;
+            skiff.fx.saturation = 1.08f;
+            skiff.fx.emissive = (departing ? 0.55f : 0.26f) + 1.6f * hit + (warning ? 0.20f : 0.0f);
+            skiff.fx.pulse = hit > 0.0f ? 0.85f : (warning ? 0.55f : 0.10f);
+            skiff.fx.rimStrength = 0.62f + 0.5f * hit;
+            skiff.fx.rimColor = pink;
+            batch_.draw(skiff);
+        }
+        batch_.end();
+    }
+
+    // The intact cyan-white cargo cradle briefly remains centred after the
+    // hull splits, then fades as the Weapon Beacon and Star Core emerge.
+    if (destroyedDebris && courierCradleArt_ && courierCradleTexture_.isValid()) {
+        const float cradleAlpha = std::clamp(1.0f - (c.resolvedAge - 0.65f) / 0.5f, 0.0f, 1.0f);
+        if (cradleAlpha > 0.0f) {
+            batch_.begin(renderer::Renderer::kWorldView, shaders, courierCradleTexture_,
+                         renderer::BlendMode::Alpha);
+            renderer::SpriteDraw cradle;
+            cradle.position = c.position;
+            cradle.size = canvas;
+            cradle.rotation = c.rotation * 0.5f;
+            cradle.color = renderer::packRgba(255, 255, 255,
+                                              static_cast<std::uint8_t>(255.0f * cradleAlpha));
+            cradle.depth = 0.037f;
+            cradle.fx.emissive = 0.35f;
+            cradle.fx.rimStrength = 0.45f;
+            cradle.fx.rimColor = cyan;
+            batch_.draw(cradle);
+            batch_.end();
+        }
+    }
+
+    // --- Additive pass: pink halo, cargo-cradle glow and target marker ------
+    if (!destroyedDebris) {
+        const float flicker = warning ? 0.75f + 0.25f * std::sin(timeSeconds * 9.0f)
+                                      : 0.85f + 0.15f * std::sin(timeSeconds * 3.1f);
+        batch_.begin(renderer::Renderer::kWorldView, shaders, glowTexture_,
+                     renderer::BlendMode::Additive);
+        renderer::SpriteDraw halo;
+        halo.position = c.position;
+        halo.size = {canvas.x * 1.85f, canvas.y * 1.85f};
+        halo.color =
+            renderer::packRgba(255, 110, 170, static_cast<std::uint8_t>(60.0f * flicker));
+        halo.depth = 0.03f;
+        batch_.draw(halo);
+        batch_.end();
+    }
+
+    if (courierCradleArt_ && courierCradleTexture_.isValid()) {
+        float glow = 0.0f;
+        if (destroyedDebris) {
+            glow = std::clamp(1.0f - c.resolvedAge / 1.15f, 0.0f, 1.0f) *
+                   (0.70f + 0.30f * std::sin(timeSeconds * 22.0f));
+        } else {
+            // Cargo lights: steady breathing glow in flight, fast flash in the
+            // final 3 s escape warning.
+            glow = warning ? 0.40f + 0.60f * std::abs(std::sin(timeSeconds * 9.0f))
+                           : 0.38f + 0.14f * std::sin(timeSeconds * 4.0f);
+            glow = std::min(1.0f, glow + 0.5f * hit);
+            if (departing) {
+                glow *= 0.7f;
+            }
+        }
+        if (glow > 0.01f) {
+            batch_.begin(renderer::Renderer::kWorldView, shaders, courierCradleTexture_,
+                         renderer::BlendMode::Additive);
+            renderer::SpriteDraw cargo;
+            cargo.position = c.position;
+            cargo.size = canvas;
+            cargo.rotation = destroyedDebris ? c.rotation * 0.5f : c.rotation;
+            cargo.color = renderer::packRgba(
+                255, 255, 255,
+                static_cast<std::uint8_t>(std::clamp(glow, 0.0f, 1.0f) * 255.0f));
+            cargo.depth = 0.042f;
+            batch_.draw(cargo);
+            batch_.end();
+        }
+    }
+
+    // Target marker: two crisp corner brackets and a health strip above the
+    // skiff, pulsing harder in the final 3 s (countdown text lives in drawHud).
+    if (c.alive && c.targetable && !c.resolved && markerTexture_.isValid()) {
+        const float hx = canvas.x * 0.60f;
+        const float hy = canvas.y * 0.60f;
+        const float pulse = warning ? 0.55f + 0.45f * std::sin(timeSeconds * 14.0f)
+                                    : 0.60f + 0.25f * std::sin(timeSeconds * 5.0f);
+        const std::uint32_t markerRgb = warning ? renderer::packRgba(255, 150, 96, 255)
+                                                : renderer::packRgba(255, 120, 175, 255);
+        const std::uint8_t markerAlpha =
+            static_cast<std::uint8_t>(std::clamp(pulse, 0.0f, 1.0f) * 235.0f);
+        const std::uint32_t markerColor =
+            (markerRgb & 0x00FFFFFFu) | (static_cast<std::uint32_t>(markerAlpha) << 24);
+        batch_.begin(renderer::Renderer::kWorldView, shaders, markerTexture_,
+                     renderer::BlendMode::Additive);
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                const glm::vec2 corner{c.position.x + static_cast<float>(sx) * hx,
+                                       c.position.y + static_cast<float>(sy) * hy};
+                renderer::SpriteDraw armH;
+                armH.position = corner - glm::vec2(static_cast<float>(sx) * 0.19f, 0.0f);
+                armH.size = {0.44f, 0.07f};
+                armH.color = markerColor;
+                armH.depth = 0.06f;
+                batch_.draw(armH);
+                renderer::SpriteDraw armV;
+                armV.position = corner - glm::vec2(0.0f, static_cast<float>(sy) * 0.19f);
+                armV.size = {0.07f, 0.44f};
+                armV.color = markerColor;
+                armV.depth = 0.06f;
+                batch_.draw(armV);
+            }
+        }
+        // Health strip above the skiff: dark track plus a proportional fill.
+        const float barY = c.position.y + hy + 0.22f;
+        const float barW = 1.50f;
+        const float barH = 0.09f;
+        renderer::SpriteDraw track;
+        track.position = {c.position.x, barY};
+        track.size = {barW + 0.07f, barH + 0.07f};
+        track.color = renderer::packRgba(96, 70, 96, 150);
+        track.depth = 0.06f;
+        batch_.draw(track);
+        const float frac = c.maxHealth > 0 ? std::clamp(static_cast<float>(c.health) /
+                                                            static_cast<float>(c.maxHealth),
+                                                        0.0f, 1.0f)
+                                           : 0.0f;
+        if (frac > 0.0f) {
+            const float fillW = barW * frac;
+            renderer::SpriteDraw fill;
+            fill.position = {c.position.x - barW * 0.5f + fillW * 0.5f, barY};
+            fill.size = {fillW, barH};
+            fill.color = warning ? renderer::packRgba(255, 170, 96, 255)
+                                 : renderer::packRgba(255, 130, 185, 255);
+            fill.depth = 0.065f;
+            batch_.draw(fill);
+        }
+        batch_.end();
+    }
+}
+
 void GameScene::drawEnemyShots(const renderer::ShaderHandles& shaders) {
     const auto& shots = session_.enemyShots().shots();
+
+    // Courier bolt (Phase 6d-2B): short tapered pink pellet pointing down, so it
+    // shares the egg rotation convention (velocity + 90 deg). Alpha blended with
+    // its own bright core; the additive halo is added in render().
+    if (courierBoltArt_ && courierBoltTexture_.isValid()) {
+        bool started = false;
+        for (const gameplay::EnemyShot& shot : shots) {
+            if (!shot.alive || shot.archetype != gameplay::kCourierShotArchetype) {
+                continue;
+            }
+            if (!started) {
+                batch_.begin(renderer::Renderer::kWorldView, shaders, courierBoltTexture_,
+                             renderer::BlendMode::Alpha);
+                started = true;
+            }
+            const float rotation = std::atan2(shot.velocity.y, shot.velocity.x) + kPi * 0.5f;
+            renderer::SpriteDraw bolt;
+            bolt.position = shot.position;
+            bolt.size = {0.46f, 0.86f};
+            bolt.rotation = rotation;
+            bolt.color = renderer::packRgba(255, 255, 255, 245);
+            bolt.depth = 0.07f;
+            bolt.fx.emissive = 0.5f;
+            bolt.fx.pulse = 0.30f;
+            bolt.fx.rimStrength = 0.40f;
+            bolt.fx.rimColor = renderer::packRgba(255, 123, 174, 255);
+            batch_.draw(bolt);
+        }
+        if (started) {
+            batch_.end();
+        }
+    }
 
     // Delivered egg art: one alpha batch per archetype texture. The egg sprite
     // faces down (broad rounded end leads), so it is rotated by velocity + 90 deg.
@@ -1300,10 +1695,18 @@ void GameScene::drawEnemyShots(const renderer::ShaderHandles& shaders) {
         }
     }
 
-    // Procedural fallback for any archetype whose egg art is missing.
+    // Procedural fallback for any enemy shot whose art is missing (courier bolts
+    // included when bolt_courier_128.png is absent).
+    const auto hasShotArt = [&](const gameplay::EnemyShot& shot) {
+        if (shot.archetype == gameplay::kCourierShotArchetype) {
+            return courierBoltArt_;
+        }
+        return shot.archetype < gameplay::kEnemyArchetypeCount &&
+               enemyEggArt_[static_cast<std::size_t>(shot.archetype)];
+    };
     bool anyFallback = false;
     for (const gameplay::EnemyShot& shot : shots) {
-        if (shot.alive && !enemyEggArt_[static_cast<std::size_t>(shot.archetype)]) {
+        if (shot.alive && !hasShotArt(shot)) {
             anyFallback = true;
             break;
         }
@@ -1314,21 +1717,23 @@ void GameScene::drawEnemyShots(const renderer::ShaderHandles& shaders) {
     batch_.begin(renderer::Renderer::kWorldView, shaders, glowTexture_,
                  renderer::BlendMode::Additive);
     for (const gameplay::EnemyShot& shot : shots) {
-        if (!shot.alive || enemyEggArt_[static_cast<std::size_t>(shot.archetype)]) {
+        if (!shot.alive || hasShotArt(shot)) {
             continue;
         }
+        const bool courierBolt = shot.archetype == gameplay::kCourierShotArchetype;
         const float rotation = std::atan2(shot.velocity.y, shot.velocity.x) - kPi * 0.5f;
         renderer::SpriteDraw bolt;
         bolt.position = shot.position;
-        bolt.size = {0.62f, 1.3f};
+        bolt.size = courierBolt ? glm::vec2{0.4f, 0.9f} : glm::vec2{0.62f, 1.3f};
         bolt.rotation = rotation;
-        bolt.color = renderer::packRgba(255, 110, 84, 235);
+        bolt.color = courierBolt ? renderer::packRgba(255, 123, 174, 235)
+                                 : renderer::packRgba(255, 110, 84, 235);
         bolt.depth = 0.07f;
         batch_.draw(bolt);
 
         renderer::SpriteDraw core;
         core.position = shot.position;
-        core.size = {0.28f, 0.62f};
+        core.size = courierBolt ? glm::vec2{0.2f, 0.46f} : glm::vec2{0.28f, 0.62f};
         core.rotation = rotation;
         core.color = renderer::packRgba(255, 240, 220, 235);
         core.depth = 0.08f;
@@ -1639,6 +2044,10 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
     // Enemies, grouped per archetype texture.
     drawEnemies(shaders, timeSeconds);
 
+    // Bonus courier (Orivyn Relay): skiff, cargo glow, hull separation and the
+    // world-space target marker / health strip.
+    drawCourier(shaders, timeSeconds);
+
     // Additive glow layer: shield/overdrive halos, pickup glows, enemy hit
     // flashes, soft halos behind enemy eggs and procedural projectile fallbacks.
     batch_.begin(renderer::Renderer::kWorldView, shaders, glowTexture_,
@@ -1677,15 +2086,23 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
         batch_.draw(flash);
     }
     for (const gameplay::EnemyShot& shot : session_.enemyShots().shots()) {
-        if (!shot.alive || !enemyEggArt_[static_cast<std::size_t>(shot.archetype)]) {
+        if (!shot.alive) {
             continue;
         }
-        // Soft accent halo behind the egg so the projectile feeds the bloom chain.
-        const auto archetype = static_cast<gameplay::EnemyArchetype>(shot.archetype);
+        // Soft accent halo behind the egg/bolt so the projectile feeds the bloom
+        // chain. Courier bolts carry their own pink accent (archetype 3).
+        std::uint32_t accent = 0;
+        if (shot.archetype == gameplay::kCourierShotArchetype) {
+            accent = renderer::packRgba(255, 123, 174, 255);
+        } else if (shot.archetype < gameplay::kEnemyArchetypeCount &&
+                   enemyEggArt_[static_cast<std::size_t>(shot.archetype)]) {
+            accent = enemyRgb(static_cast<gameplay::EnemyArchetype>(shot.archetype));
+        } else {
+            continue;
+        }
         renderer::SpriteDraw halo;
         halo.position = shot.position;
         halo.size = {1.15f, 1.15f};
-        const std::uint32_t accent = enemyRgb(archetype);
         halo.color = renderer::packRgba(static_cast<std::uint8_t>((accent >> 0) & 0xFFu),
                                         static_cast<std::uint8_t>((accent >> 8) & 0xFFu),
                                         static_cast<std::uint8_t>((accent >> 16) & 0xFFu), 90);
@@ -1892,6 +2309,45 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
         drawText(hudText_, hintLine, {kLeft, bottomRow}, alignLeft, dim);
     }
 
+    // Bonus encounter HUD (Phase 6d-2B). Courier: entity label and escape
+    // countdown under the skiff (the brackets and health strip above it are
+    // drawn in world space by drawCourier; the countdown turns amber and pulses
+    // in the final 3 s warning). Drift Cache: encounter label and seconds
+    // remaining under the wave row.
+    const gameplay::Courier& courier = session_.courier();
+    if (courier.alive && courier.targetable && !courier.resolved && hudText_.isReady()) {
+        const float hy = courier.visualHeight * 0.60f;
+        const bool warning = courier.state == gameplay::CourierState::EscapeWarning;
+        const float remaining = std::max(0.0f, courier.escapeDeadline - courier.elapsed);
+        char seconds[16];
+        std::snprintf(seconds, sizeof(seconds), "%.1f", remaining);
+        const float labelY = courier.position.y - hy - 0.30f;
+        drawText(hudText_, std::string(loc.translate("ENEMY_COURIER")),
+                 {courier.position.x, labelY}, renderer::TextAlign::Center,
+                 renderer::packRgba(255, 196, 222, 235));
+        const std::uint32_t countdownBase = warning
+                                                ? renderer::packRgba(255, 170, 96, 255)
+                                                : renderer::packRgba(255, 214, 232, 255);
+        const float pulse = warning
+                                ? std::clamp(0.55f + 0.45f * std::sin(courier.elapsed * 14.0f),
+                                             0.35f, 1.0f)
+                                : 1.0f;
+        const std::uint32_t countdownColor =
+            (countdownBase & 0x00FFFFFFu) |
+            (static_cast<std::uint32_t>(pulse * 255.0f) << 24);
+        drawText(hudText_, loc.format("HUD_COURIER_ESCAPE", {{"seconds", seconds}}),
+                 {courier.position.x, labelY - lineStep}, renderer::TextAlign::Center,
+                 countdownColor);
+    } else if (session_.encounterKind() == gameplay::EncounterKind::SupplyRun &&
+               session_.encounterActive() && hudText_.isReady()) {
+        char seconds[16];
+        std::snprintf(seconds, sizeof(seconds), "%.0f", std::ceil(session_.supplyRunRemaining()));
+        drawText(hudText_,
+                 std::string(loc.translate("ENCOUNTER_DRIFT_CACHE")) + "  " + seconds + "s",
+                 {0.0f, rowTwo}, renderer::TextAlign::Center,
+                 renderer::packRgba(150, 230, 255, 235));
+    }
+
     if (session_.isGameOver() && titleText_.isReady()) {
         drawText(titleText_, std::string(loc.translate("GAME_OVER")), {0.0f, 1.4f},
                  renderer::TextAlign::Center, titleColor);
@@ -1914,6 +2370,29 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
                      loc.format("WAVE_CLEAR_BONUS",
                                 {{"points", std::to_string(session_.config().wave.clearBonus)}}),
                      {0.0f, bonusTop}, renderer::TextAlign::Center, dim);
+        }
+    }
+
+    // Encounter banners and contextual toasts (courier and Drift Cache
+    // announcements). Big lines use the title face at the top centre; small
+    // toasts use the HUD face below them so they never overlap the title.
+    if (bannerCount_ > 0 && !session_.isGameOver()) {
+        const Banner& banner = banners_[0];
+        const float age = banner.duration - banner.remaining;
+        const float alpha = std::min(std::clamp(age / 0.16f, 0.0f, 1.0f),
+                                     std::clamp(banner.remaining / 0.30f, 0.0f, 1.0f));
+        if (alpha > 0.01f && banner.key != nullptr) {
+            const std::uint32_t color =
+                (banner.rgb & 0x00FFFFFFu) |
+                (static_cast<std::uint32_t>(alpha * 255.0f) << 24);
+            const std::string text(loc.translate(banner.key));
+            if (banner.small || !titleText_.isReady()) {
+                if (hudText_.isReady()) {
+                    drawText(hudText_, text, {0.0f, 4.35f}, renderer::TextAlign::Center, color);
+                }
+            } else {
+                drawText(titleText_, text, {0.0f, 6.30f}, renderer::TextAlign::Center, color);
+            }
         }
     }
 }
