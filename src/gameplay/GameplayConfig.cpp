@@ -58,6 +58,20 @@ bool readBool(const nlohmann::json& node, const char* key, bool* out, std::strin
     return true;
 }
 
+bool readString(const nlohmann::json& node, const char* key, std::string* out,
+                std::string* errorOut) {
+    if (!node.contains(key)) {
+        return true;
+    }
+    const nlohmann::json& value = node.at(key);
+    if (!value.is_string() || value.get<std::string>().empty()) {
+        setError(errorOut, std::string("expected a non-empty string for '") + key + "'");
+        return false;
+    }
+    *out = value.get<std::string>();
+    return true;
+}
+
 bool readVec2(const nlohmann::json& node, const char* key, glm::vec2* out,
               std::string* errorOut) {
     if (!node.contains(key)) {
@@ -586,6 +600,129 @@ bool readSupplyRun(const nlohmann::json& node, SupplyRunConfig* out, std::string
     return true;
 }
 
+bool readSentinel(const nlohmann::json& node, SentinelConfig* out, std::string* errorOut) {
+    if (!node.is_object()) {
+        setError(errorOut, "'sentinel' must be an object");
+        return false;
+    }
+    SentinelConfig sentry = *out;
+    if (!readBool(node, "enabled", &sentry.definitionEnabled, errorOut) ||
+        !readString(node, "id", &sentry.id, errorOut) ||
+        !readString(node, "nameKey", &sentry.nameKey, errorOut) ||
+        !readString(node, "assetId", &sentry.assetId, errorOut) ||
+        !readInt(node, "minChapter", &sentry.minChapter, errorOut) ||
+        !readInt(node, "baseHp", &sentry.baseHp, errorOut) ||
+        !readInt(node, "baseScore", &sentry.baseScore, errorOut) ||
+        !readNumber(node, "radius", &sentry.radius, errorOut) ||
+        !readNumber(node, "visualWidth", &sentry.visualWidth, errorOut) ||
+        !readNumber(node, "visualHeight", &sentry.visualHeight, errorOut) ||
+        !readNumber(node, "entrySpeed", &sentry.entrySpeed, errorOut) ||
+        !readNumber(node, "patrolSpeed", &sentry.patrolSpeed, errorOut) ||
+        !readNumber(node, "patrolHalfWidth", &sentry.patrolHalfWidth, errorOut) ||
+        !readNumber(node, "coopHealthScale", &sentry.coopHealthScale, errorOut) ||
+        !readNumber(node, "eliteChance", &sentry.eliteChance, errorOut) ||
+        !readInt(node, "eliteLimitPerWave", &sentry.eliteLimitPerWave, errorOut) ||
+        !readInt(node, "contactDamage", &sentry.contactDamage, errorOut) ||
+        !readBool(node, "eliteEligible", &sentry.eliteEligible, errorOut) ||
+        !readBool(node, "salvageEligible", &sentry.salvageEligible, errorOut) ||
+        !readNumber(node, "randomDropChance", &sentry.randomDropChance, errorOut) ||
+        !readString(node, "stationaryFallbackId", &sentry.stationaryFallbackId, errorOut) ||
+        !readString(node, "patrolFallbackId", &sentry.patrolFallbackId, errorOut)) {
+        return false;
+    }
+    if (node.contains("excludedChapters")) {
+        const nlohmann::json& list = node.at("excludedChapters");
+        if (!list.is_array() || list.empty()) {
+            setError(errorOut, "'sentinel.excludedChapters' must be a non-empty array");
+            return false;
+        }
+        sentry.excludedChapters.fill(0);
+        std::size_t written = 0;
+        for (const nlohmann::json& entry : list) {
+            if (!entry.is_number_integer() || entry.get<int>() < 1 || entry.get<int>() > 10) {
+                setError(errorOut, "'sentinel.excludedChapters' entries must be chapters 1..10");
+                return false;
+            }
+            if (written >= sentry.excludedChapters.size()) {
+                break;
+            }
+            sentry.excludedChapters[written++] = entry.get<int>();
+        }
+    }
+    if (node.contains("armor")) {
+        const nlohmann::json& armor = node.at("armor");
+        SentinelArmorConfig parsed = sentry.armor;
+        if (!armor.is_object() ||
+            !readNumber(armor, "arcDegrees", &parsed.arcDegrees, errorOut) ||
+            !readNumber(armor, "rotationSpeed", &parsed.rotationSpeed, errorOut) ||
+            !readNumber(armor, "protectedDamageMultiplier", &parsed.protectedDamageMultiplier,
+                        errorOut) ||
+            !readNumber(armor, "prismDamageMultiplier", &parsed.prismDamageMultiplier, errorOut) ||
+            !readNumber(armor, "mortarSplashMultiplier", &parsed.mortarSplashMultiplier, errorOut) ||
+            !readNumber(armor, "arcChainMultiplier", &parsed.arcChainMultiplier, errorOut) ||
+            !readNumber(armor, "ventDuration", &parsed.ventDuration, errorOut) ||
+            !readInt(armor, "minimumDamage", &parsed.minimumDamage, errorOut) ||
+            !readBool(armor, "reflectProjectiles", &parsed.reflectProjectiles, errorOut)) {
+            setError(errorOut, "'sentinel.armor' is malformed");
+            return false;
+        }
+        if (parsed.arcDegrees < 10.0f || parsed.arcDegrees > 180.0f) {
+            setError(errorOut, "'sentinel.armor.arcDegrees' must be 10..180");
+            return false;
+        }
+        sentry.armor = parsed;
+    }
+    if (node.contains("burst")) {
+        const nlohmann::json& burst = node.at("burst");
+        SentinelBurstConfig parsed = sentry.burst;
+        if (!burst.is_object() || !readInt(burst, "shotCount", &parsed.shotCount, errorOut) ||
+            !readNumber(burst, "shotSpacing", &parsed.shotSpacing, errorOut) ||
+            !readNumber(burst, "cycleDuration", &parsed.cycleDuration, errorOut) ||
+            !readNumber(burst, "telegraphDuration", &parsed.telegraphDuration, errorOut) ||
+            !readNumber(burst, "projectileSpeed", &parsed.projectileSpeed, errorOut) ||
+            !readBool(burst, "snapshotAim", &parsed.snapshotAim, errorOut) ||
+            !readBool(burst, "alternateCoopTargets", &parsed.alternateCoopTargets, errorOut)) {
+            setError(errorOut, "'sentinel.burst' is malformed");
+            return false;
+        }
+        if (parsed.shotCount < 1) {
+            setError(errorOut, "'sentinel.burst.shotCount' must be at least 1");
+            return false;
+        }
+        sentry.burst = parsed;
+    }
+    sentry.minChapter = std::clamp(sentry.minChapter, 1, 10);
+    sentry.baseHp = std::max(1, sentry.baseHp);
+    sentry.baseScore = std::max(0, sentry.baseScore);
+    sentry.radius = std::clamp(sentry.radius, 0.05f, 3.0f);
+    sentry.visualWidth = std::clamp(sentry.visualWidth, 0.1f, 10.0f);
+    sentry.visualHeight = std::clamp(sentry.visualHeight, 0.1f, 10.0f);
+    sentry.entrySpeed = std::max(0.0f, sentry.entrySpeed);
+    sentry.patrolSpeed = std::max(0.0f, sentry.patrolSpeed);
+    sentry.patrolHalfWidth = std::max(0.0f, sentry.patrolHalfWidth);
+    sentry.coopHealthScale = std::clamp(sentry.coopHealthScale, 1.0f, 4.0f);
+    sentry.eliteChance = std::clamp(sentry.eliteChance, 0.0f, 1.0f);
+    sentry.eliteLimitPerWave = std::clamp(sentry.eliteLimitPerWave, 0, 3);
+    sentry.randomDropChance = std::clamp(sentry.randomDropChance, 0.0f, 1.0f);
+    sentry.armor.arcDegrees = std::clamp(sentry.armor.arcDegrees, 10.0f, 180.0f);
+    sentry.armor.rotationSpeed = std::max(0.0f, sentry.armor.rotationSpeed);
+    sentry.armor.protectedDamageMultiplier =
+        std::clamp(sentry.armor.protectedDamageMultiplier, 0.0f, 1.0f);
+    sentry.armor.prismDamageMultiplier = std::clamp(sentry.armor.prismDamageMultiplier, 0.0f, 1.0f);
+    sentry.armor.mortarSplashMultiplier =
+        std::clamp(sentry.armor.mortarSplashMultiplier, 0.0f, 1.0f);
+    sentry.armor.arcChainMultiplier = std::clamp(sentry.armor.arcChainMultiplier, 0.0f, 1.0f);
+    sentry.armor.ventDuration = std::clamp(sentry.armor.ventDuration, 0.1f, 10.0f);
+    sentry.armor.minimumDamage = std::max(0, sentry.armor.minimumDamage);
+    sentry.burst.shotCount = std::clamp(sentry.burst.shotCount, 1, 8);
+    sentry.burst.shotSpacing = std::clamp(sentry.burst.shotSpacing, 0.02f, 2.0f);
+    sentry.burst.cycleDuration = std::clamp(sentry.burst.cycleDuration, 0.5f, 30.0f);
+    sentry.burst.telegraphDuration = std::clamp(sentry.burst.telegraphDuration, 0.05f, 5.0f);
+    sentry.burst.projectileSpeed = std::max(0.1f, sentry.burst.projectileSpeed);
+    *out = std::move(sentry);
+    return true;
+}
+
 bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* errorOut) {
     if (!root.is_object()) {
         setError(errorOut, "gameplay config root must be a JSON object");
@@ -654,7 +791,8 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
         }
         if ((node.contains("drone") && !readEnemyTuning(node.at("drone"), &config.enemies.drone, errorOut)) ||
             (node.contains("weaver") && !readEnemyTuning(node.at("weaver"), &config.enemies.weaver, errorOut)) ||
-            (node.contains("lancer") && !readEnemyTuning(node.at("lancer"), &config.enemies.lancer, errorOut))) {
+            (node.contains("lancer") && !readEnemyTuning(node.at("lancer"), &config.enemies.lancer, errorOut)) ||
+            (node.contains("sentinel") && !readEnemyTuning(node.at("sentinel"), &config.enemies.sentinel, errorOut))) {
             return false;
         }
     }
@@ -791,6 +929,23 @@ bool parseConfig(const nlohmann::json& root, GameplayConfig* out, std::string* e
 
     if (root.contains("supplyRun")) {
         if (!readSupplyRun(root.at("supplyRun"), &config.supplyRun, errorOut)) {
+            return false;
+        }
+    }
+
+    if (root.contains("features")) {
+        const nlohmann::json& features = root.at("features");
+        if (!features.is_object()) {
+            setError(errorOut, "'features' must be an object");
+            return false;
+        }
+        if (!readBool(features, "sentinel", &config.featuresSentinel, errorOut)) {
+            return false;
+        }
+    }
+
+    if (root.contains("sentinel")) {
+        if (!readSentinel(root.at("sentinel"), &config.sentinel, errorOut)) {
             return false;
         }
     }

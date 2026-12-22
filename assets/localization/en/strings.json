@@ -40,6 +40,8 @@
   "BONUS_FULL_POWER": "Full Power!",
   "BONUS_RELIEF": "Relief Drop",
   "ENEMY_COURIER": "Orivyn Relay",
+  "ENEMY_SENTINEL": "Keldrax Sentry",
+  "HUD_SENTINEL_EXPOSED": "EXPOSED",
   "ENCOUNTER_DRIFT_CACHE": "Drift Cache",
   "BANNER_COURIER_INCOMING": "Courier Incoming!",
   "BANNER_COURIER_TARGET": "Destroy the Courier",

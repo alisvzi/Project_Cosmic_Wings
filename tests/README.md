@@ -3,7 +3,7 @@
 Automated tests live here and are built by CMake when GoogleTest is available
 (`find_package(GTest CONFIG QUIET)`).
 
-Current suites (187 tests total):
+Current suites (214 tests total):
 - `core_tests.cpp` (9) — Config defaults/load/save/malformed JSON, FixedTimestep
   stepping/cap/negative delta, WallClock monotonicity, Log level setter.
 - `assets_tests.cpp` (8) — glTF loading (meshes, node hierarchy, materials, data
@@ -89,11 +89,21 @@ Current suites (187 tests total):
   contact damages the player once per pass; Supply Run deliveries on schedule
   and resolution at duration, co-op extra Star Core, small-only hazard cap,
   suppressed random drops.
+- `sentinel_tests.cpp` (27) — chapter HP multipliers/deployment caps/state names;
+  shipped `features.sentinel` + `sentinel` JSON defaults and malformed input
+  rejection/normalisation; chapter gating, disabled-feature Lancer/Weaver
+  fallback, per-chapter active limits, authored HP without double wave scaling;
+  stationary anchor and patrol bounds; independent armour rotation; 110°
+  arc coverage, 30% protected / full unprotected / minimum-one damage, Prism
+  70%, Cinder splash 80%, Arc chain 85%, no reflection; three-shot burst,
+  captured aim point, post-burst venting and its duration, whole-burst deferral
+  when shot slots are unavailable; elite HP/score/cycle modifiers with the
+  normal arc, telegraph and venting; both catalogs carry the Sentinel keys.
 
-Status (2026-12-22): `ctest --preset windows-mingw` passes **187/187** (GCC 16.2.0,
+Status (2026-12-22): `ctest --preset windows-mingw` passes **214/214** (GCC 16.2.0,
 SDL3 3.4.22, bgfx 1.178.9690 D3D12, FreeType 2.15.0, HarfBuzz 15.2.0,
 FriBidi 1.0.18). The `windows-vcpkg` / Visual Studio path has not been run.
-See `docs/TECHNICAL_DECISIONS.md` TD-011–033.
+See `docs/TECHNICAL_DECISIONS.md` TD-011–034.
 
 Run after building:
 ```powershell
@@ -103,7 +113,7 @@ ctest --preset windows-debug   # Visual Studio + vcpkg path
 
 Future test priorities:
 - Nova Bomb, Wingman pods and boss phases (Phase 6b/6c/6d).
-- Hazard drops/salvage, Sentinel and encounter scripts (6d-2 §2, §4).
+- Hazard drops/salvage and encounter scripts (6d-2 §2, §1.9); authored Sentinel deployments and campaign wave scripts (6d-1).
 - Wave variety and difficulty/scoring curves.
 - Locale preference persistence, high scores and pluralization.
 - Visual regression captures for RTL layouts (using `--screenshot` /

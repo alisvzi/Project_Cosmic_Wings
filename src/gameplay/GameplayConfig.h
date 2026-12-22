@@ -78,6 +78,7 @@ struct EnemyTunings {
     EnemyTuning drone = defaultEnemyTuning(EnemyArchetype::Drone);
     EnemyTuning weaver = defaultEnemyTuning(EnemyArchetype::Weaver);
     EnemyTuning lancer = defaultEnemyTuning(EnemyArchetype::Lancer);
+    EnemyTuning sentinel = defaultEnemyTuning(EnemyArchetype::Sentinel);
 
     const EnemyTuning& forArchetype(EnemyArchetype archetype) const noexcept {
         switch (archetype) {
@@ -87,6 +88,8 @@ struct EnemyTunings {
                 return weaver;
             case EnemyArchetype::Lancer:
                 return lancer;
+            case EnemyArchetype::Sentinel:
+                return sentinel;
         }
         return drone;
     }
@@ -99,6 +102,8 @@ struct EnemyTunings {
                 return weaver;
             case EnemyArchetype::Lancer:
                 return lancer;
+            case EnemyArchetype::Sentinel:
+                return sentinel;
         }
         return drone;
     }
@@ -119,6 +124,11 @@ struct GameplayConfig {
     /// assets/data/gameplay.json enables both.
     CourierConfig courier{};
     SupplyRunConfig supplyRun{};
+    /// Optional Keldrax Sentry (Phase 6d-2C). `features.sentinel` is the master
+    /// switch and the `sentinel` section holds the authored definition; both
+    /// default to disabled so bare configs keep the original wave script.
+    bool featuresSentinel = false;
+    SentinelConfig sentinel{};
 
     static GameplayConfig defaults() noexcept { return GameplayConfig{}; }
 

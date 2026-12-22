@@ -99,6 +99,8 @@ std::uint32_t enemyRgb(gameplay::EnemyArchetype archetype) {
             return renderer::packRgba(110, 255, 188, 255);
         case gameplay::EnemyArchetype::Lancer:
             return renderer::packRgba(214, 140, 255, 255);
+        case gameplay::EnemyArchetype::Sentinel:
+            return renderer::packRgba(56, 214, 232, 255);
     }
     return renderer::packRgba(255, 255, 255, 255);
 }
@@ -166,6 +168,8 @@ float enemyDrawSize(gameplay::EnemyArchetype archetype, bool art) {
                 return 1.55f;
             case gameplay::EnemyArchetype::Lancer:
                 return 2.00f;
+            case gameplay::EnemyArchetype::Sentinel:
+                return 1.80f;  // drawn by drawSentinels; kept for completeness
         }
     }
     switch (archetype) {
@@ -175,6 +179,8 @@ float enemyDrawSize(gameplay::EnemyArchetype archetype, bool art) {
             return 1.75f;
         case gameplay::EnemyArchetype::Lancer:
             return 2.25f;
+        case gameplay::EnemyArchetype::Sentinel:
+            return 1.80f;
     }
     return 1.5f;
 }
@@ -233,6 +239,8 @@ const char* enemyEggStem(int archetypeIndex) {
             return "projectile_egg_green";
         case gameplay::EnemyArchetype::Lancer:
             return "projectile_egg_purple";
+        case gameplay::EnemyArchetype::Sentinel:
+            return "bolt_sentinel";
     }
     return "projectile_egg_orange";
 }
@@ -482,9 +490,13 @@ bool GameScene::createTextures(std::string* errorOut) {
                                        "amber bolt");
     enemyEggArt_.fill(false);
     for (int a = 0; a < gameplay::kEnemyArchetypeCount; ++a) {
+        const bool sentinelBolt = a == static_cast<int>(gameplay::EnemyArchetype::Sentinel);
         enemyEggArt_[static_cast<std::size_t>(a)] =
-            loadArtTexture(enemyEggTextures_[static_cast<std::size_t>(a)], enemyEggStem(a),
-                           {"_256.png"}, "enemy egg");
+            sentinelBolt
+                ? loadArtTexture(enemyEggTextures_[static_cast<std::size_t>(a)], enemyEggStem(a),
+                                 {"_128.png"}, "sentinel bolt")
+                : loadArtTexture(enemyEggTextures_[static_cast<std::size_t>(a)], enemyEggStem(a),
+                                 {"_256.png"}, "enemy egg");
     }
     // Environmental hazards: delivered asteroid sprites per size plus their
     // heat fissure overlays. A missing rock simply draws nothing for that size.
@@ -508,6 +520,16 @@ bool GameScene::createTextures(std::string* errorOut) {
                                           {"_1024.png"}, "courier hull right");
     courierBoltArt_ =
         loadArtTexture(courierBoltTexture_, "bolt_courier", {"_128.png"}, "courier bolt");
+    // Keldrax Sentry: base hull, independently rotating armour overlay, the
+    // exposed-core overlay shown while venting, and its cyan bolt.
+    sentinelArt_ =
+        loadArtTexture(sentinelTexture_, "enemy_sentinel", {"_1024.png"}, "sentinel");
+    sentinelArmorArt_ = loadArtTexture(sentinelArmorTexture_, "enemy_sentinel_armor",
+                                       {"_1024.png"}, "sentinel armor");
+    sentinelExposedArt_ = loadArtTexture(sentinelExposedTexture_, "fx_sentinel_exposed",
+                                         {"_1024.png"}, "sentinel exposed core");
+    sentinelBoltArt_ =
+        loadArtTexture(sentinelBoltTexture_, "bolt_sentinel", {"_128.png"}, "sentinel bolt");
     return true;
 }
 
@@ -585,6 +607,14 @@ void GameScene::shutdown() noexcept {
     courierHullLeftArt_ = false;
     courierHullRightArt_ = false;
     courierBoltArt_ = false;
+    sentinelTexture_.destroy();
+    sentinelArmorTexture_.destroy();
+    sentinelExposedTexture_.destroy();
+    sentinelBoltTexture_.destroy();
+    sentinelArt_ = false;
+    sentinelArmorArt_ = false;
+    sentinelExposedArt_ = false;
+    sentinelBoltArt_ = false;
     banners_ = {};
     bannerCount_ = 0;
     lastEncounterKind_ = gameplay::EncounterKind::None;
@@ -767,11 +797,14 @@ void GameScene::processSessionEvents() {
 
             case gameplay::GameEventType::EnemyShot:
                 if (audio_ != nullptr) {
-                    const bool courierBolt =
-                        event.archetype == static_cast<int>(gameplay::kCourierShotArchetype);
-                    audio_->play(courierBolt ? audio::SoundEffect::CourierShot
-                                             : audio::SoundEffect::EnemyShot,
-                                 courierBolt ? 0.5f : 0.4f);
+                const bool courierBolt =
+                    event.archetype == static_cast<int>(gameplay::kCourierShotArchetype);
+                    const bool sentinelBolt =
+                    event.archetype == static_cast<int>(gameplay::EnemyArchetype::Sentinel);
+                    audio_->play(courierBolt   ? audio::SoundEffect::CourierShot
+                                 : sentinelBolt ? audio::SoundEffect::SentinelBurst
+                                                : audio::SoundEffect::EnemyShot,
+                                 courierBolt || sentinelBolt ? 0.5f : 0.4f);
                 }
                 break;
 
@@ -784,11 +817,15 @@ void GameScene::processSessionEvents() {
 
             case gameplay::GameEventType::EnemyDestroyed: {
                 const auto archetype = static_cast<gameplay::EnemyArchetype>(event.archetype);
+                const bool sentinel =
+                    archetype == gameplay::EnemyArchetype::Sentinel;
                 if (audio_ != nullptr) {
-                    audio_->play(audio::SoundEffect::EnemyDestroyed,
+                    audio_->play(sentinel ? audio::SoundEffect::SentinelDestroyed
+                                          : audio::SoundEffect::EnemyDestroyed,
                                  archetype == gameplay::EnemyArchetype::Lancer ? 0.8f : 0.65f);
                 }
-                const int count = archetype == gameplay::EnemyArchetype::Lancer ? 40 : 24;
+                const int count = sentinel ? 42
+                                  : archetype == gameplay::EnemyArchetype::Lancer ? 40 : 24;
                 emitBurst(event.position, enemyRgb(archetype), count, 7.0f,
                           archetype == gameplay::EnemyArchetype::Lancer ? 1.2f : 0.9f, 0.55f);
                 break;
@@ -986,6 +1023,30 @@ void GameScene::processSessionEvents() {
                 pushBanner("BANNER_COURIER_ESCAPED", renderer::packRgba(255, 120, 110, 255), 1.8f,
                            false);
                 break;
+
+            case gameplay::GameEventType::SentinelArmorBlocked:
+                // One audible metallic tick per throttled event (the simulation
+                // emits at most one per Sentinel every 0.08 s).
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::SentinelArmorHit, 0.45f);
+                }
+                emitBurst(event.position, renderer::packRgba(180, 245, 255, 255), 8, 3.4f, 0.5f,
+                          0.22f);
+                break;
+
+            case gameplay::GameEventType::SentinelBurstCharging:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::SentinelCharge, 0.55f);
+                }
+                break;
+
+            case gameplay::GameEventType::SentinelArmorExposed:
+                if (audio_ != nullptr) {
+                    audio_->play(audio::SoundEffect::SentinelVent, 0.65f);
+                }
+                emitBurst(event.position, renderer::packRgba(120, 230, 255, 255), 14, 4.6f, 0.7f,
+                          0.35f);
+                break;
         }
     }
 }
@@ -1166,6 +1227,10 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
          ++archetypeIndex) {
         const auto archetype = static_cast<gameplay::EnemyArchetype>(archetypeIndex);
         const std::size_t index = static_cast<std::size_t>(archetypeIndex);
+        // The Sentry has its own multi-pass renderer (body + rotating plate).
+        if (archetype == gameplay::EnemyArchetype::Sentinel) {
+            continue;
+        }
         renderer::Texture* fallbackTexture = nullptr;
         switch (archetype) {
             case gameplay::EnemyArchetype::Drone:
@@ -1177,6 +1242,8 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
             case gameplay::EnemyArchetype::Lancer:
                 fallbackTexture = &enemyLancerTexture_;
                 break;
+            case gameplay::EnemyArchetype::Sentinel:
+                break;  // drawn by drawSentinels
         }
         const bool art = enemyArt_[index];
         const EnemyLayers& layers = enemyLayers_[index];
@@ -1266,6 +1333,8 @@ void GameScene::drawEnemies(const renderer::ShaderHandles& shaders, float timeSe
                                   0.028f * std::sin(look * 2.0f + 0.9f)};
                     break;
                 }
+                case gameplay::EnemyArchetype::Sentinel:
+                    break;  // drawn by drawSentinels
             }
 
             renderer::SpriteDraw body;
@@ -1423,6 +1492,160 @@ void GameScene::drawHazards(const renderer::ShaderHandles& shaders, float timeSe
                 static_cast<std::uint8_t>(std::clamp(strength * 255.0f, 0.0f, 255.0f)));
             heat.depth = 0.025f;
             batch_.draw(heat);
+        }
+        batch_.end();
+    }
+}
+
+void GameScene::drawSentinels(const renderer::ShaderHandles& shaders, float timeSeconds) {
+    if (!sentinelArt_ || !sentinelTexture_.isValid()) {
+        return;  // no procedural stand-in: the Sentry art is the sprite
+    }
+    const auto& enemies = session_.enemies().enemies();
+    bool any = false;
+    for (const gameplay::Enemy& enemy : enemies) {
+        if (enemy.alive && enemy.archetype == gameplay::EnemyArchetype::Sentinel) {
+            any = true;
+            break;
+        }
+    }
+    if (!any) {
+        return;
+    }
+
+    const glm::vec2 canvas{1.80f, 1.70f};
+    const std::uint32_t cyan = enemyRgb(gameplay::EnemyArchetype::Sentinel);
+
+    // Solid pass: mechanical hull with a subtle hover rock, asymmetric amber
+    // rim on elite units only through the extra seam strips below.
+    batch_.begin(renderer::Renderer::kWorldView, shaders, sentinelTexture_,
+                 renderer::BlendMode::Alpha);
+    for (const gameplay::Enemy& enemy : enemies) {
+        if (!enemy.alive || enemy.archetype != gameplay::EnemyArchetype::Sentinel) {
+            continue;
+        }
+        const float scale = enemy.elite ? 1.12f : 1.0f;
+        const float phase = enemy.position.x * 0.4f;
+        const float hit = std::clamp(enemy.hitFlash / 0.12f, 0.0f, 1.0f);
+        const bool charging = enemy.sentinelState == gameplay::SentinelState::Aiming;
+        renderer::SpriteDraw body;
+        body.position = enemy.position;
+        body.size = {canvas.x * scale, canvas.y * scale};
+        body.rotation = 0.035f * std::sin(timeSeconds * 2.2f + phase);
+        body.color = renderer::packRgba(255, 255, 255, 255);
+        body.depth = 0.02f;
+        body.fx.posterize = 5.0f;
+        body.fx.saturation = 1.08f;
+        body.fx.emissive = 0.24f + 1.55f * hit + (charging ? 0.28f : 0.0f);
+        body.fx.pulse = hit > 0.0f ? 0.85f : (charging ? 0.5f : 0.10f);
+        body.fx.rimStrength = 0.68f + 0.65f * hit;
+        body.fx.rimColor = cyan;
+        body.fx.dissolve = std::clamp(1.0f - enemy.age / 0.28f, 0.0f, 1.0f);
+        batch_.draw(body);
+    }
+    batch_.end();
+
+    // The plate rotates independently of the body. Art is authored facing
+    // down (armorAngle -90 degrees), so the draw rotation is angle + 90.
+    if (sentinelArmorArt_ && sentinelArmorTexture_.isValid()) {
+        bool plateVisible = false;
+        for (const gameplay::Enemy& enemy : enemies) {
+            if (enemy.alive && enemy.archetype == gameplay::EnemyArchetype::Sentinel &&
+                enemy.ventRemaining <= 0.0f) {
+                plateVisible = true;
+                break;
+            }
+        }
+        if (plateVisible) {
+            batch_.begin(renderer::Renderer::kWorldView, shaders, sentinelArmorTexture_,
+                         renderer::BlendMode::Alpha);
+            for (const gameplay::Enemy& enemy : enemies) {
+                if (!enemy.alive || enemy.archetype != gameplay::EnemyArchetype::Sentinel ||
+                    enemy.ventRemaining > 0.0f) {
+                    continue;
+                }
+                const float scale = enemy.elite ? 1.12f : 1.0f;
+                renderer::SpriteDraw plate;
+                plate.position = enemy.position;
+                plate.size = {canvas.x * scale, canvas.y * scale};
+                plate.rotation =
+                    glm::radians(enemy.armorAngle + 90.0f) +
+                    0.035f * std::sin(timeSeconds * 2.2f + enemy.position.x * 0.4f);
+                plate.color = renderer::packRgba(255, 255, 255, 255);
+                plate.depth = 0.025f;
+                plate.fx.posterize = 5.0f;
+                plate.fx.emissive = 0.28f + (enemy.sentinelState ==
+                                                     gameplay::SentinelState::Bursting
+                                                 ? 0.20f
+                                                 : 0.0f);
+                plate.fx.rimStrength = 0.60f;
+                plate.fx.rimColor = cyan;
+                batch_.draw(plate);
+            }
+            batch_.end();
+        }
+    }
+
+    // Exposed central machinery during the fixed one-second venting window.
+    if (sentinelExposedArt_ && sentinelExposedTexture_.isValid()) {
+        bool exposed = false;
+        for (const gameplay::Enemy& enemy : enemies) {
+            if (enemy.alive && enemy.archetype == gameplay::EnemyArchetype::Sentinel &&
+                enemy.ventRemaining > 0.0f) {
+                exposed = true;
+                break;
+            }
+        }
+        if (exposed) {
+            batch_.begin(renderer::Renderer::kWorldView, shaders, sentinelExposedTexture_,
+                         renderer::BlendMode::Additive);
+            for (const gameplay::Enemy& enemy : enemies) {
+                if (!enemy.alive || enemy.archetype != gameplay::EnemyArchetype::Sentinel ||
+                    enemy.ventRemaining <= 0.0f) {
+                    continue;
+                }
+                const float scale = enemy.elite ? 1.12f : 1.0f;
+                const float pulse = 0.72f + 0.28f * std::sin(timeSeconds * 18.0f);
+                renderer::SpriteDraw core;
+                core.position = enemy.position;
+                core.size = {canvas.x * scale, canvas.y * scale};
+                core.color = renderer::packRgba(
+                    255, 255, 255, static_cast<std::uint8_t>(235.0f * pulse));
+                core.depth = 0.03f;
+                core.fx.emissive = 0.45f;
+                batch_.draw(core);
+            }
+            batch_.end();
+        }
+    }
+
+    // Sensor charge: the glow grows through the 0.55 s telegraph so the burst
+    // is never unannounced, and the same cue feeds bloom.
+    bool charging = false;
+    for (const gameplay::Enemy& enemy : enemies) {
+        if (enemy.alive && enemy.archetype == gameplay::EnemyArchetype::Sentinel &&
+            enemy.sentinelState == gameplay::SentinelState::Aiming) {
+            charging = true;
+            break;
+        }
+    }
+    if (charging) {
+        batch_.begin(renderer::Renderer::kWorldView, shaders, glowTexture_,
+                     renderer::BlendMode::Additive);
+        for (const gameplay::Enemy& enemy : enemies) {
+            if (!enemy.alive || enemy.archetype != gameplay::EnemyArchetype::Sentinel ||
+                enemy.sentinelState != gameplay::SentinelState::Aiming) {
+                continue;
+            }
+            const float telegraph = std::max(0.01f, session_.config().sentinel.burst.telegraphDuration);
+            const float charge = std::clamp(1.0f - enemy.burstTimer / telegraph, 0.0f, 1.0f);
+            renderer::SpriteDraw halo;
+            halo.position = enemy.position;
+            halo.size = {canvas.x * 1.45f, canvas.y * 1.45f};
+            halo.color = renderer::packRgba(
+                90, 220, 245, static_cast<std::uint8_t>(45.0f + 115.0f * charge));
+            halo.depth = 0.019f;
+            batch_.draw(halo);
         }
         batch_.end();
     }
@@ -1680,7 +1903,9 @@ void GameScene::drawEnemyShots(const renderer::ShaderHandles& shaders) {
             const float rotation = std::atan2(shot.velocity.y, shot.velocity.x) + kPi * 0.5f;
             renderer::SpriteDraw egg;
             egg.position = shot.position;
-            egg.size = {0.82f, 0.98f};
+            egg.size = archetype == gameplay::EnemyArchetype::Sentinel
+                           ? glm::vec2{0.46f, 0.86f}
+                           : glm::vec2{0.82f, 0.98f};
             egg.rotation = rotation;
             egg.color = renderer::packRgba(255, 255, 255, 245);
             egg.depth = 0.07f;
@@ -2044,6 +2269,9 @@ void GameScene::render(const renderer::ShaderHandles& shaders, const renderer::C
     // Enemies, grouped per archetype texture.
     drawEnemies(shaders, timeSeconds);
 
+    // Optional Keldrax Sentry: armoured body, rotating plate and exposed core.
+    drawSentinels(shaders, timeSeconds);
+
     // Bonus courier (Orivyn Relay): skiff, cargo glow, hull separation and the
     // world-space target marker / health strip.
     drawCourier(shaders, timeSeconds);
@@ -2346,6 +2574,27 @@ void GameScene::drawHud(const renderer::ShaderHandles& shaders, const renderer::
                  std::string(loc.translate("ENCOUNTER_DRIFT_CACHE")) + "  " + seconds + "s",
                  {0.0f, rowTwo}, renderer::TextAlign::Center,
                  renderer::packRgba(150, 230, 255, 235));
+    }
+
+    // Keldrax Sentry label (small, under the chassis) plus a brief EXPOSED
+    // cue during the one-second venting window. The plate itself is shown on
+    // the sprite by drawSentinels, so no separate health bar is needed.
+    if (hudText_.isReady()) {
+        for (const gameplay::Enemy& enemy : session_.enemies().enemies()) {
+            if (!enemy.alive || enemy.archetype != gameplay::EnemyArchetype::Sentinel) {
+                continue;
+            }
+            const float scale = enemy.elite ? 1.12f : 1.0f;
+            const float labelY = enemy.position.y - 1.70f * 0.55f * scale - 0.26f;
+            drawText(hudText_, std::string(loc.translate("ENEMY_SENTINEL")),
+                     {enemy.position.x, labelY}, renderer::TextAlign::Center,
+                     renderer::packRgba(150, 235, 248, 220));
+            if (enemy.ventRemaining > 0.0f) {
+                drawText(hudText_, std::string(loc.translate("HUD_SENTINEL_EXPOSED")),
+                         {enemy.position.x, labelY - lineStep}, renderer::TextAlign::Center,
+                         renderer::packRgba(255, 214, 140, 235));
+            }
+        }
     }
 
     if (session_.isGameOver() && titleText_.isReady()) {

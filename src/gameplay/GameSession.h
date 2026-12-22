@@ -54,6 +54,10 @@ enum class GameEventType {
     CourierEscapeWarning,  // value = remaining milliseconds
     CourierDestroyed,      // value = awarded courier score
     CourierEscaped,        // value = 0
+    // Phase 6d-2C: optional Keldrax Sentry (archetype = kSentinelDefinitionId).
+    SentinelArmorBlocked,  // value = prevented damage
+    SentinelBurstCharging, // value = telegraph duration in milliseconds
+    SentinelArmorExposed,  // value = exposure duration in milliseconds
 };
 
 /// One event emitted by the session. `value` carries the score for
@@ -199,7 +203,10 @@ private:
     void spawnCharityForWave();
     void resetWaveDropBudget() noexcept;
     void tryDropPickup(const glm::vec2& position, bool allowDrop = true);
-    void applyEnemyDamage(std::uint32_t enemyIndex, int damage, int owner);
+    /// Damage paths: 0 = direct hit, 1 = splash, 2 = chained secondary hit.
+    /// The origin and weapon visual drive the Sentinel's armour multipliers.
+    void applyEnemyDamage(std::uint32_t enemyIndex, int damage, int owner,
+                          const glm::vec2& damageOrigin, ShotVisual visual, int damagePath);
     void applySplash(const glm::vec2& center, float radius, int damage, int owner,
                      Projectile& shot);
     void applyChain(const glm::vec2& center, int count, float range, int damage, int owner,
@@ -249,6 +256,18 @@ private:
     void spawnSupplyPickup(PickupType type, int deliveryIndex);
     Pickup makeRewardPickup(PickupType type, const glm::vec2& position);
 
+    // --- Phase 6d-2C: optional Keldrax Sentry -------------------------------
+    void deploySentinels();
+    void spawnSentinelFallback(bool patrol);
+    void updateSentinel(Enemy& enemy, float dt);
+    void updateSentinelAttack(Enemy& enemy, float dt);
+    void fireSentinelShot(Enemy& enemy);
+    int chooseSentinelTarget(const Enemy& enemy) const noexcept;
+    bool sentinelArcCovers(const Enemy& enemy, const glm::vec2& origin) const noexcept;
+    float sentinelDamageMultiplier(ShotVisual visual, int damagePath,
+                                   bool blocked) const noexcept;
+    bool sentinelShotSlotsAvailable() const noexcept;
+
     GameplayConfig config_{};
     std::array<Player, kMaxPlayers> players_{};
     ProjectilePool projectiles_{};
@@ -292,6 +311,9 @@ private:
     std::uint32_t supplyDeliveredMask_ = 0;
     int startWave_ = 1;
     std::array<PendingReward, 4> pendingRewards_{};
+
+    // Sentinel deployment state (Phase 6d-2C), reset at each wave start.
+    int sentinelEliteCount_ = 0;
 };
 
 }  // namespace cw::gameplay

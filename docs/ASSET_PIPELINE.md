@@ -153,6 +153,23 @@ Do not use unlicensed assets in a distributable build.
   (`packRgba(255, 123, 174)`). Missing courier art degrades gracefully (the
   skiff is skipped, courier bolts fall back to the pink procedural pellet).
 
+### Keldrax Sentry art — `enemy_sentinel`, `enemy_sentinel_armor`, `fx_sentinel_exposed`, `bolt_sentinel` (TD-034)
+- Four sprites are wired into `GameScene` for the optional Sentinel:
+  `enemy_sentinel_1024.png` (turquoise/blue-steel mechanical hull),
+  `enemy_sentinel_armor_1024.png` (a curved plate registered on the same
+  canvas, authored facing down), `fx_sentinel_exposed_1024.png` (the glowing
+  machinery revealed during venting) and `bolt_sentinel_128.png` (cyan bolt).
+  The bolt is loaded through the per-archetype enemy-shot array with the
+  `_128.png` suffix instead of the eggs' `_256.png`.
+- `drawSentinels` uses three passes: the hull alone in the alpha batch with a
+  turquoise rim and hit flash; the armour overlay as a second alpha pass
+  rotated by `armorAngle + 90°` (the art's down-facing plate corresponds to
+  -90° in the simulation's `atan2` convention) and omitted entirely while
+  venting; and the exposed core as an additive pass with an 18 Hz pulse. A
+  fourth additive glow pass grows through the 0.55 s sensor telegraph, so the
+  burst is announced visually. Missing Sentinel art skips the Sentry rather
+  than drawing a procedural stand-in.
+
 ### Player Raptor 3D model — `assets/models/player_raptor.glb` (TD-030, replaced in TD-031)
 - The player ship is a Blender-authored, high-detail 3D mesh: 22 nodes, 84
   primitives, 19,172 triangles, 15 PBR materials, a baked 1024 px AO map

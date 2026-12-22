@@ -131,6 +131,18 @@ const char* soundEffectName(SoundEffect effect) noexcept {
             return "courier_destroyed";
         case SoundEffect::CourierEscape:
             return "courier_escape";
+        case SoundEffect::SentinelEnter:
+            return "sentinel_enter";
+        case SoundEffect::SentinelArmorHit:
+            return "sentinel_armor_hit";
+        case SoundEffect::SentinelCharge:
+            return "sentinel_charge";
+        case SoundEffect::SentinelBurst:
+            return "sentinel_burst";
+        case SoundEffect::SentinelVent:
+            return "sentinel_vent";
+        case SoundEffect::SentinelDestroyed:
+            return "sentinel_destroyed";
         case SoundEffect::Count:
             break;
     }
@@ -304,6 +316,57 @@ void SoundBank::generate(int sampleRate) {
         addNoise(buffer, rate, 0.00f, 0.42f, 0.18f, 2.6f, noise);
         clampBuffer(buffer);
         buffers_[static_cast<std::size_t>(SoundEffect::CourierEscape)] = std::move(buffer);
+    }
+
+    // Sentinel: low servo engagement, deflected-metal tick, rising sensor
+    // charge, compact discharge, pneumatic vent and heavy separation.
+    {
+        NoiseSource noise;
+        std::vector<float> buffer = bufferFor(0.32f);
+        addTone(buffer, rate, 0.00f, 0.30f, 180.0f, 92.0f, 0.30f, Waveform::Saw, 1.7f);
+        addTone(buffer, rate, 0.03f, 0.18f, 360.0f, 210.0f, 0.10f, Waveform::Square, 2.0f);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::SentinelEnter)] = std::move(buffer);
+    }
+    {
+        NoiseSource noise;
+        std::vector<float> buffer = bufferFor(0.10f);
+        addTone(buffer, rate, 0.00f, 0.08f, 1250.0f, 720.0f, 0.26f, Waveform::Triangle, 3.0f);
+        addNoise(buffer, rate, 0.00f, 0.06f, 0.24f, 4.0f, noise);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::SentinelArmorHit)] = std::move(buffer);
+    }
+    {
+        NoiseSource noise;
+        std::vector<float> buffer = bufferFor(0.42f);
+        addTone(buffer, rate, 0.00f, 0.40f, 240.0f, 780.0f, 0.22f, Waveform::Triangle, 1.6f);
+        addTone(buffer, rate, 0.08f, 0.30f, 480.0f, 1180.0f, 0.10f, Waveform::Sine, 2.2f);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::SentinelCharge)] = std::move(buffer);
+    }
+    {
+        NoiseSource noise;
+        std::vector<float> buffer = bufferFor(0.22f);
+        addTone(buffer, rate, 0.00f, 0.18f, 920.0f, 260.0f, 0.34f, Waveform::Saw, 2.8f);
+        addNoise(buffer, rate, 0.00f, 0.16f, 0.26f, 3.2f, noise);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::SentinelBurst)] = std::move(buffer);
+    }
+    {
+        NoiseSource noise;
+        std::vector<float> buffer = bufferFor(0.34f);
+        addNoise(buffer, rate, 0.00f, 0.30f, 0.22f, 1.8f, noise);
+        addTone(buffer, rate, 0.02f, 0.20f, 420.0f, 180.0f, 0.12f, Waveform::Triangle, 2.0f);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::SentinelVent)] = std::move(buffer);
+    }
+    {
+        NoiseSource noise;
+        std::vector<float> buffer = bufferFor(0.52f);
+        addTone(buffer, rate, 0.00f, 0.46f, 320.0f, 94.0f, 0.34f, Waveform::Saw, 1.5f);
+        addNoise(buffer, rate, 0.00f, 0.44f, 0.32f, 2.4f, noise);
+        clampBuffer(buffer);
+        buffers_[static_cast<std::size_t>(SoundEffect::SentinelDestroyed)] = std::move(buffer);
     }
 }
 

@@ -5,18 +5,21 @@
 
 #include <glm/glm.hpp>
 
+#include "gameplay/Sentinel.h"
+
 namespace cw::gameplay {
 
-/// Three enemy archetypes (Phase 5): formation drones, weaving skirmishers and
-/// heavy lancers. Behaviour is driven by these archetypes; tuning lives in
-/// GameplayConfig::enemies.
+/// Enemy archetypes: the three Phase 5 formation enemies plus the optional
+/// Keldrax Sentry (Phase 6d-2C). Behaviour is driven by these archetypes;
+/// tuning lives in GameplayConfig::enemies and GameplayConfig::sentinel.
 enum class EnemyArchetype {
     Drone = 0,
     Weaver = 1,
     Lancer = 2,
+    Sentinel = 3,
 };
 
-constexpr int kEnemyArchetypeCount = 3;
+constexpr int kEnemyArchetypeCount = 4;
 
 /// Per-archetype tuning loaded from GameplayConfig (`enemies` section).
 struct EnemyTuning {
@@ -55,6 +58,26 @@ struct Enemy {
     /// the courier resolves.
     bool escort = false;
     glm::vec2 escortOffset{0.0f, 0.0f};
+
+    // Sentinel runtime state (Phase 6d-2C). Kept on the enemy so the ordinary
+    // enemy pool owns its whole lifecycle; no parallel sentinel pool exists.
+    SentinelState sentinelState = SentinelState::Entering;
+    float armorAngle = 0.0f;          // degrees, centre of the protected arc
+    float ventRemaining = 0.0f;       // > 0: armour retracted, core exposed
+    float burstTimer = 0.0f;          // time until next shot / next cycle
+    int burstRemaining = 0;           // shots left in the current burst
+    float cycleTimer = 0.0f;          // recovery time before the next charge
+    glm::vec2 aimPoint{0.0f, 0.0f};   // captured during the aiming telegraph
+    int aimTarget = -1;               // last selected player (co-op alternation)
+    float patrolCenterX = 0.0f;
+    float patrolPhase = 0.0f;
+    float anchorY = 0.0f;
+    float fireRateScale = 1.0f;       // elite cycles are 1.12x faster
+    float protectionSoundCooldown = 0.0f;
+    bool patrol = false;
+    bool elite = false;
+    bool salvageEligible = true;
+    bool withdrawRequested = false;
     bool alive = false;
 };
 

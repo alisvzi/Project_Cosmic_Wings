@@ -82,6 +82,7 @@ private:
                       float timeSeconds);
     void drawAdditiveEffects(const gameplay::Player& player, float timeSeconds);
     void drawEnemies(const renderer::ShaderHandles& shaders, float timeSeconds);
+    void drawSentinels(const renderer::ShaderHandles& shaders, float timeSeconds);
     void drawEnemyShots(const renderer::ShaderHandles& shaders);
     void drawPlayerBolts(const renderer::ShaderHandles& shaders);
     void drawPickups(const renderer::ShaderHandles& shaders, float timeSeconds);
@@ -176,6 +177,18 @@ private:
     /// Enemy shot art per archetype (orange / green / purple egg, 128 px at 2x).
     std::array<renderer::Texture, gameplay::kEnemyArchetypeCount> enemyEggTextures_;
     std::array<bool, gameplay::kEnemyArchetypeCount> enemyEggArt_{};
+
+    /// Keldrax Sentry art (Phase 6d-2C): mechanical base, independently
+    /// rotating armour plate overlay, exposed-core overlay during venting and
+    /// the cyan bolt. Missing art simply skips that drawing pass.
+    renderer::Texture sentinelTexture_;
+    renderer::Texture sentinelArmorTexture_;
+    renderer::Texture sentinelExposedTexture_;
+    renderer::Texture sentinelBoltTexture_;
+    bool sentinelArt_ = false;
+    bool sentinelArmorArt_ = false;
+    bool sentinelExposedArt_ = false;
+    bool sentinelBoltArt_ = false;
 
     /// Environmental hazard art per size (Big/Small/Fragment, index = HazardSize):
     /// delivered asteroid sprites (enemy_asteroid_*_1024.png) and their

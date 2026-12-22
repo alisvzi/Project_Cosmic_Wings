@@ -64,6 +64,17 @@
       "projectileDamage": 15,
       "swayAmplitude": 0.0,
       "swayFrequency": 0.0
+    },
+    "sentinel": {
+      "health": 125,
+      "speed": 2.875,
+      "radius": 0.625,
+      "score": 450,
+      "fireInterval": 3.2,
+      "projectileSpeed": 6.125,
+      "projectileDamage": 10,
+      "swayAmplitude": 0.0,
+      "swayFrequency": 0.0
     }
   },
   "wave": {
@@ -268,6 +279,52 @@
       {"time": 5.5, "pickup": "weapon_beacon"},
       {"time": 9.5, "pickup": "star_core"}
     ]
+  },
+  "features": {"sentinel": true},
+  "sentinel": {
+    "enabled": true,
+    "id": "sentinel",
+    "nameKey": "ENEMY_SENTINEL",
+    "assetId": "enemy_sentinel",
+    "minChapter": 4,
+    "excludedChapters": [5],
+    "baseHp": 125,
+    "baseScore": 450,
+    "radius": 0.625,
+    "visualWidth": 1.80,
+    "visualHeight": 1.70,
+    "entrySpeed": 2.875,
+    "patrolSpeed": 1.20,
+    "patrolHalfWidth": 2.75,
+    "coopHealthScale": 1.28,
+    "eliteChance": 0.12,
+    "eliteLimitPerWave": 1,
+    "contactDamage": 1,
+    "eliteEligible": true,
+    "salvageEligible": true,
+    "randomDropChance": 0.10,
+    "armor": {
+      "arcDegrees": 110,
+      "rotationSpeed": 42,
+      "protectedDamageMultiplier": 0.30,
+      "prismDamageMultiplier": 0.70,
+      "mortarSplashMultiplier": 0.80,
+      "arcChainMultiplier": 0.85,
+      "ventDuration": 1.00,
+      "minimumDamage": 1,
+      "reflectProjectiles": false
+    },
+    "burst": {
+      "shotCount": 3,
+      "shotSpacing": 0.16,
+      "cycleDuration": 3.20,
+      "telegraphDuration": 0.55,
+      "projectileSpeed": 6.125,
+      "snapshotAim": true,
+      "alternateCoopTargets": true
+    },
+    "stationaryFallbackId": "lancer",
+    "patrolFallbackId": "weaver"
   },
   "weapons": {
     "maxLevel": 10,

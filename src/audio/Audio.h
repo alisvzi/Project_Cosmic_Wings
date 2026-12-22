@@ -27,6 +27,13 @@ enum class SoundEffect {
     CourierWarning,
     CourierDestroyed,
     CourierEscape,
+    // Phase 6d-2C: Keldrax Sentry.
+    SentinelEnter,
+    SentinelArmorHit,
+    SentinelCharge,
+    SentinelBurst,
+    SentinelVent,
+    SentinelDestroyed,
     Count,
 };
 

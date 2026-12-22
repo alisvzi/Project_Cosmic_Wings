@@ -53,6 +53,8 @@ const char* archetypeName(EnemyArchetype archetype) noexcept {
             return "weaver";
         case EnemyArchetype::Lancer:
             return "lancer";
+        case EnemyArchetype::Sentinel:
+            return "sentinel";
     }
     return "drone";
 }
@@ -80,6 +82,10 @@ bool parseArchetype(std::string_view text, EnemyArchetype* out) noexcept {
     }
     if (text == "lancer") {
         if (out != nullptr) *out = EnemyArchetype::Lancer;
+        return true;
+    }
+    if (text == "sentinel") {
+        if (out != nullptr) *out = EnemyArchetype::Sentinel;
         return true;
     }
     return false;
@@ -134,6 +140,18 @@ EnemyTuning defaultEnemyTuning(EnemyArchetype archetype) noexcept {
             tuning.fireInterval = 2.8f;
             tuning.projectileSpeed = 9.0f;
             tuning.projectileDamage = 15;
+            tuning.swayAmplitude = 0.0f;
+            tuning.swayFrequency = 0.0f;
+            break;
+        case EnemyArchetype::Sentinel:
+            // Base chapter-4 stats from §4.3, converted at 40 px = 1 world unit.
+            tuning.health = 125;
+            tuning.speed = 2.875f;
+            tuning.radius = 0.625f;
+            tuning.score = 450;
+            tuning.fireInterval = 3.2f;
+            tuning.projectileSpeed = 6.125f;
+            tuning.projectileDamage = 10;
             tuning.swayAmplitude = 0.0f;
             tuning.swayFrequency = 0.0f;
             break;

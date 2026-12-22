@@ -54,6 +54,7 @@ void GameSession::reset() {
     bombLaunchedThisChapter_ = false;
     supplyRunTime_ = 0.0f;
     supplyDeliveredMask_ = 0;
+    sentinelEliteCount_ = 0;
     for (PendingReward& reward : pendingRewards_) {
         reward = PendingReward{};
     }
@@ -86,6 +87,7 @@ void GameSession::reset() {
     events_.push_back({GameEventType::WaveStarted, {0.0f, 0.0f}, -1, wave_, 0});
     beginEncounterForWave();
     spawnCharityForWave();
+    deploySentinels();
 }
 
 void GameSession::resetWaveDropBudget() noexcept {
@@ -269,6 +271,7 @@ void GameSession::updateWave(float dt) {
             events_.push_back({GameEventType::WaveStarted, {0.0f, 0.0f}, -1, wave_, 0});
             beginEncounterForWave();
             spawnCharityForWave();
+            deploySentinels();
         }
     }
 }
@@ -408,6 +411,9 @@ void GameSession::fireEnemyWeapons(const Enemy& enemy, const EnemyTuning& tuning
             }
             break;
         }
+        case EnemyArchetype::Sentinel:
+            // The Sentry's aimed three-shot burst is driven by updateSentinelAttack.
+            break;
     }
 }
 
@@ -434,6 +440,10 @@ void GameSession::updateEnemies(float dt) {
             continue;
         }
         const EnemyTuning& tuning = config_.enemies.forArchetype(enemy.archetype);
+        if (enemy.archetype == EnemyArchetype::Sentinel) {
+            updateSentinel(enemy, dt);
+            continue;
+        }
         if (enemy.escort) {
             // Courier escorts (Phase 6d-2B): follow the courier during entry and
             // the first traverse, then break into ordinary attack movement.
@@ -518,7 +528,8 @@ void GameSession::resolveCollisions() {
             const int owner = shot.owner;
             const glm::vec2 impact = enemy.position;
             markHit(shot, e);
-            applyEnemyDamage(e, damage, owner);
+            applyEnemyDamage(e, damage, owner, shot.position,
+                             static_cast<ShotVisual>(shot.visual), 0);
 
             if (shot.splashRadius > 0.0f) {
                 const int splashDamage =
@@ -745,7 +756,9 @@ void GameSession::markHit(Projectile& shot, std::uint32_t enemyIndex) noexcept {
     shot.hitMask[enemyIndex / 64u] |= (std::uint64_t{1} << (enemyIndex % 64u));
 }
 
-void GameSession::applyEnemyDamage(std::uint32_t enemyIndex, int damage, int owner) {
+void GameSession::applyEnemyDamage(std::uint32_t enemyIndex, int damage, int owner,
+                                   const glm::vec2& damageOrigin, ShotVisual visual,
+                                   int damagePath) {
     if (enemyIndex >= enemies_.enemies().size()) {
         return;
     }
@@ -753,12 +766,26 @@ void GameSession::applyEnemyDamage(std::uint32_t enemyIndex, int damage, int own
     if (!enemy.alive || damage <= 0) {
         return;
     }
-    enemy.health -= damage;
+    int effective = damage;
+    if (enemy.archetype == EnemyArchetype::Sentinel && enemy.ventRemaining <= 0.0f &&
+        sentinelArcCovers(enemy, damageOrigin)) {
+        const float multiplier = sentinelDamageMultiplier(visual, damagePath, true);
+        effective = std::max(config_.sentinel.armor.minimumDamage,
+                             static_cast<int>(std::lround(damage * multiplier)));
+        const int prevented = std::max(0, damage - effective);
+        if (prevented > 0 && enemy.protectionSoundCooldown <= 0.0f) {
+            events_.push_back({GameEventType::SentinelArmorBlocked, enemy.position, owner,
+                               prevented, kSentinelDefinitionId});
+            enemy.protectionSoundCooldown = 0.08f;  // presentation throttle per Sentinel
+        }
+    }
+    effective = std::max(1, effective);
+    enemy.health -= effective;
     enemy.hitFlash = 0.12f;
     if (owner >= 0 && owner < playerCount_) {
-        players_[static_cast<std::size_t>(owner)].addDamageDealt(damage);
+        players_[static_cast<std::size_t>(owner)].addDamageDealt(effective);
     }
-    events_.push_back({GameEventType::EnemyHit, enemy.position, owner, damage,
+    events_.push_back({GameEventType::EnemyHit, enemy.position, owner, effective,
                        static_cast<int>(enemy.archetype)});
 
     if (enemy.health <= 0) {
@@ -766,12 +793,13 @@ void GameSession::applyEnemyDamage(std::uint32_t enemyIndex, int damage, int own
         const int scoreValue = enemy.scoreValue;
         const int archetype = static_cast<int>(enemy.archetype);
         const bool escort = enemy.escort;
+        const bool salvage = enemy.salvageEligible;
         removeEnemy(enemyIndex);
         awardScore(scoreValue, owner);
         events_.push_back(
             {GameEventType::EnemyDestroyed, deathPosition, owner, scoreValue, archetype});
         // Escorts never roll random drops during the courier encounter (§3.6).
-        tryDropPickup(deathPosition, !escort);
+        tryDropPickup(deathPosition, !escort && salvage);
     }
 }
 
@@ -788,7 +816,7 @@ void GameSession::applySplash(const glm::vec2& center, float radius, int damage,
             continue;
         }
         markHit(shot, e);
-        applyEnemyDamage(e, damage, owner);
+        applyEnemyDamage(e, damage, owner, center, static_cast<ShotVisual>(shot.visual), 1);
     }
     // Cinder splash also affects environmental hazards within the same radius.
     for (std::uint32_t h = 0; h < hazards_.hazards().size(); ++h) {
@@ -861,7 +889,8 @@ void GameSession::applyChain(const glm::vec2& center, int count, float range, in
         }
         if (bestEnemy >= 0) {
             markHit(shot, static_cast<std::uint32_t>(bestEnemy));
-            applyEnemyDamage(static_cast<std::uint32_t>(bestEnemy), damage, owner);
+            applyEnemyDamage(static_cast<std::uint32_t>(bestEnemy), damage, owner, center,
+                             static_cast<ShotVisual>(shot.visual), 2);
         } else if (bestHazard >= 0) {
             markHazardHit(shot, static_cast<std::uint32_t>(bestHazard));
             applyHazardDamage(static_cast<std::uint32_t>(bestHazard), damage, owner, &shot);
@@ -2077,6 +2106,316 @@ void GameSession::checkWaveCleared() {
     }
     events_.push_back({GameEventType::WaveCompleted, {0.0f, 0.0f}, -1,
                        config_.wave.clearBonus, 0});
+}
+
+// --- Phase 6d-2C: optional Keldrax Sentry ----------------------------------
+
+void GameSession::deploySentinels() {
+    const SentinelConfig& sentry = config_.sentinel;
+    const int chapter = campaignChapterForWave(wave_);
+    const int limit = sentinelChapterLimit(chapter);
+    if (limit <= 0 || !sentry.chapterAllowed(chapter) || encounterKind_ != EncounterKind::None) {
+        return;  // chapters 1–3/5 and bonus encounters never deploy Sentinels
+    }
+    if (!sentry.definitionEnabled) {
+        return;  // no authored Sentinel script: nothing to fall back from
+    }
+
+    sentinelEliteCount_ = 0;
+    const float halfWidth = config_.tuning.playfieldHalfExtents.x;
+    const float halfHeight = config_.tuning.playfieldHalfExtents.y;
+    const EnemyTuning& tuning = config_.enemies.forArchetype(EnemyArchetype::Sentinel);
+    const float coop = playerCount_ >= 2 ? sentry.coopHealthScale : 1.0f;
+    // §4.3's chapter table is the Sentinel's progression multiplier; the
+    // generic per-wave multiplier is deliberately not compounded on top.
+    const float chapterHealth = sentinelChapterHealthMultiplier(chapter);
+
+    for (int slot = 0; slot < limit; ++slot) {
+        const float anchorX = limit == 1 ? 0.0f
+                              : limit == 2 ? (slot == 0 ? -halfWidth * 0.34f : halfWidth * 0.34f)
+                                           : (slot - 1) * halfWidth * 0.44f;
+        // Chapter 4 is the stationary introduction; chapter 6 mixes a patrol
+        // with the stationary model and chapters 8+ use patrol positions.
+        const bool patrol = chapter >= 6 && (slot == 0 || chapter >= 8);
+        if (!config_.featuresSentinel || !sentry.active()) {
+            spawnSentinelFallback(patrol);
+            continue;
+        }
+
+        const bool elite = sentry.eliteEligible && nextRandom() < sentry.eliteChance &&
+                           sentinelEliteCount_ < sentry.eliteLimitPerWave;
+        if (elite) {
+            ++sentinelEliteCount_;
+        }
+        Enemy enemy{};
+        enemy.archetype = EnemyArchetype::Sentinel;
+        enemy.position = {anchorX, halfHeight + 0.8f};
+        enemy.velocity = {0.0f, 0.0f};
+        enemy.radius = tuning.radius;
+        enemy.fireInterval = sentry.burst.cycleDuration;
+        enemy.fireCooldown = 0.0f;
+        enemy.maxHealth = std::max(
+            1, static_cast<int>(std::lround(static_cast<float>(sentry.baseHp) * chapterHealth *
+                                            coop * (elite ? 1.75f : 1.0f))));
+        enemy.health = enemy.maxHealth;
+        enemy.scoreValue = std::max(
+            0, static_cast<int>(std::lround(static_cast<float>(sentry.baseScore) *
+                                            (elite ? 2.0f : 1.0f))));
+        enemy.formationSlot = -1;
+        enemy.alive = true;
+        enemy.salvageEligible = sentry.salvageEligible;
+        enemy.sentinelState = SentinelState::Entering;
+        enemy.armorAngle = -90.0f;  // plate initially faces the incoming fire (down)
+        enemy.anchorY = halfHeight * 0.50f;  // 25% from the top edge
+        enemy.patrolCenterX = anchorX;
+        enemy.patrol = patrol;
+        enemy.elite = elite;
+        enemy.fireRateScale = elite ? 1.12f : 1.0f;
+        enemy.cycleTimer = 1.20f;
+        if (enemies_.spawn(enemy) < 0) {
+            if (elite) {
+                --sentinelEliteCount_;
+            }
+        }
+    }
+}
+
+void GameSession::spawnSentinelFallback(bool patrol) {
+    // A disabled feature substitutes the requested role with an ordinary enemy
+    // using its own statistics and score (§4.8).
+    FormationSpec fallback{};
+    fallback.time = waveTime_;
+    fallback.archetype = patrol ? EnemyArchetype::Weaver : EnemyArchetype::Lancer;
+    fallback.shape = FormationShape::Line;
+    fallback.count = 1;
+    fallback.spacing = 0.0f;
+    fallback.origin = {0.0f, config_.tuning.playfieldHalfExtents.y + 0.8f};
+    fallback.swayAmplitude = 0.0f;
+    fallback.swayFrequency = 0.0f;
+    spawnFormation(fallback);
+}
+
+int GameSession::chooseSentinelTarget(const Enemy& enemy) const noexcept {
+    std::array<int, kMaxPlayers> alive{};
+    int count = 0;
+    for (int i = 0; i < playerCount_; ++i) {
+        if (players_[static_cast<std::size_t>(i)].isAlive()) {
+            alive[static_cast<std::size_t>(count++)] = i;
+        }
+    }
+    if (count == 0) {
+        return -1;
+    }
+    if (config_.sentinel.burst.alternateCoopTargets && count > 1 && enemy.aimTarget >= 0) {
+        for (int i = 0; i < count; ++i) {
+            if (alive[static_cast<std::size_t>(i)] == enemy.aimTarget) {
+                return alive[static_cast<std::size_t>((i + 1) % count)];
+            }
+        }
+    }
+    return alive[0];
+}
+
+bool GameSession::sentinelShotSlotsAvailable() const noexcept {
+    return enemyShots_.activeCount() + 3u <= enemyShots_.capacity();
+}
+
+void GameSession::fireSentinelShot(Enemy& enemy) {
+    const EnemyTuning& tuning = config_.enemies.forArchetype(EnemyArchetype::Sentinel);
+    const glm::vec2 muzzle = enemy.position + glm::vec2{0.0f, -config_.sentinel.visualHeight * 0.28f};
+    const glm::vec2 toward = enemy.aimPoint - muzzle;
+    const float length = glm::length(toward);
+    const glm::vec2 direction = length > 1.0e-3f ? toward / length : glm::vec2{0.0f, -1.0f};
+    EnemyShot shot{};
+    shot.position = muzzle;
+    shot.velocity = direction * config_.sentinel.burst.projectileSpeed;
+    shot.radius = 0.26f;
+    shot.lifetime = 6.0f;
+    shot.damage = tuning.projectileDamage;
+    shot.archetype = static_cast<std::uint8_t>(EnemyArchetype::Sentinel);
+    if (enemyShots_.spawn(shot)) {
+        events_.push_back({GameEventType::EnemyShot, enemy.position, enemy.aimTarget, 0,
+                           static_cast<int>(EnemyArchetype::Sentinel)});
+    }
+}
+
+void GameSession::updateSentinelAttack(Enemy& enemy, float dt) {
+    const SentinelBurstConfig& burst = config_.sentinel.burst;
+    if (enemy.ventRemaining > 0.0f) {
+        enemy.sentinelState = SentinelState::Venting;
+        return;
+    }
+    if (enemy.burstRemaining > 0) {
+        enemy.sentinelState = SentinelState::Bursting;
+        enemy.burstTimer -= dt;
+        if (enemy.burstTimer > 0.0f) {
+            return;
+        }
+        // A burst is committed only when all three shot slots are free; an
+        // unavailable budget delays the shot without an invisible replacement.
+        if (!sentinelShotSlotsAvailable()) {
+            enemy.burstTimer = 0.0f;
+            return;
+        }
+        fireSentinelShot(enemy);
+        --enemy.burstRemaining;
+        if (enemy.burstRemaining > 0) {
+            enemy.burstTimer = burst.shotSpacing;
+        } else {
+            enemy.ventRemaining = config_.sentinel.armor.ventDuration;
+            enemy.sentinelState = SentinelState::Venting;
+            events_.push_back({GameEventType::SentinelArmorExposed, enemy.position, -1,
+                               static_cast<int>(std::lround(enemy.ventRemaining * 1000.0f)),
+                               kSentinelDefinitionId});
+        }
+        return;
+    }
+    if (enemy.sentinelState == SentinelState::Aiming) {
+        enemy.burstTimer -= dt;
+        if (enemy.burstTimer <= 0.0f) {
+            if (sentinelShotSlotsAvailable()) {
+                enemy.burstRemaining = burst.shotCount;
+                enemy.burstTimer = 0.0f;
+                enemy.sentinelState = SentinelState::Bursting;
+            } else {
+                enemy.burstTimer = 0.0f;  // hold the telegraph until slots free up
+            }
+        }
+        return;
+    }
+
+    enemy.cycleTimer -= dt;
+    if (enemy.cycleTimer <= 0.0f) {
+        const int target = chooseSentinelTarget(enemy);
+        if (target < 0) {
+            enemy.cycleTimer = 0.25f;  // no valid player: retry next tick window
+            return;
+        }
+        enemy.aimTarget = target;
+        enemy.aimPoint = burst.snapshotAim ? players_[static_cast<std::size_t>(target)].position()
+                                           : players_[static_cast<std::size_t>(target)].position();
+        enemy.burstTimer = burst.telegraphDuration;  // elite never shortens the warning
+        enemy.sentinelState = SentinelState::Aiming;
+        events_.push_back({GameEventType::SentinelBurstCharging, enemy.position, target,
+                           static_cast<int>(std::lround(burst.telegraphDuration * 1000.0f)),
+                           kSentinelDefinitionId});
+    }
+}
+
+void GameSession::updateSentinel(Enemy& enemy, float dt) {
+    const SentinelConfig& sentry = config_.sentinel;
+    const glm::vec2 previous = enemy.position;
+    enemy.age += dt;
+    enemy.hitFlash = std::max(0.0f, enemy.hitFlash - dt);
+    enemy.protectionSoundCooldown = std::max(0.0f, enemy.protectionSoundCooldown - dt);
+
+    if (enemy.withdrawRequested && enemy.sentinelState != SentinelState::Withdrawing) {
+        enemy.sentinelState = SentinelState::Withdrawing;
+        enemy.burstRemaining = 0;
+        enemy.ventRemaining = 0.0f;
+    }
+
+    const bool charging = enemy.sentinelState == SentinelState::Aiming;
+    const bool holding = enemy.sentinelState == SentinelState::Bursting ||
+                         enemy.sentinelState == SentinelState::Venting;
+    if (!holding) {
+        const float rate = charging ? 0.25f : 1.0f;
+        enemy.armorAngle = std::fmod(
+            enemy.armorAngle + sentry.armor.rotationSpeed * rate * dt + 360.0f, 360.0f);
+    }
+
+    const float speedScale = enemy.elite ? 1.08f : 1.0f;
+    switch (enemy.sentinelState) {
+        case SentinelState::Entering:
+            enemy.position.y -= sentry.entrySpeed * speedScale * dt;
+            if (enemy.position.y <= enemy.anchorY) {
+                enemy.position.y = enemy.anchorY;
+                enemy.sentinelState = enemy.patrol ? SentinelState::Patrolling
+                                                   : SentinelState::Anchored;
+            }
+            break;
+        case SentinelState::Anchored:
+            enemy.position.y = enemy.anchorY;
+            enemy.position.x = enemy.patrolCenterX;
+            break;
+        case SentinelState::Patrolling:
+            enemy.patrolPhase += (sentry.patrolSpeed * speedScale /
+                                  std::max(0.01f, sentry.patrolHalfWidth)) * dt;
+            enemy.position.x =
+                enemy.patrolCenterX + sentry.patrolHalfWidth * std::sin(enemy.patrolPhase);
+            enemy.position.y = enemy.anchorY;  // never descends into the lower half
+            break;
+        case SentinelState::Withdrawing:
+            enemy.position.y += sentry.entrySpeed * speedScale * dt;
+            break;
+        case SentinelState::Aiming:
+        case SentinelState::Bursting:
+        case SentinelState::Venting:
+            break;
+    }
+    enemy.velocity = dt > 0.0f ? (enemy.position - previous) / dt : glm::vec2{0.0f, 0.0f};
+
+    if (enemy.ventRemaining > 0.0f) {
+        enemy.ventRemaining = std::max(0.0f, enemy.ventRemaining - dt);
+        if (enemy.ventRemaining <= 0.0f) {
+            enemy.sentinelState = enemy.patrol ? SentinelState::Patrolling
+                                               : SentinelState::Anchored;
+            enemy.cycleTimer = std::max(
+                0.0f, sentry.burst.cycleDuration / enemy.fireRateScale -
+                          sentry.burst.telegraphDuration -
+                          sentry.burst.shotSpacing *
+                              static_cast<float>(sentry.burst.shotCount - 1) -
+                          sentry.armor.ventDuration);
+        }
+    }
+
+    if (enemy.withdrawRequested) {
+        if (enemy.position.y > config_.tuning.playfieldHalfExtents.y + 1.5f) {
+            for (std::uint32_t index = 0; index < enemies_.enemies().size(); ++index) {
+                if (&enemies_.enemies()[index] == &enemy) {
+                    removeEnemy(index);
+                    break;
+                }
+            }
+        }
+        return;
+    }
+    // The charge cycle starts only after the Sentry has reached its anchor.
+    if (enemy.sentinelState != SentinelState::Entering) {
+        updateSentinelAttack(enemy, dt);
+    }
+}
+
+bool GameSession::sentinelArcCovers(const Enemy& enemy, const glm::vec2& origin) const noexcept {
+    if (enemy.ventRemaining > 0.0f) {
+        return false;
+    }
+    const glm::vec2 incoming = origin - enemy.position;
+    if (glm::dot(incoming, incoming) < 1.0e-4f) {
+        return false;  // no meaningful direction for a splash originating at the core
+    }
+    const float angle = glm::degrees(std::atan2(incoming.y, incoming.x));
+    float difference = std::fmod(angle - enemy.armorAngle + 540.0f, 360.0f) - 180.0f;
+    difference = std::abs(difference);
+    return difference <= config_.sentinel.armor.arcDegrees * 0.5f;
+}
+
+float GameSession::sentinelDamageMultiplier(ShotVisual visual, int damagePath,
+                                            bool blocked) const noexcept {
+    if (!blocked) {
+        return 1;
+    }
+    const SentinelArmorConfig& armor = config_.sentinel.armor;
+    if (damagePath == 1) {
+        return visual == ShotVisual::Mortar ? armor.mortarSplashMultiplier
+                                            : armor.protectedDamageMultiplier;
+    }
+    if (damagePath == 2) {
+        return visual == ShotVisual::Arc ? armor.arcChainMultiplier
+                                         : armor.protectedDamageMultiplier;
+    }
+    return visual == ShotVisual::Lance ? armor.prismDamageMultiplier
+                                       : armor.protectedDamageMultiplier;
 }
 
 void GameSession::update(float dt, const std::array<input::PlayerInput, kMaxPlayers>& inputs) {
